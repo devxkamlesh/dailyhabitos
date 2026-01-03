@@ -150,6 +150,7 @@ function NavSectionComponent({
   isOpen: boolean
   onToggle: () => void
   isCompact: boolean
+  onNavigate?: () => void
 }) {
   const pathname = usePathname()
   const hasActiveItem = section.items.some(item => pathname === item.href)
@@ -166,6 +167,7 @@ function NavSectionComponent({
               key={item.href}
               href={item.href}
               title={item.label}
+              onClick={onNavigate}
               className={`flex items-center justify-center p-2.5 rounded-xl mb-0.5 transition-all duration-200 ease-out ${
                 isActive 
                   ? 'bg-primary text-white shadow-lg shadow-primary/25 scale-105' 
@@ -209,6 +211,7 @@ function NavSectionComponent({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={onNavigate}
                 style={{ transitionDelay: isOpen ? `${index * 30}ms` : '0ms' }}
                 className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all duration-200 ease-out ${
                   isActive
@@ -227,7 +230,12 @@ function NavSectionComponent({
   )
 }
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  isMobile?: boolean
+  onNavigate?: () => void
+}
+
+export function AdminSidebar({ isMobile = false, onNavigate }: AdminSidebarProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -264,10 +272,57 @@ export function AdminSidebar() {
       })).filter(section => section.items.length > 0)
     : adminNavSections
 
+  // Mobile view - simplified sidebar content
+  if (isMobile) {
+    return (
+      <div className="flex flex-col h-[calc(100vh-56px)] overflow-y-auto bg-card">
+        {/* Search */}
+        <div className="p-3 border-b border-border">
+          <div className="relative group">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground-muted" />
+            <input
+              type="text"
+              placeholder="Search menu..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+          {filteredSections.map(section => (
+            <NavSectionComponent
+              key={section.id}
+              section={section}
+              isOpen={searchQuery ? true : openSections.has(section.id)}
+              onToggle={() => toggleSection(section.id)}
+              isCompact={false}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </nav>
+
+        {/* Footer */}
+        <div className="border-t border-border p-3">
+          <Link
+            href="/dashboard"
+            onClick={onNavigate}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground-muted hover:bg-surface hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to App</span>
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   // Collapsed view
   if (collapsed) {
     return (
-      <aside className="hidden h-screen w-[72px] flex-shrink-0 border-r border-border bg-card/50 lg:flex flex-col transition-all duration-300 ease-out">
+      <aside className="hidden h-screen w-[72px] flex-shrink-0 border-r border-border bg-card lg:flex flex-col transition-all duration-300 ease-out">
         <div className="flex h-14 items-center justify-center border-b border-border">
           <Link href="/admin" className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/70 shadow-lg shadow-primary/25 transition-transform duration-200 hover:scale-110">
             <Shield className="h-5 w-5 text-white" />
@@ -321,7 +376,7 @@ export function AdminSidebar() {
   }
 
   return (
-    <aside className="hidden h-screen w-64 flex-shrink-0 border-r border-border bg-card/50 lg:flex flex-col transition-all duration-300 ease-out">
+    <aside className="hidden h-screen w-64 flex-shrink-0 border-r border-border bg-card lg:flex flex-col transition-all duration-300 ease-out">
       {/* Header */}
       <div className="flex h-14 items-center justify-between border-b border-border px-3">
         <Link href="/admin" className="flex items-center gap-2.5 group">

@@ -90,8 +90,8 @@ export function Header() {
       {/* Mobile Nav */}
       {showMobileNav && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={() => setShowMobileNav(false)} />
-          <nav className="fixed inset-y-0 left-0 z-50 w-72 bg-background shadow-2xl">
+          <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setShowMobileNav(false)} />
+          <nav className="fixed inset-y-0 left-0 z-50 w-72 bg-card border-r border-border shadow-2xl">
             <div className="flex h-14 items-center justify-between border-b border-border px-4">
               <span className="text-lg font-semibold text-foreground">Menu</span>
               <button onClick={() => setShowMobileNav(false)} className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground-muted hover:bg-surface">
