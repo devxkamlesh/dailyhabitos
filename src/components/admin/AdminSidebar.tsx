@@ -8,7 +8,7 @@ import {
   CreditCard, ChevronDown, ChevronRight, ArrowLeft, Database, FileText, Megaphone, Award,
   Target, Flame, Gift, MessageSquare, AlertTriangle, Activity, Server, Lock,
   Mail, Zap, TrendingUp, Clock, FileCode, Layers, Globe, Code,
-  Book, Search, Home, PanelLeftClose, PanelLeft
+  Book, Search, Home, PanelLeftClose, PanelLeft, Send
 } from 'lucide-react'
 
 interface NavItem {
@@ -71,6 +71,8 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/admin/notifications', label: 'Push Notifications', icon: Bell },
+      { href: '/admin/send-notification', label: 'Send Notification', icon: Send },
+      { href: '/admin/send-email', label: 'Send Email', icon: Mail },
       { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
       { href: '/admin/features', label: 'Feature Requests', icon: Flag },
       { href: '/admin/emails', label: 'Email Templates', icon: Mail },
