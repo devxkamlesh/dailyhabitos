@@ -33,26 +33,44 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, users: [] })
     }
 
-    // Search users by email, name, or username
+    // Sanitize query - remove special characters that could break the query
+    const sanitizedQuery = query.replace(/[%_'"\\]/g, '').trim()
+    
+    if (sanitizedQuery.length < 2) {
+      return NextResponse.json({ success: true, users: [] })
+    }
+
+    // Search users by email, name, or username using ilike
     const { data: users, error } = await serviceClient
       .from('user')
-      .select(`
-        id,
-        email,
-        full_name,
-        username,
-        avatar_url
-      `)
-      .or(`email.ilike.%${query}%,full_name.ilike.%${query}%,username.ilike.%${query}%`)
+      .select('id, email, full_name, username, avatar_url')
+      .or(`email.ilike.%${sanitizedQuery}%,full_name.ilike.%${sanitizedQuery}%,username.ilike.%${sanitizedQuery}%`)
       .limit(limit)
 
     if (error) {
       console.error('Search error:', error)
-      return NextResponse.json({ success: false, error: 'Search failed' }, { status: 500 })
+      // Try a simpler search if the or query fails
+      const { data: fallbackUsers, error: fallbackError } = await serviceClient
+        .from('user')
+        .select('id, email, full_name, username, avatar_url')
+        .ilike('email', `%${sanitizedQuery}%`)
+        .limit(limit)
+      
+      if (fallbackError) {
+        console.error('Fallback search error:', fallbackError)
+        return NextResponse.json({ success: false, error: 'Search failed' }, { status: 500 })
+      }
+      
+      return NextResponse.json({ success: true, users: fallbackUsers || [] })
     }
 
     // Check which users have push notifications enabled
     const userIds = users?.map(u => u.id) || []
+    
+    if (userIds.length === 0) {
+      return NextResponse.json({ success: true, users: [] })
+    }
+
     const { data: pushSubs } = await serviceClient
       .from('push_subscription')
       .select('user_id')
