@@ -1,0 +1,1 @@
+export { HistoryPageClient } from './HistoryPageClient'

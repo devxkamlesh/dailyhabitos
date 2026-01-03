@@ -1,0 +1,101 @@
+/** @type {import('next').NextConfig} */
+
+// SECURITY FIX: Validate and restrict allowed origins for CORS
+const ALLOWED_ORIGINS = [
+  'https://dailyhabitos.online',
+  'https://www.dailyhabitos.online',
+  // Add staging/dev origins only if explicitly configured
+  ...(process.env.ALLOWED_CORS_ORIGINS?.split(',').filter(Boolean) || []),
+]
+
+// Validate origin against allowed list
+function isAllowedOrigin(origin) {
+  if (!origin) return false
+  // Exact match only - no wildcards
+  return ALLOWED_ORIGINS.includes(origin)
+}
+
+// Get the appropriate origin for CORS header
+function getCorsOrigin() {
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL
+  // Validate configured origin is in allowed list
+  if (configuredOrigin && isAllowedOrigin(configuredOrigin)) {
+    return configuredOrigin
+  }
+  // Default to production origin
+  return 'https://dailyhabitos.online'
+}
+
+const nextConfig = {
+  reactStrictMode: true,
+  
+  // SECURITY: Configure security headers
+  async headers() {
+    const corsOrigin = getCorsOrigin()
+    
+    return [
+      {
+        // Apply to all routes
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on'
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload'
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff'
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN'
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block'
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin'
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()'
+          },
+        ],
+      },
+      {
+        // CORS for API routes - SECURITY FIX: Use validated origin
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: corsOrigin
+          },
+          {
+            key: 'Access-Control-Allow-Methods',
+            value: 'GET, POST, PUT, DELETE, OPTIONS'
+          },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'Content-Type, Authorization, X-Requested-With'
+          },
+          {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true'
+          },
+          {
+            key: 'Access-Control-Max-Age',
+            value: '86400'
+          },
+        ],
+      },
+    ]
+  },
+};
+
+export default nextConfig;
