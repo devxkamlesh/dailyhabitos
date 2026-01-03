@@ -9,7 +9,6 @@ export async function GET(request: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     
     if (authError || !user) {
-      console.error('Auth error:', authError)
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -38,66 +37,68 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, users: [] })
     }
 
-    // Sanitize query - remove special characters that could break the query
+    // Sanitize query
     const sanitizedQuery = query.replace(/[%_'"\\]/g, '').trim()
     
     if (sanitizedQuery.length < 2) {
       return NextResponse.json({ success: true, users: [] })
     }
 
-    // Search users - try email first (most reliable)
-    let users: any[] = []
-    
-    // Try searching by email
+    // Search in user table by email first
     const { data: emailUsers, error: emailError } = await serviceClient
       .from('user')
-      .select('id, email, full_name, username, avatar_url')
+      .select('id, email')
       .ilike('email', `%${sanitizedQuery}%`)
       .limit(limit)
 
     if (emailError) {
       console.error('Email search error:', emailError)
-    } else {
-      users = emailUsers || []
+      return NextResponse.json({ success: false, error: 'Search failed' }, { status: 500 })
     }
 
-    // If no results from email, try full_name
-    if (users.length === 0) {
-      const { data: nameUsers, error: nameError } = await serviceClient
-        .from('user')
-        .select('id, email, full_name, username, avatar_url')
-        .ilike('full_name', `%${sanitizedQuery}%`)
-        .limit(limit)
+    // Get user IDs from email search
+    let userIds = emailUsers?.map(u => u.id) || []
 
-      if (nameError) {
-        console.error('Name search error:', nameError)
-      } else {
-        users = nameUsers || []
-      }
+    // Also search in user_profile by display_name and username
+    const { data: profileUsers, error: profileError } = await serviceClient
+      .from('user_profile')
+      .select('user_id, username, display_name, avatar_url')
+      .or(`display_name.ilike.%${sanitizedQuery}%,username.ilike.%${sanitizedQuery}%`)
+      .limit(limit)
+
+    if (profileError) {
+      console.error('Profile search error:', profileError)
+    } else if (profileUsers) {
+      // Add profile user IDs to the list (avoid duplicates)
+      const profileUserIds = profileUsers.map(p => p.user_id)
+      userIds = [...new Set([...userIds, ...profileUserIds])]
     }
 
-    // If still no results, try username
-    if (users.length === 0) {
-      const { data: usernameUsers, error: usernameError } = await serviceClient
-        .from('user')
-        .select('id, email, full_name, username, avatar_url')
-        .ilike('username', `%${sanitizedQuery}%`)
-        .limit(limit)
-
-      if (usernameError) {
-        console.error('Username search error:', usernameError)
-      } else {
-        users = usernameUsers || []
-      }
-    }
-
-    if (users.length === 0) {
+    if (userIds.length === 0) {
       return NextResponse.json({ success: true, users: [] })
     }
 
-    // Check which users have push notifications enabled
-    const userIds = users.map(u => u.id)
-    
+    // Get full user data with profiles
+    const { data: users, error: usersError } = await serviceClient
+      .from('user')
+      .select('id, email')
+      .in('id', userIds)
+      .limit(limit)
+
+    if (usersError) {
+      console.error('Users fetch error:', usersError)
+      return NextResponse.json({ success: false, error: 'Search failed' }, { status: 500 })
+    }
+
+    // Get profiles for these users
+    const { data: profiles } = await serviceClient
+      .from('user_profile')
+      .select('user_id, username, display_name, avatar_url')
+      .in('user_id', userIds)
+
+    const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || [])
+
+    // Check push subscriptions
     let usersWithPush = new Set<string>()
     try {
       const { data: pushSubs } = await serviceClient
@@ -109,13 +110,20 @@ export async function GET(request: NextRequest) {
       usersWithPush = new Set(pushSubs?.map(s => s.user_id) || [])
     } catch (pushError) {
       console.error('Push subscription check error:', pushError)
-      // Continue without push info
     }
 
-    const enrichedUsers = users.map(u => ({
-      ...u,
-      has_push: usersWithPush.has(u.id)
-    }))
+    // Combine user and profile data
+    const enrichedUsers = users?.map(u => {
+      const profile = profileMap.get(u.id)
+      return {
+        id: u.id,
+        email: u.email,
+        full_name: profile?.display_name || null,
+        username: profile?.username || null,
+        avatar_url: profile?.avatar_url || null,
+        has_push: usersWithPush.has(u.id)
+      }
+    }) || []
 
     return NextResponse.json({
       success: true,
