@@ -1,0 +1,27 @@
+# Robots.txt for dailyhabitos.online
+
+User-agent: *
+Allow: /
+
+# Disallow admin and API routes
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /api/*
+Disallow: /auth/*
+
+# Allow specific public pages
+Allow: /
+Allow: /about
+Allow: /features
+Allow: /pricing
+Allow: /blog
+Allow: /blog/*
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /changelog
+Allow: /roadmap
+Allow: /careers
+
+# Sitemap location
+Sitemap: https://dailyhabitos.online/sitemap.xml

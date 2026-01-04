@@ -1,0 +1,1 @@
+export { AchievementsPageClient } from './AchievementsPageClient'

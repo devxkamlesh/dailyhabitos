@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Habitos Extension Icons</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 40px;
+      background: #f5f5f5;
+    }
+    h1 { margin-bottom: 10px; }
+    .subtitle { color: #666; margin-bottom: 40px; }
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      margin-bottom: 40px;
+      padding: 30px;
+      background: white;
+      border-radius: 12px;
+    }
+    .icon-box { text-align: center; }
+    .icon-box p { margin: 10px 0 8px; font-size: 14px; color: #666; }
+    .checkerboard {
+      background: repeating-conic-gradient(#ccc 0% 25%, white 0% 50%) 50% / 10px 10px;
+      display: inline-block;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .download-btn {
+      background: #6366F1;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .download-btn:hover { background: #5558e3; }
+  </style>
+</head>
+<body>
+  <h1>Habitos Extension Icons</h1>
+  <p class="subtitle">Click "Download PNG" to save each icon</p>
+
+  <h2>Checkmark Style</h2>
+  <div class="icon-row">
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="check16" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="16" height="16" rx="4" fill="#6366F1"/>
+          <path d="M4.5 8L7 10.5L11.5 5.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p>icon16.png (16×16)</p>
+      <button class="download-btn" onclick="downloadPNG('check16', 'icon16.png', 16)">Download PNG</button>
+    </div>
+
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="check48" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="48" height="48" rx="10" fill="#6366F1"/>
+          <path d="M14 24L21 31L34 17" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p>icon48.png (48×48)</p>
+      <button class="download-btn" onclick="downloadPNG('check48', 'icon48.png', 48)">Download PNG</button>
+    </div>
+
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="check128" width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="128" height="128" rx="24" fill="#6366F1"/>
+          <path d="M36 64L56 84L92 44" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p>icon128.png (128×128)</p>
+      <button class="download-btn" onclick="downloadPNG('check128', 'icon128.png', 128)">Download PNG</button>
+    </div>
+  </div>
+
+  <h2>Flame Style</h2>
+  <div class="icon-row">
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="flame16" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="16" height="16" rx="4" fill="#6366F1"/>
+          <path d="M8 3C8 3 5 6 5 9C5 10.5 6.5 12 8 12C9.5 12 11 10.5 11 9C11 6 8 3 8 3Z" fill="#FCD34D"/>
+          <path d="M8 7C8 7 7 8.5 7 9.5C7 10.3 7.5 11 8 11C8.5 11 9 10.3 9 9.5C9 8.5 8 7 8 7Z" fill="#F97316"/>
+        </svg>
+      </div>
+      <p>icon16.png (16×16)</p>
+      <button class="download-btn" onclick="downloadPNG('flame16', 'icon16.png', 16)">Download PNG</button>
+    </div>
+
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="flame48" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="48" height="48" rx="10" fill="#6366F1"/>
+          <path d="M24 10C24 10 15 18 15 27C15 31.5 19.5 36 24 36C28.5 36 33 31.5 33 27C33 18 24 10 24 10Z" fill="#FCD34D"/>
+          <path d="M24 22C24 22 21 26 21 29C21 31.5 22.5 33 24 33C25.5 33 27 31.5 27 29C27 26 24 22 24 22Z" fill="#F97316"/>
+        </svg>
+      </div>
+      <p>icon48.png (48×48)</p>
+      <button class="download-btn" onclick="downloadPNG('flame48', 'icon48.png', 48)">Download PNG</button>
+    </div>
+
+    <div class="icon-box">
+      <div class="checkerboard">
+        <svg id="flame128" width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="128" height="128" rx="24" fill="#6366F1"/>
+          <path d="M64 26C64 26 40 48 40 72C40 84 52 96 64 96C76 96 88 84 88 72C88 48 64 26 64 26Z" fill="#FCD34D"/>
+          <path d="M64 58C64 58 56 70 56 78C56 84 60 88 64 88C68 88 72 84 72 78C72 70 64 58 64 58Z" fill="#F97316"/>
+        </svg>
+      </div>
+      <p>icon128.png (128×128)</p>
+      <button class="download-btn" onclick="downloadPNG('flame128', 'icon128.png', 128)">Download PNG</button>
+    </div>
+  </div>
+
+  <script>
+    function downloadPNG(svgId, filename, size) {
+      const svg = document.getElementById(svgId);
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = function() {
+        ctx.drawImage(img, 0, 0, size, size);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    }
+  </script>
+</body>
+</html>
