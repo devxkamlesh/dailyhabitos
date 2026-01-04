@@ -161,7 +161,7 @@ self.addEventListener('notificationclick', (event) => {
 # VAPID Keys (npx web-push generate-vapid-keys)
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_public_key
 VAPID_PRIVATE_KEY=your_private_key
-VAPID_SUBJECT=mailto:support@dailyhabitos.com
+VAPID_SUBJECT=mailto:support@dailyhabitos.online
 
 # Email (Resend)
 RESEND_API_KEY=re_xxxxx

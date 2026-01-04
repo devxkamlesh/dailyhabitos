@@ -24,7 +24,7 @@ export default function BannedPage() {
 
         <div className="space-y-3">
           <a
-            href="mailto:support@habitos.app"
+            href="mailto:support@dailyhabitos.online"
             className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
           >
             <Mail className="h-4 w-4" />

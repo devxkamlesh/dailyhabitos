@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     title: 'Habitos - Best Free Habit Tracker App 2026 🚀',
     description: 'Build habits that stick! Track daily habits, set goals, journal your thoughts & stay focused. No streak anxiety.',
     type: 'website',
-    url: 'https://habitos.app',
+    url: 'https://dailyhabitos.online',
     siteName: 'Habitos',
     locale: 'en_US',
     images: [{ url: '/og-home.png', width: 1200, height: 630, alt: 'Habitos - Best Habit Tracker App 2026' }],
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description: 'Build habits that stick! Daily habits + Goals + Journal + Focus Timer. No streak anxiety. Free forever.',
     images: ['/twitter-home.png'],
   },
-  alternates: { canonical: 'https://habitos.app' },
+  alternates: { canonical: 'https://dailyhabitos.online' },
 }
 
 export default function HomePage() {

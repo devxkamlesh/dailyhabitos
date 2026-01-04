@@ -203,7 +203,7 @@ export default function FeedbackPage() {
       <div className="rounded-xl border border-border bg-surface p-6 text-center">
         <p className="text-foreground-muted">
           Need immediate help?{' '}
-          <a href="mailto:support@dailyhabitos.com" className="text-primary hover:underline">
+          <a href="mailto:support@dailyhabitos.online" className="text-primary hover:underline">
             Contact Support
           </a>
         </p>
