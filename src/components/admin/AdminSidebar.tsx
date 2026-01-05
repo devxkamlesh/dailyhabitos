@@ -43,6 +43,7 @@ const adminNavSections: NavSection[] = [
     icon: Users,
     color: 'text-green-400',
     items: [
+      { href: '/admin/user-hub', label: 'User Hub', icon: Users },
       { href: '/admin/users', label: 'All Users', icon: Users },
       { href: '/admin/admins', label: 'Admin Roles', icon: Shield },
       { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
