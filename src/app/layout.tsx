@@ -8,8 +8,15 @@ import { AuthProvider } from '@/components/providers/AuthProvider';
 import { TrackingScripts } from '@/components/TrackingScripts';
 import './globals.css';
 
-// Google Analytics Measurement ID
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-HKVXQTBXRY';
+/**
+ * Google Analytics 4 Measurement ID
+ * This is safe to hardcode - it's a public tracking ID that:
+ * - Can only SEND data to your GA account (not read)
+ * - Is visible in page source anyway
+ * - Is required to be public for client-side tracking
+ * @see https://support.google.com/analytics/answer/9539598
+ */
+const GA_MEASUREMENT_ID = 'G-HKVXQTBXRY';
 
 const inter = Inter({
   subsets: ['latin'],
