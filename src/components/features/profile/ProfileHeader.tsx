@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Edit2, MapPin, Calendar, Award, Coins, Zap, Flame, ExternalLink, Trophy, Target, Star } from 'lucide-react'
 import { DiceBearAvatar, type AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
 import { PlanBadgeAnimated, type PlanType } from '@/components/shared/PlanBadge'
+import { UserCustomTags } from '@/components/features/profile/UserCustomTags'
 import type { ProfileResponse } from '@/types/api'
 
 interface ProfileHeaderProps {
@@ -129,6 +130,8 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
             {profile.username && (
               <p className="mt-1 text-foreground-muted">@{profile.username}</p>
             )}
+            {/* Custom Tags */}
+            <UserCustomTags userId={profile.id} className="mt-2 justify-center lg:justify-start" />
           </div>
 
           {/* Edit Button */}
