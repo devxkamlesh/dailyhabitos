@@ -1,6 +1,6 @@
 /**
  * Admin User Note API
- * POST /api/admin/users/[id]/note - Save admin note for user
+ * POST /api/admin/users/[userId]/note - Save admin note for user
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -17,13 +17,13 @@ function getServiceClient() {
   )
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   const authResult = await validateAdminAuth(request)
   if (!authResult.success || !authResult.context) {
     return NextResponse.json({ success: false, error: authResult.error }, { status: authResult.status || 401 })
   }
 
-  const { id } = await params
+  const { userId } = await params
 
   try {
     const body = await request.json()
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { error: noteError } = await supabase
       .from('admin_user_note')
       .upsert({
-        user_id: id,
+        user_id: userId,
         note: note || '',
         updated_by: authResult.context.userId,
         updated_at: new Date().toISOString(),
