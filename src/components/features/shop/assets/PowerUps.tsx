@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import { Snowflake, Zap, Coins, Shield, Flame } from 'lucide-react'
 
 interface PowerUpProps {
   size?: number
@@ -10,13 +10,8 @@ interface PowerUpProps {
 // 1. STREAK FREEZE
 export function StreakFreezeIcon({ size = 100, className = '' }: PowerUpProps) {
   return (
-    <div className={className} style={{ width: size, height: size }}>
-      <Image
-        src="/icons/powerups/streak-freeze.svg"
-        alt="Streak Freeze"
-        width={size}
-        height={size}
-      />
+    <div className={`flex items-center justify-center rounded-xl bg-blue-500/20 ${className}`} style={{ width: size, height: size }}>
+      <Snowflake size={size * 0.6} className="text-blue-400" />
     </div>
   )
 }
@@ -24,13 +19,8 @@ export function StreakFreezeIcon({ size = 100, className = '' }: PowerUpProps) {
 // 2. XP BOOST
 export function XpBoostIcon({ size = 100, className = '' }: PowerUpProps) {
   return (
-    <div className={className} style={{ width: size, height: size }}>
-      <Image
-        src="/icons/powerups/xp-boost.svg"
-        alt="XP Boost"
-        width={size}
-        height={size}
-      />
+    <div className={`flex items-center justify-center rounded-xl bg-purple-500/20 ${className}`} style={{ width: size, height: size }}>
+      <Zap size={size * 0.6} className="text-purple-400" />
     </div>
   )
 }
@@ -38,13 +28,8 @@ export function XpBoostIcon({ size = 100, className = '' }: PowerUpProps) {
 // 3. COIN BOOST
 export function CoinBoostIcon({ size = 100, className = '' }: PowerUpProps) {
   return (
-    <div className={className} style={{ width: size, height: size }}>
-      <Image
-        src="/icons/powerups/coin-boost.svg"
-        alt="Coin Boost"
-        width={size}
-        height={size}
-      />
+    <div className={`flex items-center justify-center rounded-xl bg-yellow-500/20 ${className}`} style={{ width: size, height: size }}>
+      <Coins size={size * 0.6} className="text-yellow-400" />
     </div>
   )
 }
@@ -52,13 +37,8 @@ export function CoinBoostIcon({ size = 100, className = '' }: PowerUpProps) {
 // 4. PERFECT DAY SHIELD
 export function PerfectDayShieldIcon({ size = 100, className = '' }: PowerUpProps) {
   return (
-    <div className={className} style={{ width: size, height: size }}>
-      <Image
-        src="/icons/powerups/perfect-day-shield.svg"
-        alt="Perfect Day Shield"
-        width={size}
-        height={size}
-      />
+    <div className={`flex items-center justify-center rounded-xl bg-green-500/20 ${className}`} style={{ width: size, height: size }}>
+      <Shield size={size * 0.6} className="text-green-400" />
     </div>
   )
 }
@@ -66,13 +46,8 @@ export function PerfectDayShieldIcon({ size = 100, className = '' }: PowerUpProp
 // 5. STREAK RECOVERY
 export function StreakRecoveryIcon({ size = 100, className = '' }: PowerUpProps) {
   return (
-    <div className={className} style={{ width: size, height: size }}>
-      <Image
-        src="/icons/powerups/streak-recovery.svg"
-        alt="Streak Recovery"
-        width={size}
-        height={size}
-      />
+    <div className={`flex items-center justify-center rounded-xl bg-orange-500/20 ${className}`} style={{ width: size, height: size }}>
+      <Flame size={size * 0.6} className="text-orange-400" />
     </div>
   )
 }
