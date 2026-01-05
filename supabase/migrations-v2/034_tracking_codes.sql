@@ -26,7 +26,7 @@ ALTER TABLE tracking_code ENABLE ROW LEVEL SECURITY;
 -- Only admins can manage tracking codes
 CREATE POLICY "Admins can manage tracking codes" ON tracking_code
   FOR ALL USING (
-    EXISTS (SELECT 1 FROM admin WHERE user_id = auth.uid() AND is_active = true)
+    EXISTS (SELECT 1 FROM user_admin_role WHERE user_id = auth.uid())
   );
 
 -- Public can read active tracking codes (for rendering in pages)
