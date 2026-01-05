@@ -55,7 +55,6 @@ export async function GET(request: NextRequest) {
         email,
         is_banned,
         created_at,
-        last_sign_in_at,
         user_profile!inner (
           username,
           display_name,
@@ -228,7 +227,7 @@ export async function GET(request: NextRequest) {
         plan_expires: sub?.expires_at || null,
         is_banned: user.is_banned || false,
         created_at: user.created_at,
-        last_sign_in: user.last_sign_in_at,
+        last_sign_in: null, // Column doesn't exist in this schema
         last_active: lastActive || null,
         activity_status: activityStatus,
         level,
