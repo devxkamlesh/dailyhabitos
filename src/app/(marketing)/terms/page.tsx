@@ -33,6 +33,10 @@ export default function TermsPage() {
               By accessing or using Daily Habit OS, you agree to be bound by these Terms of Service. 
               If you do not agree to these terms, please do not use our service.
             </p>
+            <p className="text-foreground-muted leading-relaxed mt-4">
+              <strong className="text-foreground">Note:</strong> Daily Habit OS is an independent project 
+              created and maintained by an individual developer. This is not a registered company.
+            </p>
           </section>
 
           <section>
@@ -160,8 +164,8 @@ export default function TermsPage() {
             <div className="mt-4 p-4 bg-card border border-border rounded-xl">
               <div className="flex items-center gap-3">
                 <Mail className="h-5 w-5 text-primary" />
-                <a href="mailto:legal@dailyhabitos.com" className="text-primary hover:underline">
-                  legal@dailyhabitos.com
+                <a href="mailto:legal@dailyhabitos.online" className="text-primary hover:underline">
+                  legal@dailyhabitos.online
                 </a>
               </div>
             </div>

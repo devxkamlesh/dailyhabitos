@@ -73,7 +73,7 @@ export function CTASection() {
   const words = title.split(' ')
 
   return (
-    <section className="relative min-h-[70vh] w-full flex items-center justify-center overflow-hidden bg-background">
+    <section id="newsletter" className="relative min-h-[70vh] w-full flex items-center justify-center overflow-hidden bg-background scroll-mt-20">
       <div className="absolute inset-0">
         <FloatingPaths position={1} />
         <FloatingPaths position={-1} />

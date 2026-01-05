@@ -168,8 +168,8 @@ export default function CookiesPage() {
             <div className="mt-4 p-4 bg-card border border-border rounded-xl">
               <div className="flex items-center gap-3">
                 <Mail className="h-5 w-5 text-primary" />
-                <a href="mailto:privacy@dailyhabitos.com" className="text-primary hover:underline">
-                  privacy@dailyhabitos.com
+                <a href="mailto:privacy@dailyhabitos.online" className="text-primary hover:underline">
+                  privacy@dailyhabitos.online
                 </a>
               </div>
             </div>

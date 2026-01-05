@@ -29,6 +29,23 @@ function getCorsOrigin() {
 const nextConfig = {
   reactStrictMode: true,
   
+  // Enable image optimization
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'dailyhabitos.online',
+      },
+    ],
+  },
+  
+  // Compression
+  compress: true,
+  
+  // Powered by header removal for security
+  poweredByHeader: false,
+  
   // SECURITY: Configure security headers
   async headers() {
     const corsOrigin = getCorsOrigin()
@@ -69,6 +86,30 @@ const nextConfig = {
         ],
       },
       {
+        // Cache static assets
+        source: '/(.*)\\.(ico|png|jpg|jpeg|gif|svg|webp|avif|woff|woff2)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        // Cache feeds
+        source: '/(feed|atom)\\.xml',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, s-maxage=3600',
+          },
+          {
+            key: 'Content-Type',
+            value: 'application/xml',
+          },
+        ],
+      },
+      {
         // CORS for API routes - SECURITY FIX: Use validated origin
         source: '/api/:path*',
         headers: [
@@ -93,6 +134,37 @@ const nextConfig = {
             value: '86400'
           },
         ],
+      },
+    ]
+  },
+  
+  // Redirects for SEO
+  async redirects() {
+    return [
+      {
+        source: '/home',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/index',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/rss',
+        destination: '/feed.xml',
+        permanent: true,
+      },
+      {
+        source: '/rss.xml',
+        destination: '/feed.xml',
+        permanent: true,
+      },
+      {
+        source: '/feed',
+        destination: '/feed.xml',
+        permanent: true,
       },
     ]
   },

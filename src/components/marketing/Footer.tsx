@@ -9,6 +9,7 @@ import {
   Github,
   Linkedin,
   Instagram,
+  Rss,
 } from 'lucide-react'
 import { TextHoverEffect, FooterBackgroundGradient } from '@/components/ui/text-hover-effect'
 import { Logo } from '@/components/shared/Logo'
@@ -21,6 +22,7 @@ const footerLinks = [
       { label: 'Pricing', href: '/pricing' },
       { label: 'Changelog', href: '/changelog' },
       { label: 'Roadmap', href: '/roadmap' },
+      { label: 'Status', href: '/status' },
     ],
   },
   {
@@ -30,6 +32,15 @@ const footerLinks = [
       { label: 'Help Center', href: '/help' },
       { label: 'Community', href: '/community' },
       { label: 'API Docs', href: '/docs' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Careers', href: '/careers' },
+      { label: 'Press', href: '/press' },
+      { label: 'Contact', href: '/contact' },
     ],
   },
   {
@@ -60,13 +71,14 @@ const socialLinks = [
   { icon: <Instagram size={20} />, label: 'Instagram', href: 'https://instagram.com/habitosapp' },
   { icon: <Github size={20} />, label: 'GitHub', href: 'https://github.com/habitosapp' },
   { icon: <Linkedin size={20} />, label: 'LinkedIn', href: 'https://linkedin.com/company/habitos' },
+  { icon: <Rss size={20} />, label: 'RSS Feed', href: '/feed.xml' },
 ]
 
 export function Footer() {
   return (
     <footer className="bg-surface/50 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 py-16 z-40 relative">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 md:gap-8 pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-12 md:gap-8 pb-12">
           {/* Brand section */}
           <div className="lg:col-span-2 flex flex-col space-y-4">
             <Logo href="/" size="lg" />

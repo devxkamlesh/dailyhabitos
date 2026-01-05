@@ -35,6 +35,10 @@ export default function PrivacyPage() {
                 This Privacy Policy explains how we collect, use, disclose, and safeguard your information 
                 when you use our habit tracking application and website.
               </p>
+              <p className="text-foreground-muted leading-relaxed mt-4">
+                <strong className="text-foreground">Note:</strong> Daily Habit OS is an independent project 
+                created and maintained by an individual developer. This is not a registered company.
+              </p>
             </section>
 
             <section>
@@ -141,8 +145,8 @@ export default function PrivacyPage() {
               <div className="mt-4 p-4 bg-card border border-border rounded-xl">
                 <div className="flex items-center gap-3">
                   <Mail className="h-5 w-5 text-primary" />
-                  <a href="mailto:privacy@dailyhabitos.com" className="text-primary hover:underline">
-                    privacy@dailyhabitos.com
+                  <a href="mailto:privacy@dailyhabitos.online" className="text-primary hover:underline">
+                    privacy@dailyhabitos.online
                   </a>
                 </div>
               </div>

@@ -6,18 +6,18 @@ import {
 } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Community - Join 50,000+ Habit Builders',
-  description: 'Join the Habitos community! Connect with 50,000+ habit builders on Twitter, Instagram, and Discord. Share your progress and get inspired.',
+  title: 'Community - Join 1,000+ Habit Builders',
+  description: 'Join the Habitos community! Connect with 1,000+ habit builders on Twitter, Instagram, and Discord. Share your progress and get inspired.',
   keywords: ['habitos community', 'habit tracker community', 'habit building community', 'productivity community'],
   openGraph: {
     title: 'Join the Habitos Community 🌟',
-    description: 'Connect with 50,000+ habit builders. Share progress, get inspired, and build better habits together.',
+    description: 'Connect with 1,000+ habit builders. Share progress, get inspired, and build better habits together.',
     images: [{ url: '/og-community.png', width: 1200, height: 630, alt: 'Habitos Community' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Join the Habitos Community 🌟',
-    description: 'Connect with 50,000+ habit builders!',
+    description: 'Connect with 1,000+ habit builders!',
     images: ['/twitter-community.png'],
   },
 }
@@ -58,10 +58,10 @@ const socialLinks = [
 ]
 
 const communityHighlights = [
-  { icon: Users, value: '10K+', label: 'Active Users' },
-  { icon: Trophy, value: '500K+', label: 'Habits Completed' },
-  { icon: Star, value: '50K+', label: 'Achievements Unlocked' },
-  { icon: Heart, value: '1M+', label: 'Streaks Built' },
+  { icon: Users, value: '1K+', label: 'Active Users' },
+  { icon: Trophy, value: '50K+', label: 'Habits Completed' },
+  { icon: Star, value: '5K+', label: 'Achievements Unlocked' },
+  { icon: Heart, value: '100K+', label: 'Streaks Built' },
 ]
 
 export default function CommunityPage() {
