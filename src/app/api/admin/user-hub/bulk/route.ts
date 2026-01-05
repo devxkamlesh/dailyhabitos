@@ -118,22 +118,27 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ success: false, error: 'Invalid coin amount (1-10000)' }, { status: 400 })
         }
 
-        // Update coins for each user
+        // Update coins for each user individually
         for (const userId of user_ids) {
-          await supabase
+          // Get current balance
+          const { data: balance } = await supabase
             .from('reward_balance')
-            .update({ coins: supabase.rpc('increment_coins', { amount }) })
+            .select('coins')
             .eq('user_id', userId)
+            .single()
+
+          if (balance) {
+            await supabase
+              .from('reward_balance')
+              .update({ coins: (balance.coins || 0) + amount })
+              .eq('user_id', userId)
+          } else {
+            // Create balance if doesn't exist
+            await supabase
+              .from('reward_balance')
+              .insert({ user_id: userId, coins: amount, xp: 0, total_xp: 0 })
+          }
         }
-        
-        // Fallback: direct update
-        const { error } = await supabase.rpc('bulk_add_coins', { 
-          p_user_ids: user_ids, 
-          p_amount: amount 
-        }).catch(() => {
-          // If RPC doesn't exist, do individual updates
-          return { error: null }
-        })
 
         result = { affected: user_ids.length, coins_given: amount }
         break
@@ -211,15 +216,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Log the bulk action
-    await supabase.from('admin_audit_log').insert({
-      admin_id: adminId,
-      action: `bulk_${action}`,
-      target_type: 'users',
-      target_count: user_ids.length,
-      details: { action, params, result },
-      created_at: new Date().toISOString(),
-    }).catch(() => {}) // Ignore if audit log table doesn't exist
+    // Log the bulk action (ignore errors if table doesn't exist)
+    try {
+      await supabase.from('admin_audit_log').insert({
+        admin_id: adminId,
+        action: `bulk_${action}`,
+        target_type: 'users',
+        target_count: user_ids.length,
+        details: { action, params, result },
+        created_at: new Date().toISOString(),
+      })
+    } catch {
+      // Ignore if audit log table doesn't exist
+    }
 
     return NextResponse.json({ success: true, data: result })
   } catch (error) {
