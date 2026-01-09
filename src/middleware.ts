@@ -257,8 +257,16 @@ export async function middleware(request: NextRequest) {
           }
         }
       } catch (error) {
-        // If feature flag check fails, allow access (fail open for better UX)
-        console.error('Feature flag check failed:', error)
+        // SECURITY FIX: Fail CLOSED when feature flag check fails
+        // This prevents access to potentially restricted features during database outages
+        console.error('Feature flag check failed - denying access for safety:', error)
+        const url = request.nextUrl.clone()
+        url.pathname = '/feature-disabled'
+        url.searchParams.set('feature', pathname)
+        url.searchParams.set('status', 'unavailable')
+        url.searchParams.set('title', 'Feature Temporarily Unavailable')
+        url.searchParams.set('message', 'This feature is temporarily unavailable. Please try again later.')
+        return NextResponse.redirect(url)
       }
     }
   }

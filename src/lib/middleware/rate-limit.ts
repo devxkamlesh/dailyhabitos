@@ -53,19 +53,80 @@ export const rateLimitConfigs: Record<string, RateLimitConfig> = {
 }
 
 function getClientId(request: NextRequest): string {
+  // SECURITY FIX: Only trust x-forwarded-for from known proxies
+  // In production, configure TRUSTED_PROXY_IPS environment variable
+  // with comma-separated list of trusted proxy IPs (e.g., Cloudflare, Vercel)
+  const trustedProxies = process.env.TRUSTED_PROXY_IPS?.split(',').map(ip => ip.trim()) || []
+  
+  // Get the connecting IP (last hop before our server)
+  // In Vercel/Cloudflare, this is typically set correctly
+  const connectingIp = request.headers.get('x-real-ip') || 
+                       request.headers.get('cf-connecting-ip') || // Cloudflare
+                       request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() // Vercel
+  
+  // Only use x-forwarded-for if we have trusted proxies configured
+  // and the connecting IP is from a trusted proxy
   const forwardedFor = request.headers.get('x-forwarded-for')
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim()
+  if (forwardedFor && trustedProxies.length > 0 && connectingIp) {
+    // Check if the request came through a trusted proxy
+    if (trustedProxies.includes(connectingIp) || trustedProxies.includes('*')) {
+      // Take the leftmost (original client) IP from x-forwarded-for
+      const clientIp = forwardedFor.split(',')[0].trim()
+      // Basic IP validation (IPv4 or IPv6)
+      if (isValidIp(clientIp)) {
+        return clientIp
+      }
+    }
   }
 
+  // Use x-real-ip if available (typically set by reverse proxies)
   const realIp = request.headers.get('x-real-ip')
-  if (realIp) {
+  if (realIp && isValidIp(realIp)) {
     return realIp
   }
+  
+  // Cloudflare's connecting IP header
+  const cfIp = request.headers.get('cf-connecting-ip')
+  if (cfIp && isValidIp(cfIp)) {
+    return cfIp
+  }
 
+  // Fallback: Use a hash of user-agent + accept-language
+  // This is less reliable but better than nothing
   const userAgent = request.headers.get('user-agent') || 'unknown'
   const acceptLang = request.headers.get('accept-language') || 'unknown'
-  return `${userAgent}-${acceptLang}`.slice(0, 64)
+  return `fingerprint:${hashString(`${userAgent}-${acceptLang}`).slice(0, 32)}`
+}
+
+/**
+ * Basic IP address validation (IPv4 and IPv6)
+ */
+function isValidIp(ip: string): boolean {
+  // IPv4 pattern
+  const ipv4Pattern = /^(\d{1,3}\.){3}\d{1,3}$/
+  // IPv6 pattern (simplified)
+  const ipv6Pattern = /^([0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}$/
+  
+  if (ipv4Pattern.test(ip)) {
+    // Validate each octet is 0-255
+    const octets = ip.split('.').map(Number)
+    return octets.every(o => o >= 0 && o <= 255)
+  }
+  
+  return ipv6Pattern.test(ip)
+}
+
+/**
+ * Simple string hash for fingerprinting
+ */
+function hashString(str: string): string {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash // Convert to 32bit integer
+  }
+  return Math.abs(hash).toString(16)
 }
 
 /**
