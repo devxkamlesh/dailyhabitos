@@ -7,9 +7,8 @@ import {
   ArrowLeft, User, Mail, Calendar, Crown, Shield, Target, Flame, Coins, Gem, Star,
   Trophy, Clock, Activity, Globe, Smartphone, Ban, UserCheck, Edit2, Gift, CreditCard,
   FileText, AlertTriangle, CheckCircle, XCircle, Zap, TrendingUp, History, Bell,
-  ShoppingBag, BookOpen, Timer, BarChart3, Settings, Key, RefreshCw, Brain
+  ShoppingBag, BookOpen, Timer, BarChart3, Settings, Key, RefreshCw
 } from 'lucide-react'
-import BehaviorAnalytics from '@/components/admin/BehaviorAnalytics'
 
 interface UserDetails {
   // Basic Info
@@ -145,7 +144,7 @@ export default function UserDetailPage() {
   const [loading, setLoading] = useState(true)
   const [habitsLoading, setHabitsLoading] = useState(false)
   const [transactionsLoading, setTransactionsLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'behavior' | 'timeline' | 'api' | 'habits' | 'transactions'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'api' | 'habits' | 'transactions'>('overview')
   const [refreshing, setRefreshing] = useState(false)
   const [currencyFilter, setCurrencyFilter] = useState<string>('all')
   const [todayActivity, setTodayActivity] = useState<{
@@ -522,11 +521,6 @@ export default function UserDetailPage() {
             </div>
           )}
         </div>
-      )}
-
-      {/* Behavior Analytics Tab */}
-      {activeTab === 'behavior' && (
-        <BehaviorAnalytics userId={userId} />
       )}
 
       {/* Timeline Tab */}

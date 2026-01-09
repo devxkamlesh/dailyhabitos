@@ -6,7 +6,6 @@ import {
   ChevronDown, ArrowUp, ArrowDown, Minus, Target,
   MousePointer, Timer, Layers, UserX
 } from 'lucide-react'
-import BehaviorAnalytics from '@/components/admin/BehaviorAnalytics'
 
 interface DailyStats {
   date: string
@@ -50,7 +49,7 @@ interface AnalyticsData {
 }
 
 type DateRange = '7d' | '30d' | '90d' | '1y' | '5y' | 'custom'
-type ViewTab = 'overview' | 'engagement' | 'pages' | 'realtime' | 'behavior'
+type ViewTab = 'overview' | 'engagement' | 'pages' | 'realtime'
 
 const rangeLabels: Record<DateRange, string> = {
   '7d': 'Last 7 Days',
@@ -392,11 +391,6 @@ export default function UserAnalyticsPage() {
             </div>
           </div>
         </>
-      )}
-
-      {/* Behavior Analytics Tab */}
-      {activeTab === 'behavior' && (
-        <BehaviorAnalytics userId="sample-user-id" />
       )}
 
       {/* Engagement Tab */}
