@@ -69,7 +69,6 @@ export interface StreakProgress {
   perfectDayStreak: number
   longestStreak: number
   lastActivityDate: string | null
-  streakFreezeCount: number
   perfectDays: number
 }
 
@@ -192,16 +191,6 @@ export const streakService = {
         }
       }
 
-      // V2: Get streak freeze count this month from streak_freeze table
-      const monthStart = new Date()
-      monthStart.setDate(1)
-      const monthStartStr = getLocalDateString(monthStart)
-      const { count: freezeCount } = await supabase
-        .from('streak_freeze')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('freeze_date', monthStartStr)
-
       // Calculate perfect days from habit_completion
       let perfectDays = 0
       const { data: habits } = await supabase
@@ -243,7 +232,6 @@ export const streakService = {
         perfectDayStreak: 0,
         longestStreak,
         lastActivityDate,
-        streakFreezeCount: freezeCount || 0,
         perfectDays,
       }
       
@@ -393,86 +381,6 @@ export const streakService = {
     } catch (error) {
       console.error('Error claiming milestone:', error)
       return { success: false, error: 'Failed to claim milestone' }
-    }
-  },
-
-  /**
-   * Use a streak freeze
-   * V2: Uses streak_freeze table
-   */
-  async useStreakFreeze(userId: string, habitId: string): Promise<ServiceResult<{ remaining: number }>> {
-    try {
-      const supabase = getServiceClient()
-      const today = getLocalDateString()
-
-      // V2: Check if freeze already used today for this habit
-      const { data: existingFreeze } = await supabase
-        .from('streak_freeze')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('habit_id', habitId)
-        .eq('freeze_date', today)
-        .single()
-
-      if (existingFreeze) {
-        return { success: false, error: 'Streak freeze already used today for this habit' }
-      }
-
-      // V2: Get user's coins to check if they can afford it
-      const { data: balance } = await supabase
-        .from('reward_balance')
-        .select('coins')
-        .eq('user_id', userId)
-        .single()
-
-      const freezeCost = 50
-      if (!balance || balance.coins < freezeCost) {
-        return { success: false, error: 'Insufficient coins for streak freeze' }
-      }
-
-      // V2: Get current streak to protect
-      const { data: streak } = await supabase
-        .from('habit_streak')
-        .select('current_streak')
-        .eq('user_id', userId)
-        .eq('habit_id', habitId)
-        .single()
-
-      // V2: Create streak freeze record
-      const { error: insertError } = await supabase
-        .from('streak_freeze')
-        .insert({
-          user_id: userId,
-          habit_id: habitId,
-          freeze_date: today,
-          coins_spent: freezeCost,
-          streak_protected: streak?.current_streak || 0,
-        })
-
-      if (insertError) throw insertError
-
-      // V2: Deduct coins
-      await supabase
-        .from('reward_balance')
-        .update({ 
-          coins: balance.coins - freezeCost,
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', userId)
-
-      // Get count of freezes used this month
-      const monthStart = new Date()
-      monthStart.setDate(1)
-      const { count: usedThisMonth } = await supabase
-        .from('streak_freeze')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('freeze_date', getLocalDateString(monthStart))
-
-      return { success: true, data: { remaining: usedThisMonth || 0 } }
-    } catch (error) {
-      console.error('Error using streak freeze:', error)
-      return { success: false, error: 'Failed to use streak freeze' }
     }
   },
 

@@ -21,7 +21,6 @@ interface LevelReward {
   id: string
   level: number
   coin_reward: number
-  streak_freeze_reward: number
   unlock_type: string | null
   unlock_value: string | null
   is_claimed: boolean

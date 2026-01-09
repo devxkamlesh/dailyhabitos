@@ -267,21 +267,6 @@ export interface HabitCompletion {
 }
 
 // ============================================
-// STREAK FREEZES
-// ============================================
-
-export interface StreakFreeze {
-  id: string
-  user_id: string
-  habit_id: string
-  freeze_date: string
-  coins_spent: number
-  streak_protected: number
-  is_auto: boolean
-  created_at: string
-}
-
-// ============================================
 // HABIT REMINDERS
 // ============================================
 
@@ -318,7 +303,6 @@ export interface UserRewards {
   longest_streak: number
   perfect_days: number
   last_activity_date?: string
-  streak_freeze_count: number
   achievement_points: number
   current_theme: string
   current_avatar: string
@@ -365,18 +349,6 @@ export interface HabitStreak {
   last_completed_date?: string
   created_at: string
   updated_at: string
-}
-
-// V2: Streak Freeze
-export interface StreakFreezeV2 {
-  id: string
-  user_id: string
-  habit_id: string
-  freeze_date: string
-  coins_spent: number
-  streak_protected: number
-  is_auto: boolean
-  created_at: string
 }
 
 // Level titles based on level range
@@ -506,7 +478,6 @@ export interface LevelReward {
   id: string
   level: number
   coin_reward: number
-  streak_freeze_reward: number
   badge_id?: string
   unlock_type?: 'theme' | 'avatar' | 'feature' | 'badge'
   unlock_value?: string
@@ -518,7 +489,6 @@ export interface UserLevelClaim {
   user_id: string
   level: number
   coins_claimed: number
-  streak_freezes_claimed: number
   claimed_at: string
 }
 
@@ -618,7 +588,7 @@ export interface JournalStats {
 export type ShopCategory = 'power_ups' | 'avatars' | 'frames' | 'icons' | 'sounds' | 'seasonal'
 export type ShopItemType = 'consumable' | 'boost' | 'avatar_pack' | 'frame' | 'icon_pack' | 'sound' | 'sound_pack' | 'bundle'
 export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary'
-export type BoostType = 'xp_boost' | 'coin_boost' | 'streak_freeze' | 'perfect_day_shield'
+export type BoostType = 'xp_boost' | 'coin_boost' | 'perfect_day_shield'
 export type TransactionType = 'purchase' | 'gift_sent' | 'gift_received' | 'refund'
 
 export interface ShopItem {

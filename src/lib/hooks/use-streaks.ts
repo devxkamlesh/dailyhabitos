@@ -13,7 +13,6 @@ interface StreakProgress {
   perfectDayStreak: number
   longestStreak: number
   lastActivityDate: string | null
-  streakFreezeCount: number
   perfectDays: number
 }
 
@@ -29,7 +28,6 @@ interface UseStreaksReturn {
   milestones: StreakMilestone[]
   loading: boolean
   error: string | null
-  useFreeze: () => Promise<boolean>
   claimMilestone: (milestone: number) => Promise<{ xp: number; coins: number } | null>
   refetch: () => Promise<void>
 }
@@ -66,20 +64,6 @@ export function useStreaks(): UseStreaksReturn {
     fetchData()
   }, [fetchData])
 
-  const useFreeze = useCallback(async (): Promise<boolean> => {
-    const response = await api.streaks.useFreeze()
-
-    if (response.success && response.data) {
-      setProgress((prev) =>
-        prev ? { ...prev, streakFreezeCount: response.data!.remaining } : null
-      )
-      return true
-    }
-
-    setError(response.error || 'Failed to use streak freeze')
-    return false
-  }, [])
-
   const claimMilestone = useCallback(
     async (milestone: number): Promise<{ xp: number; coins: number } | null> => {
       const response = await api.streaks.claimMilestone(milestone)
@@ -102,7 +86,6 @@ export function useStreaks(): UseStreaksReturn {
     milestones,
     loading,
     error,
-    useFreeze,
     claimMilestone,
     refetch: fetchData,
   }

@@ -225,7 +225,6 @@ export interface UserRewardsResponse {
   longestStreak: number
   perfectDays: number
   achievementPoints: number
-  streakFreezeCount: number
   currentTheme: string
   currentAvatar: string
   unlockedThemes: string[]
@@ -270,7 +269,6 @@ export interface LevelUpResponse {
   newLevel: number
   newTitle: LevelTitle
   coinsEarned: number
-  streakFreezesEarned: number
   unlocks: {
     type: 'theme' | 'avatar' | 'feature' | 'badge'
     value: string
@@ -331,7 +329,6 @@ export interface ClaimLevelRewardRequest {
 export interface ClaimLevelRewardResponse {
   success: boolean
   coins_claimed: number
-  streak_freezes_claimed: number
   unlocks: {
     type: string
     value: string

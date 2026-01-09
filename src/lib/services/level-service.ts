@@ -27,7 +27,6 @@ export interface LevelUpResult {
   newTitle: LevelTitle
   rewards?: {
     coins: number
-    streakFreezes: number
     unlocks: { type: string; value: string }[]
   }
 }
@@ -232,7 +231,7 @@ export const levelService = {
     userId: string,
     fromLevel: number,
     toLevel: number
-  ): Promise<{ coins: number; streakFreezes: number; unlocks: { type: string; value: string }[] }> {
+  ): Promise<{ coins: number; unlocks: { type: string; value: string }[] }> {
     try {
       const supabase = getServiceClient()
 
@@ -254,23 +253,21 @@ export const levelService = {
       const claimedLevels = new Set(claimed?.map((c) => c.level) || [])
 
       let totalCoins = 0
-      let totalStreakFreezes = 0
       const unlocks: { type: string; value: string }[] = []
 
       for (const reward of rewards || []) {
         if (!claimedLevels.has(reward.level)) {
           totalCoins += reward.coin_reward || 0
-          totalStreakFreezes += reward.streak_freeze_reward || 0
           if (reward.unlock_type && reward.unlock_value) {
             unlocks.push({ type: reward.unlock_type, value: reward.unlock_value })
           }
         }
       }
 
-      return { coins: totalCoins, streakFreezes: totalStreakFreezes, unlocks }
+      return { coins: totalCoins, unlocks }
     } catch (error) {
       console.error('Error getting unclaimed rewards:', error)
-      return { coins: 0, streakFreezes: 0, unlocks: [] }
+      return { coins: 0, unlocks: [] }
     }
   },
 
@@ -279,7 +276,6 @@ export const levelService = {
    */
   async claimLevelReward(userId: string, level: number): Promise<ServiceResult<{
     coins: number
-    streakFreezes: number
     unlocks: { type: string; value: string }[]
   }>> {
     try {
@@ -300,7 +296,7 @@ export const levelService = {
       // V2: Get user's current level from reward_balance
       const { data: userRewards } = await supabase
         .from('reward_balance')
-        .select('level, coins, streak_freeze_count, unlocked_themes, unlocked_avatars')
+        .select('level, coins, unlocked_themes, unlocked_avatars')
         .eq('user_id', userId)
         .single()
 
@@ -324,13 +320,11 @@ export const levelService = {
         user_id: userId,
         level,
         coins_claimed: reward.coin_reward || 0,
-        streak_freezes_claimed: reward.streak_freeze_reward || 0,
       })
 
       // V2: Update reward_balance
       const updates: Record<string, unknown> = {
         coins: userRewards.coins + (reward.coin_reward || 0),
-        streak_freeze_count: userRewards.streak_freeze_count + (reward.streak_freeze_reward || 0),
         updated_at: new Date().toISOString(),
       }
 
@@ -352,7 +346,6 @@ export const levelService = {
         success: true,
         data: {
           coins: reward.coin_reward || 0,
-          streakFreezes: reward.streak_freeze_reward || 0,
           unlocks,
         },
       }

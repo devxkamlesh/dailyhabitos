@@ -65,13 +65,6 @@ CREATE TABLE IF NOT EXISTS status_maintenance (
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
--- Maintenance affected services
-CREATE TABLE IF NOT EXISTS status_maintenance_service (
-    maintenance_id UUID NOT NULL REFERENCES status_maintenance(id) ON DELETE CASCADE,
-    service_id UUID NOT NULL REFERENCES status_service(id) ON DELETE CASCADE,
-    PRIMARY KEY (maintenance_id, service_id)
-);
-
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_status_check_service ON status_check(service_id, checked_at DESC);
 CREATE INDEX IF NOT EXISTS idx_status_check_time ON status_check(checked_at DESC);
@@ -86,7 +79,6 @@ ALTER TABLE status_incident DISABLE ROW LEVEL SECURITY;
 ALTER TABLE status_incident_update DISABLE ROW LEVEL SECURITY;
 ALTER TABLE status_incident_service DISABLE ROW LEVEL SECURITY;
 ALTER TABLE status_maintenance DISABLE ROW LEVEL SECURITY;
-ALTER TABLE status_maintenance_service DISABLE ROW LEVEL SECURITY;
 
 -- Seed default services
 INSERT INTO status_service (name, description, icon, display_order) VALUES
