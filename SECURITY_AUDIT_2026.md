@@ -11,11 +11,11 @@
 
 | Category | Critical | High | Medium | Low | Fixed |
 |----------|----------|------|--------|-----|-------|
-| Security | 3 | 5 | 8 | 2 | 5 |
+| Security | 3 | 5 | 8 | 2 | 11 |
 | Bugs/Issues | 2 | 4 | 6 | 3 | 0 |
 | Performance | 0 | 2 | 4 | 2 | 0 |
 | Architecture | 0 | 2 | 3 | 1 | 0 |
-| **Total** | **5** | **13** | **21** | **8** | **5** |
+| **Total** | **5** | **13** | **21** | **8** | **11** |
 
 ---
 
@@ -79,73 +79,82 @@
 ## 🟠 HIGH PRIORITY ISSUES
 
 ### HIGH-1: API Key Validation Not Implemented
-- **Status:** ⏸️ DEFERRED
-- **File:** `src/lib/middleware/auth.ts` (Line 212)
-- **Issue:** `validateApiKey()` function has TODO - always returns unauthorized
+- **Status:** ✅ FIXED
+- **File:** `src/lib/middleware/auth.ts`
+- **Issue:** `validateApiKey()` function had TODO - always returned unauthorized
 - **Impact:** External API integrations cannot be authenticated
-- **Note:** No API key table exists in database schema. Function is placeholder for future feature.
-- **Recommendation:** Implement when external API integrations are needed
-
-### HIGH-2: Rate Limit Client ID Spoofing
-- **Status:** ✅ FIXED
-- **File:** `src/lib/middleware/rate-limit.ts`
-- **Issue:** Uses `x-forwarded-for` header which can be spoofed
-- **Risk:** Rate limit bypass if proxy doesn't validate headers
 - **Fix Applied:**
-  - Added TRUSTED_PROXY_IPS environment variable support
-  - Only trusts x-forwarded-for from configured trusted proxies
-  - Added IP validation (IPv4/IPv6)
-  - Added Cloudflare (cf-connecting-ip) and Vercel header support
-  - Falls back to fingerprint hash when IP unavailable
-- **Fixed Date:** January 10, 2026
-
-### HIGH-3: Feature Flag Fail-Open Behavior
-- **Status:** ✅ FIXED
-- **File:** `src/middleware.ts`
-- **Issue:** If feature flag check fails, access is allowed (fail-open)
-- **Risk:** All features accessible during database outages
-- **Fix Applied:**
-  - Changed to fail-closed behavior
-  - Redirects to /feature-disabled with "temporarily unavailable" message
-  - Logs error for debugging
+  - Created `api_key` and `api_key_usage_log` tables (migration 043)
+  - Implemented SHA-256 hashed API key validation
+  - Added key expiration and active status checks
+  - Added usage logging for audit trail
+  - Keys use `dhOS_` prefix for identification
 - **Fixed Date:** January 10, 2026
 
 ### HIGH-4: Missing Error Boundaries
-- **Status:** ⏳ PENDING
+- **Status:** ✅ FIXED
 - **Files:** 
   - `src/app/(app)/layout.tsx`
   - `src/app/(marketing)/layout.tsx`
+  - `src/components/shared/ErrorBoundary.tsx`
 - **Issue:** No error boundaries wrapping layouts
 - **Impact:** Errors cause full page crashes
-- **Fix:** Add ErrorBoundary components to layouts
+- **Fix Applied:**
+  - Enhanced ErrorBoundary component with better UI
+  - Added error details in development mode
+  - Created AppLayoutClient and MarketingLayoutClient wrappers
+  - Both layouts now wrapped with ErrorBoundary
+- **Fixed Date:** January 10, 2026
 
 ### HIGH-5: Subscription Expiry Notifications Missing
-- **Status:** ⏳ PENDING
+- **Status:** ✅ FIXED
 - **File:** `src/app/api/cron/process-subscriptions/route.ts`
 - **Issue:** TODO - reminder notifications for expiring subscriptions not implemented
 - **Impact:** Users won't be notified before subscription expires
-- **Fix:** Implement notification sending for expiring subscriptions
+- **Fix Applied:**
+  - Sends expiration notification when subscription expires
+  - Sends reminder 3 days before expiration
+  - Prevents duplicate reminders (checks notification_log)
+  - Uses both push and email channels
+- **Fixed Date:** January 10, 2026
 
 ### HIGH-6: Newsletter Verification Email Not Sent
-- **Status:** ⏳ PENDING
+- **Status:** ✅ FIXED
 - **File:** `src/app/api/newsletter/subscribe/route.ts`
 - **Issue:** Verification email not being sent to new subscribers
 - **Impact:** Newsletter subscribers not verified, potential spam
-- **Fix:** Send verification email with token
+- **Fix Applied:**
+  - Integrated Resend API for verification emails
+  - Sends branded HTML email with verify button
+  - Includes verification token in URL
+  - Graceful fallback if email fails
+- **Fixed Date:** January 10, 2026
 
 ### HIGH-7: Potential Race Condition in Habit Completion
-- **Status:** ⏳ PENDING
-- **Files:** Multiple habit completion endpoints
+- **Status:** ✅ FIXED
+- **Files:** 
+  - `supabase/migrations-v2/044_habit_completion_unique.sql`
+  - `src/lib/services/habit-service.ts`
 - **Issue:** No optimistic locking for concurrent habit completions
 - **Risk:** Duplicate XP/coins if user completes same habit twice rapidly
-- **Fix:** Add unique constraint on (user_id, habit_id, date)
+- **Fix Applied:**
+  - Added unique constraint on (user_id, habit_id, completion_date)
+  - Migration cleans up any existing duplicates
+  - Updated upsert to use correct conflict columns
+  - Database-level protection against race conditions
+- **Fixed Date:** January 10, 2026
 
 ### HIGH-8: Session Not Revoked on Ban
-- **Status:** ⏳ PENDING
-- **File:** `src/middleware.ts`
+- **Status:** ✅ FIXED
+- **File:** `src/app/api/admin/users/[userId]/ban/route.ts`
 - **Issue:** Banned user's existing sessions remain valid until natural expiry
 - **Risk:** Banned users can continue using app until session expires
-- **Fix:** Implement session invalidation on ban
+- **Fix Applied:**
+  - Uses Supabase Admin API to sign out user globally
+  - Revokes all active sessions immediately on ban
+  - Also deactivates push notification subscriptions
+  - Logs session revocation status
+- **Fixed Date:** January 10, 2026
 
 ---
 
@@ -287,6 +296,63 @@ These issues were already addressed:
 ---
 
 ## 📝 FIX LOG
+
+### January 10, 2026 - HIGH-1: API Key Validation
+- **Changes Made:** 
+  - Created api_key and api_key_usage_log tables
+  - Implemented SHA-256 hashed key validation
+  - Added expiration and usage logging
+- **Files Modified:** 
+  - `supabase/migrations-v2/043_api_keys.sql` (NEW)
+  - `src/lib/middleware/auth.ts`
+- **Testing Done:** TypeScript compilation verified
+
+### January 10, 2026 - HIGH-4: Error Boundaries
+- **Changes Made:** 
+  - Enhanced ErrorBoundary component with better UI
+  - Added client wrappers for layouts
+  - Wrapped both app and marketing layouts
+- **Files Modified:** 
+  - `src/components/shared/ErrorBoundary.tsx`
+  - `src/components/layout/AppLayoutClient.tsx` (NEW)
+  - `src/components/layout/MarketingLayoutClient.tsx` (NEW)
+  - `src/app/(app)/layout.tsx`
+  - `src/app/(marketing)/layout.tsx`
+- **Testing Done:** TypeScript compilation verified
+
+### January 10, 2026 - HIGH-5: Subscription Expiry Notifications
+- **Changes Made:** 
+  - Integrated sendNotificationToUser for expiry alerts
+  - Added 3-day reminder notifications
+  - Prevents duplicate reminders
+- **Files Modified:** 
+  - `src/app/api/cron/process-subscriptions/route.ts`
+- **Testing Done:** TypeScript compilation verified
+
+### January 10, 2026 - HIGH-6: Newsletter Verification Email
+- **Changes Made:** 
+  - Integrated Resend API for verification emails
+  - Added branded HTML email template
+- **Files Modified:** 
+  - `src/app/api/newsletter/subscribe/route.ts`
+- **Testing Done:** TypeScript compilation verified
+
+### January 10, 2026 - HIGH-7: Habit Completion Race Condition
+- **Changes Made:** 
+  - Added unique constraint on habit_completion
+  - Updated upsert conflict columns
+- **Files Modified:** 
+  - `supabase/migrations-v2/044_habit_completion_unique.sql` (NEW)
+  - `src/lib/services/habit-service.ts`
+- **Testing Done:** TypeScript compilation verified
+
+### January 10, 2026 - HIGH-8: Session Revocation on Ban
+- **Changes Made:** 
+  - Added Supabase Admin API signOut on ban
+  - Deactivates push subscriptions
+- **Files Modified:** 
+  - `src/app/api/admin/users/[userId]/ban/route.ts`
+- **Testing Done:** TypeScript compilation verified
 
 ### January 10, 2026 - HIGH-2: Rate Limit Client ID Spoofing Fix
 - **Changes Made:** 

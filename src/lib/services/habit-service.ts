@@ -697,6 +697,7 @@ export const habitService = {
       }
 
       // V2: Insert into habit_completion (all records are completions, no 'completed' column)
+      // Uses upsert with unique constraint on (user_id, habit_id, completion_date) to prevent race conditions
       const { data: completion, error: completionError } = await supabase
         .from('habit_completion')
         .upsert(
@@ -713,7 +714,7 @@ export const habitService = {
             // @ts-expect-error - focus_session_id is dynamically added for focus source
             focus_session_id: completionData.focus_session_id || null,
           },
-          { onConflict: 'habit_id,completion_date' }
+          { onConflict: 'user_id,habit_id,completion_date' }
         )
         .select()
         .single()

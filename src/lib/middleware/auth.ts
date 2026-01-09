@@ -197,6 +197,7 @@ export function extractBearerToken(request: NextRequest): string | null {
 
 /**
  * Validate API key for external integrations
+ * API keys are hashed with SHA-256 and stored in the api_key table
  */
 export async function validateApiKey(request: NextRequest): Promise<AuthResult> {
   const apiKey = request.headers.get('X-API-Key')
@@ -209,11 +210,99 @@ export async function validateApiKey(request: NextRequest): Promise<AuthResult> 
     }
   }
 
-  // TODO: Implement API key validation against database
-  // For now, return unauthorized
-  return {
-    success: false,
-    error: 'Invalid API key',
-    status: 401,
+  // Validate API key format (should start with dhOS_ prefix)
+  if (!apiKey.startsWith('dhOS_') || apiKey.length < 32) {
+    return {
+      success: false,
+      error: 'Invalid API key format',
+      status: 401,
+    }
+  }
+
+  try {
+    // Create service client for API key validation
+    const { createClient } = await import('@supabase/supabase-js')
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    // Hash the API key for comparison
+    const crypto = await import('crypto')
+    const keyHash = crypto.createHash('sha256').update(apiKey).digest('hex')
+
+    // Look up the API key by hash
+    const { data: apiKeyRecord, error } = await supabase
+      .from('api_key')
+      .select('id, user_id, name, scopes, rate_limit_per_minute, expires_at, is_active')
+      .eq('key_hash', keyHash)
+      .single()
+
+    if (error || !apiKeyRecord) {
+      return {
+        success: false,
+        error: 'Invalid API key',
+        status: 401,
+      }
+    }
+
+    // Check if key is active
+    if (!apiKeyRecord.is_active) {
+      return {
+        success: false,
+        error: 'API key is disabled',
+        status: 401,
+      }
+    }
+
+    // Check if key has expired
+    if (apiKeyRecord.expires_at && new Date(apiKeyRecord.expires_at) < new Date()) {
+      return {
+        success: false,
+        error: 'API key has expired',
+        status: 401,
+      }
+    }
+
+    // Log API key usage (async, don't wait)
+    const endpoint = request.nextUrl.pathname
+    const method = request.method
+    const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0] || 
+                      request.headers.get('x-real-ip') || 'unknown'
+    const userAgent = request.headers.get('user-agent') || 'unknown'
+
+    // Log API key usage asynchronously (don't wait)
+    Promise.resolve(supabase.from('api_key_usage_log').insert({
+      api_key_id: apiKeyRecord.id,
+      endpoint,
+      method,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    })).catch((err: Error) => console.error('API key usage log error:', err))
+
+    // Return success with user context
+    return {
+      success: true,
+      context: {
+        user: {
+          id: apiKeyRecord.user_id,
+          email: '',
+          fullName: null,
+          avatarUrl: null,
+          plan: 'free' as const,
+          isAdmin: false,
+          createdAt: new Date().toISOString(),
+        },
+        userId: apiKeyRecord.user_id,
+        isAdmin: false,
+      },
+    }
+  } catch (error) {
+    console.error('API key validation error:', error)
+    return {
+      success: false,
+      error: 'API key validation failed',
+      status: 500,
+    }
   }
 }

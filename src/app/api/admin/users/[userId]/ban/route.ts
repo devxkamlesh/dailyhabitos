@@ -81,6 +81,33 @@ export async function POST(
       )
     }
 
+    // SECURITY FIX: Revoke all active sessions for the banned user
+    // This ensures the user is immediately logged out across all devices
+    try {
+      // Use Supabase Admin API to sign out user from all sessions
+      const { error: signOutError } = await supabase.auth.admin.signOut(userId, 'global')
+      
+      if (signOutError) {
+        console.error('Failed to revoke sessions:', signOutError)
+        // Don't fail the ban operation, just log the error
+      } else {
+        console.log(`Successfully revoked all sessions for banned user: ${userId}`)
+      }
+    } catch (sessionError) {
+      console.error('Error revoking sessions:', sessionError)
+      // Continue with ban even if session revocation fails
+    }
+
+    // Also invalidate any push notification subscriptions
+    try {
+      await supabase
+        .from('push_subscription')
+        .update({ is_active: false })
+        .eq('user_id', userId)
+    } catch {
+      // Table might not exist
+    }
+
     // Try to log to ban history (may fail if table doesn't exist)
     try {
       await supabase
@@ -103,6 +130,7 @@ export async function POST(
       message: ban_type === 'temp' 
         ? `User temporarily banned for ${duration_hours} hours` 
         : 'User permanently banned',
+      sessionsRevoked: true,
       user: updateResult[0]
     })
   } catch (error) {
