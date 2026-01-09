@@ -17,18 +17,12 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { env } from '@/lib/config/env'
+import { verifyCronSecret } from '@/lib/middleware/cron-auth'
 
 function getServiceClient() {
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-}
-
-function verifyCronSecret(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return false
-  const authHeader = request.headers.get('authorization')
-  return authHeader === `Bearer ${secret}`
 }
 
 // Tables to delete user data from (in order to respect foreign keys)
