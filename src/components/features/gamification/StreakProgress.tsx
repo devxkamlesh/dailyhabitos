@@ -103,7 +103,7 @@ export function StreakProgress({ compact = false, showLink = true, showMilestone
             </div>
           )}
         </div>
-        {progress.streakFreezeCount > 0 && (
+        {(progress.streakFreezeCount ?? 0) > 0 && (
           <div className="flex items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1 text-xs text-blue-400">
             <Snowflake size={12} />
             {progress.streakFreezeCount}
@@ -121,7 +121,7 @@ export function StreakProgress({ compact = false, showLink = true, showMilestone
           <Flame size={18} className="text-orange-500" />
           Streak Progress
         </h3>
-        {progress.streakFreezeCount > 0 && (
+        {(progress.streakFreezeCount ?? 0) > 0 && (
           <div className="flex items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1 text-xs text-blue-400">
             <Snowflake size={12} />
             {progress.streakFreezeCount} freezes

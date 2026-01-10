@@ -3,7 +3,8 @@
 import { useState, memo } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api/client'
-import { CheckCircle, Target, Flame, Zap, Timer, Clock, RefreshCw } from 'lucide-react'
+import { CheckCircle, Target, Flame, Zap, Timer, Clock, RefreshCw, TrendingUp } from 'lucide-react'
+import NumberFlow from '@number-flow/react'
 
 interface Habit {
   id: string
@@ -122,31 +123,37 @@ const HabitItem = memo(function HabitItem({
   onToggle: () => void
   formatTime: (time?: string) => string | null
 }) {
+  const [showXPPreview, setShowXPPreview] = useState(false)
   const isCompleted = habit.completed_today
   const isFocusHabit = habit.requires_focus || habit.target_unit === 'minutes'
   const isNumeric = habit.type === 'numeric'
   const currentValue = habit.current_value || 0
   const targetValue = habit.target_value || 1
+  const progressPercent = isNumeric ? Math.min(100, Math.round((currentValue / targetValue) * 100)) : 0
+  const streak = habit.current_streak ?? 0
+  const xpReward = habit.xp_reward || 10
 
   return (
     <div 
-      className={`p-3 rounded-xl transition-colors ${
+      className={`p-3 rounded-xl transition-all group ${
         isCompleted 
           ? 'bg-accent-success/10 border border-accent-success/20' 
-          : 'bg-surface hover:bg-surface-secondary'
+          : 'bg-surface hover:bg-surface-secondary hover:shadow-md'
       }`}
+      onMouseEnter={() => setShowXPPreview(true)}
+      onMouseLeave={() => setShowXPPreview(false)}
     >
       <div className="flex items-start gap-3">
         {/* Status indicator line */}
-        <div className={`w-1 self-stretch rounded-full ${
+        <div className={`w-1 self-stretch rounded-full transition-all ${
           isCompleted ? 'bg-accent-success' : 
           isFocusHabit ? 'bg-accent-warning' : 
           'bg-primary'
         }`} />
         
         <div className="flex-1 min-w-0">
-          {/* Time & Category */}
-          <div className="flex items-center gap-2 mb-1">
+          {/* Time & Category & Streak */}
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             {habit.start_time && (
               <>
                 <Clock size={10} className="text-foreground-muted" />
@@ -158,14 +165,36 @@ const HabitItem = memo(function HabitItem({
             <span className="text-[10px] font-medium text-foreground-muted uppercase tracking-wide">
               {habit.category}
             </span>
-            {(habit.current_streak ?? 0) > 0 && (
-              <span className="flex items-center gap-0.5 text-[10px] font-medium text-accent-warning">
-                <Flame size={10} />{habit.current_streak}
-              </span>
+            
+            {/* Enhanced Streak Flame */}
+            {streak > 0 && (
+              <div className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full ${
+                streak >= 7 ? 'bg-gradient-to-r from-orange-500/20 to-red-500/20' : 'bg-accent-warning/10'
+              }`}>
+                <Flame 
+                  size={10} 
+                  className={`${
+                    streak >= 7 ? 'text-orange-500 animate-pulse' : 'text-accent-warning'
+                  }`}
+                />
+                <span className={`text-[10px] font-bold ${
+                  streak >= 7 ? 'text-orange-500' : 'text-accent-warning'
+                }`}>
+                  {streak}
+                </span>
+              </div>
             )}
+            
             {isCompleted && (
               <span className="px-1.5 py-0.5 bg-accent-success/20 text-accent-success text-[8px] font-bold rounded uppercase">
                 Done
+              </span>
+            )}
+            
+            {/* XP Preview on hover */}
+            {showXPPreview && !isCompleted && (
+              <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-primary/10 rounded-full text-[10px] font-medium text-primary animate-fade-in">
+                <Zap size={8} />+{xpReward} XP
               </span>
             )}
           </div>
@@ -177,12 +206,21 @@ const HabitItem = memo(function HabitItem({
             {habit.name}
           </h3>
           
-          {/* Progress for numeric habits */}
+          {/* Progress bar for numeric habits */}
           {isNumeric && !isCompleted && (
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-[10px] text-foreground-muted">
-                {currentValue}/{targetValue} {habit.target_unit || ''}
-              </span>
+            <div className="mt-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] text-foreground-muted">
+                  {currentValue}/{targetValue} {habit.target_unit || ''}
+                </span>
+                <span className="text-[10px] font-medium text-primary">{progressPercent}%</span>
+              </div>
+              <div className="h-1.5 bg-surface-secondary rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-primary to-primary/70 rounded-full transition-all duration-500"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
           )}
         </div>
@@ -192,24 +230,24 @@ const HabitItem = memo(function HabitItem({
           {isFocusHabit && !isCompleted ? (
             <Link 
               href={`/focus?habit=${habit.id}`} 
-              className="flex items-center gap-1 px-2.5 py-1 bg-accent-warning/10 text-accent-warning rounded-lg text-[10px] font-semibold hover:bg-accent-warning/20 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-accent-warning/10 text-accent-warning rounded-lg text-[10px] font-semibold hover:bg-accent-warning/20 hover:scale-105 transition-all"
             >
-              <Timer size={10} />
+              <Timer size={12} />
               Start
             </Link>
           ) : !isCompleted ? (
             <button
               onClick={onToggle}
               disabled={processing}
-              className={`flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-[10px] font-semibold hover:bg-primary/20 transition-colors ${processing ? 'opacity-50' : ''}`}
+              className={`flex items-center gap-1 px-2.5 py-1.5 bg-primary/10 text-primary rounded-lg text-[10px] font-semibold hover:bg-primary/20 hover:scale-105 transition-all ${processing ? 'opacity-50 scale-95' : ''}`}
             >
-              <Zap size={10} />
-              +{habit.xp_reward || 10}
+              <Zap size={12} className={processing ? 'animate-pulse' : ''} />
+              +{xpReward}
             </button>
           ) : (
-            <div className="flex items-center gap-1 px-2.5 py-1 bg-accent-success/10 rounded-lg">
-              <CheckCircle size={10} className="text-accent-success" />
-              <span className="text-[10px] font-medium text-accent-success">+{habit.xp_reward || 10}</span>
+            <div className="flex items-center gap-1 px-2.5 py-1.5 bg-accent-success/10 rounded-lg">
+              <CheckCircle size={12} className="text-accent-success" />
+              <span className="text-[10px] font-medium text-accent-success">+{xpReward}</span>
             </div>
           )}
         </div>

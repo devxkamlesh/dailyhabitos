@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { HabitsList } from '@/components/features/dashboard/HabitsList'
 import { TodayEvents } from '@/components/features/dashboard/TodayEvents'
+import { TodayTasks } from '@/components/features/dashboard/TodayTasks'
 import { DashboardChart } from '@/components/features/dashboard/DashboardChart'
 import { AnnouncementBanner } from '@/components/features/dashboard/AnnouncementBanner'
 import { MonthlyTrackerSection } from '@/components/features/dashboard/MonthlyTrackerSection'
@@ -12,6 +13,7 @@ import { AdSlot } from '@/components/ads'
 import { DashboardAnimationWrapper } from '@/components/features/dashboard/DashboardAnimationWrapper'
 import { AnimatedStatCard } from '@/components/features/dashboard/AnimatedStatCard'
 import { DashboardSkeleton } from '@/components/features/dashboard/DashboardSkeleton'
+import { QuickActionsFAB } from '@/components/features/dashboard/QuickActionsFAB'
 
 async function getDashboardData() {
   const cookieStore = await cookies()
@@ -26,11 +28,10 @@ async function getDashboardData() {
 
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const year = now.getFullYear(), month = now.getMonth(), currentDay = now.getDate()
   
-  // For chart: fetch last 30 days of data (not just current month)
+  // For chart: fetch last 30 days of data
   const thirtyDaysAgo = new Date(now)
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29) // 29 days ago + today = 30 days
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29)
   const startDate30Days = `${thirtyDaysAgo.getFullYear()}-${String(thirtyDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(thirtyDaysAgo.getDate()).padStart(2, '0')}`
 
   const habitsResult = await supabase
@@ -75,11 +76,11 @@ async function getDashboardData() {
     }
   })
 
-  // Build 30 days of data (from 29 days ago to today)
+  // Build 30 days of data
   const monthlyData = Array.from({ length: 30 }, (_, i) => {
     const date = new Date(now)
-    date.setDate(date.getDate() - (29 - i)) // Start from 29 days ago, end at today
-    const day = i + 1 // Day 1 = 29 days ago, Day 30 = today
+    date.setDate(date.getDate() - (29 - i))
+    const day = i + 1
     const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
     const isToday = dateStr === today
     const completed = isToday ? todayCompletedCount : (logsByDate[dateStr]?.size || 0)
@@ -89,16 +90,17 @@ async function getDashboardData() {
   const { data: streakData } = await supabase.from('habit_streak').select('current_streak').eq('user_id', user.id)
   const currentStreak = Math.max(...(streakData || []).map((s: any) => s.current_streak || 0), 0)
 
-  // Get user name from profile or auth metadata
   const userName = profileResult.data?.display_name || profileResult.data?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there'
 
   return {
-    habits, rewards: rewardsResult.data || { xp: 0, total_xp: 0, coins: 0, level: 1 }, currentStreak, monthlyData,
+    habits, 
+    rewards: rewardsResult.data || { xp: 0, total_xp: 0, coins: 0, gems: 0, level: 1 }, 
+    currentStreak, 
+    monthlyData,
     currentMonth: now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
     userName,
     todayCompletedCount,
     totalHabits: habits.length,
-    // Hide ads for pro and max plans
     showAds: !subscriptionResult.data?.plan_key || subscriptionResult.data.plan_key === 'free',
   }
 }
@@ -114,10 +116,11 @@ async function DashboardContent() {
   const focusMinutes = habits.filter((h: any) => h.type === 'numeric' && h.target_unit === 'minutes' && h.completed_today).reduce((sum: number, h: any) => sum + (h.current_value || 0), 0)
 
   return (
+    <>
     <DashboardAnimationWrapper>
       <AnnouncementBanner />
 
-      {/* Personalized Greeting with Quote */}
+      {/* Personalized Greeting */}
       <PersonalizedGreeting 
         userName={userName}
         currentStreak={currentStreak}
@@ -125,6 +128,7 @@ async function DashboardContent() {
         totalHabits={totalHabits}
       />
 
+      {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <AnimatedStatCard label="Completed" value={completed} suffix={`/${total}`} iconName="check" color="text-accent-success" bgColor="bg-accent-success/10" index={0} />
         <AnimatedStatCard label="Completion" value={percentage} suffix="%" iconName="target" color="text-primary" bgColor="bg-primary/10" index={1} />
@@ -139,14 +143,16 @@ async function DashboardContent() {
         <MonthlyTrackerSection />
       </Suspense>
 
-      {/* Today's Habits & Events - Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Today's Habits */}
+      {/* Today's Habits, Tasks & Events */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
           <HabitsList initialHabits={habits} percentage={percentage} />
         </Suspense>
 
-        {/* Today's Events */}
+        <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
+          <TodayTasks />
+        </Suspense>
+
         <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
           <TodayEvents />
         </Suspense>
@@ -155,6 +161,10 @@ async function DashboardContent() {
       {/* Ad at bottom */}
       {showAds && <AdSlot placement="dashboard" className="w-full" />}
     </DashboardAnimationWrapper>
+    
+    {/* Quick Actions FAB - Outside wrapper for proper fixed positioning */}
+    <QuickActionsFAB />
+  </>
   )
 }
 

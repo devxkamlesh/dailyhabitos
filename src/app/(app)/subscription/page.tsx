@@ -6,6 +6,7 @@ import { Crown, Sparkles, Zap, Check, AlertCircle, Gem, ArrowLeft, ArrowDown, Ti
 import { api } from '@/lib/api/client'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { usePlan } from '@/lib/hooks/use-plan'
+import { trackSubscriptionStart, trackSubscriptionView, trackSubscriptionCancel, trackPaymentFailed } from '@/lib/analytics'
 import Link from 'next/link'
 
 declare global {
@@ -196,10 +197,18 @@ export default function SubscriptionPage() {
         handler: async (response: RazorpayResponse) => {
           const verifyResult = await api.billing.verifyPayment(response.razorpay_order_id, response.razorpay_payment_id, response.razorpay_signature)
           if (verifyResult.success) {
+            // Track successful subscription
+            trackSubscriptionStart({
+              plan_name: targetPlan,
+              price: amount,
+              billing_cycle: billingCycle,
+              coupon_used: appliedCoupon?.code,
+            })
             setSuccess(verifyResult.data?.badgeAwarded ? `Payment successful! You earned the "${verifyResult.data.badgeAwarded.name}" badge!` : 'Payment successful!')
             await refetch()
             setTimeout(() => window.location.reload(), 2000)
           } else {
+            trackPaymentFailed({ plan_name: targetPlan, error_type: 'verification_failed' })
             setError(verifyResult.error || 'Payment verification failed')
           }
           setUpgrading(null)
@@ -208,7 +217,10 @@ export default function SubscriptionPage() {
         modal: { ondismiss: () => setUpgrading(null) },
       }
       new window.Razorpay(options).open()
+      // Track that user viewed subscription options
+      trackSubscriptionView(targetPlan)
     } catch {
+      trackPaymentFailed({ plan_name: targetPlan, error_type: 'unknown_error' })
       setError('Something went wrong')
       setUpgrading(null)
     }
