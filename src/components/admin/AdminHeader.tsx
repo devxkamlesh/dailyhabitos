@@ -65,7 +65,7 @@ const searchItems: SearchItem[] = [
   { href: '/admin/security', label: 'Security Settings', category: 'Audit', icon: Lock, keywords: ['auth', 'password', 'protection'] },
 ]
 
-export function AdminHeader() {
+export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const router = useRouter()
   const pathname = usePathname()
   const supabase = createClient()
@@ -132,7 +132,10 @@ export function AdminHeader() {
     <>
       <header className="flex h-16 items-center justify-between border-b border-border bg-background px-6">
         <div className="flex items-center gap-4">
-          <button className="lg:hidden p-2 rounded-lg hover:bg-card-hover">
+          <button 
+            onClick={onMenuClick}
+            className="lg:hidden p-2 rounded-lg hover:bg-card-hover"
+          >
             <Menu className="h-5 w-5 text-foreground" />
           </button>
           <h1 className="text-lg font-semibold text-foreground hidden sm:block">Admin Panel</h1>
