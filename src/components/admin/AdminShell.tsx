@@ -21,22 +21,20 @@ export function AdminShell({ children }: AdminShellProps) {
       {showMobileNav && (
         <>
           <div 
-            className="fixed inset-0 z-40 bg-black/50 lg:hidden" 
+            className="fixed inset-0 z-40 bg-black/60 lg:hidden" 
             onClick={() => setShowMobileNav(false)} 
           />
-          <div className="fixed inset-y-0 left-0 z-50 w-72 lg:hidden">
-            <div className="h-full bg-card border-r border-border shadow-2xl">
-              <div className="flex h-14 items-center justify-between border-b border-border px-4">
-                <span className="text-lg font-semibold text-foreground">Admin Menu</span>
-                <button 
-                  onClick={() => setShowMobileNav(false)} 
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground-muted hover:bg-surface"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <AdminSidebar isMobile onNavigate={() => setShowMobileNav(false)} />
+          <div className="fixed inset-y-0 left-0 z-50 w-72 lg:hidden bg-[#030303] border-r border-border shadow-2xl">
+            <div className="flex h-14 items-center justify-between border-b border-border px-4 bg-[#000000]">
+              <span className="text-lg font-semibold text-foreground">Admin Menu</span>
+              <button 
+                onClick={() => setShowMobileNav(false)} 
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground-muted hover:bg-surface"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
+            <AdminSidebar isMobile onNavigate={() => setShowMobileNav(false)} />
           </div>
         </>
       )}

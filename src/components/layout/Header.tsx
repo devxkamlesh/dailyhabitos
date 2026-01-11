@@ -90,15 +90,15 @@ export function Header() {
       {/* Mobile Nav */}
       {showMobileNav && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setShowMobileNav(false)} />
-          <nav className="fixed inset-y-0 left-0 z-50 w-72 bg-card border-r border-border shadow-2xl">
-            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+          <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setShowMobileNav(false)} />
+          <nav className="fixed inset-y-0 left-0 z-50 w-72 border-r border-border shadow-2xl bg-[#030303]">
+            <div className="flex h-14 items-center justify-between border-b border-border px-4 bg-[#000000]">
               <span className="text-lg font-semibold text-foreground">Menu</span>
               <button onClick={() => setShowMobileNav(false)} className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground-muted hover:bg-surface">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="scrollbar-slim max-h-[calc(100vh-56px)] overflow-y-auto p-3 space-y-0.5">
+            <div className="scrollbar-slim max-h-[calc(100vh-56px)] overflow-y-auto p-3 space-y-0.5 bg-[#030303]">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon
                 return (

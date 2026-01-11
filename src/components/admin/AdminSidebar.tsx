@@ -144,7 +144,8 @@ function NavSectionComponent({
   section, 
   isOpen, 
   onToggle,
-  isCompact
+  isCompact,
+  onNavigate
 }: { 
   section: NavSection
   isOpen: boolean
@@ -275,9 +276,9 @@ export function AdminSidebar({ isMobile = false, onNavigate }: AdminSidebarProps
   // Mobile view - simplified sidebar content
   if (isMobile) {
     return (
-      <div className="flex flex-col h-[calc(100vh-56px)] overflow-y-auto bg-card">
+      <div className="flex flex-col h-[calc(100vh-56px)] overflow-y-auto bg-[#030303]">
         {/* Search */}
-        <div className="p-3 border-b border-border">
+        <div className="p-3 border-b border-border bg-[#030303]">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground-muted" />
             <input
@@ -285,13 +286,13 @@ export function AdminSidebar({ isMobile = false, onNavigate }: AdminSidebarProps
               placeholder="Search menu..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-[#000000] text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5 bg-[#030303]">
           {filteredSections.map(section => (
             <NavSectionComponent
               key={section.id}
@@ -305,7 +306,7 @@ export function AdminSidebar({ isMobile = false, onNavigate }: AdminSidebarProps
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border p-3 bg-[#030303]">
           <Link
             href="/dashboard"
             onClick={onNavigate}
