@@ -214,7 +214,7 @@ export function ProfileShare({ profile, stats, onGenerateShare }: ProfileSharePr
 
           {/* Footer */}
           <div className="border-t border-primary/10 bg-background/30 px-6 py-3 text-center text-xs text-foreground-muted">
-            dailyhabitos.app
+            dailyhabitos.online
           </div>
         </div>
       </div>

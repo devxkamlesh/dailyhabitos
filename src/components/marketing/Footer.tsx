@@ -46,8 +46,8 @@ const footerLinks = [
 const contactInfo = [
   {
     icon: <Mail size={18} className="text-primary" />,
-    text: 'hello@habitos.app',
-    href: 'mailto:hello@habitos.app',
+    text: 'hello@dailyhabitos.online',
+    href: 'mailto:hello@dailyhabitos.online',
   },
   {
     icon: <MapPin size={18} className="text-primary" />,

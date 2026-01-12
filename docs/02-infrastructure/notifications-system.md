@@ -20,7 +20,7 @@ Add these to your `.env.local` and Vercel dashboard:
 # Push Notifications (VAPID)
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_public_key
 VAPID_PRIVATE_KEY=your_vapid_private_key
-VAPID_SUBJECT=mailto:support@dailyhabitos.com
+VAPID_SUBJECT=mailto:support@dailyhabitos.online
 
 # Email (Resend)
 RESEND_API_KEY=re_xxxxxxxxxxxx

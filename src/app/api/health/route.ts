@@ -1,16 +1,11 @@
-/**
- * Health Check Endpoint
- * GET /api/health
- */
-
 import { NextResponse } from 'next/server'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
-  const response = {
+  return NextResponse.json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
-    version: process.env.npm_package_version || '1.0.0'
-  }
-  
-  return NextResponse.json(response)
+    version: process.env.npm_package_version || '1.0.0',
+  })
 }

@@ -155,11 +155,11 @@ upstream habitos_app {
 
 server {
     listen 443 ssl http2;
-    server_name habitos.app;
+    server_name dailyhabitos.online;
     
     # SSL Configuration
-    ssl_certificate /etc/letsencrypt/live/habitos.app/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/habitos.app/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/dailyhabitos.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dailyhabitos.online/privkey.pem;
     
     # Caching
     location /_next/static {
@@ -896,7 +896,7 @@ oci compute instance launch \
 
 # 2. Update DNS to point to new IP
 # 3. Verify application is running
-curl https://habitos.app/api/health
+curl https://dailyhabitos.online/api/health
 ```
 
 **Scenario 3: Database Corruption**

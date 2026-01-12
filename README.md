@@ -258,4 +258,4 @@ Private - All rights reserved
 
 ## Support
 
-For issues and questions, contact: support@dailyhabitos.com
+For issues and questions, contact: support@dailyhabitos.online

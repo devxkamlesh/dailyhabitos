@@ -5,7 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 // Initialize VAPID
 if (process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:support@dailyhabitos.com',
+    process.env.VAPID_SUBJECT || 'mailto:support@dailyhabitos.online',
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     process.env.VAPID_PRIVATE_KEY
   )
