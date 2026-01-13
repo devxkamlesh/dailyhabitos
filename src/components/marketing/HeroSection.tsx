@@ -175,8 +175,8 @@ export function HeroSection() {
               Trusted by thousands of habit builders worldwide
             </h2>
             <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-12 gap-y-6 opacity-60">
-              <TrustBadge text="10K+" label="Active Users" />
-              <TrustBadge text="500K+" label="Habits Tracked" />
+              <TrustBadge text="1K+" label="Active Users" />
+              <TrustBadge text="50K+" label="Habits Tracked" />
               <TrustBadge text="4.9" label="App Rating" />
               <TrustBadge text="99.9%" label="Uptime" />
             </div>

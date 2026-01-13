@@ -180,10 +180,11 @@ export default function LicensesPage() {
 
               <div className="p-4 bg-surface rounded-xl">
                 <p className="text-sm text-foreground-muted">
-                  <strong className="text-foreground">Note:</strong> The Daily Habit OS application 
-                  is free to use with optional paid features. However, the source code, design, 
+                  <strong className="text-foreground">Note:</strong> Daily Habit OS is an independent 
+                  project created and maintained by an individual developer, not a registered company. 
+                  The application is completely free to use. However, the source code, design, 
                   and intellectual property are proprietary and protected by copyright law. 
-                  All rights are reserved by Daily Habit OS.
+                  All rights are reserved.
                 </p>
               </div>
             </div>
@@ -255,15 +256,21 @@ export default function LicensesPage() {
             <pre className="text-sm text-foreground-muted whitespace-pre-wrap font-mono leading-relaxed">
 {`Copyright © 2025 Daily Habit OS. All Rights Reserved.
 
+Daily Habit OS is an independent project created and maintained by
+an individual developer. This is NOT a registered company.
+
 This software and its source code are proprietary and confidential.
 Unauthorized copying, modification, distribution, or use of this
 software, via any medium, is strictly prohibited.
 
-The software is provided for use under the terms of service available
-at https://dailyhabitos.com/terms. Users may access and use the
-application through our official website and apps only.
+The application is FREE to use through our official website at
+https://dailyhabitos.online. Users may access and use the application
+for personal or commercial habit tracking purposes.
 
-For licensing inquiries, please contact: legal@dailyhabitos.com`}
+The software is provided for use under the terms of service available
+at https://dailyhabitos.online/terms.
+
+For licensing inquiries, please contact: legal@dailyhabitos.online`}
             </pre>
           </div>
         </div>

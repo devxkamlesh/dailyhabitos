@@ -86,8 +86,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <p className="font-medium text-foreground">Email</p>
-                    <a href="mailto:hello@dailyhabitos.com" className="text-foreground-muted hover:text-primary transition-colors">
-                      hello@dailyhabitos.com
+                    <a href="mailto:hello@dailyhabitos.online" className="text-foreground-muted hover:text-primary transition-colors">
+                      hello@dailyhabitos.online
                     </a>
                   </div>
                 </div>

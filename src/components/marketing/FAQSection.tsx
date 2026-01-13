@@ -75,7 +75,7 @@ const itemVariants = {
 
 export function FAQSection() {
   return (
-    <section className="py-24 px-6 bg-surface">
+    <section id="faq" className="py-24 px-6 bg-surface scroll-mt-20">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div 

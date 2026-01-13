@@ -17,6 +17,9 @@ export const metadata: Metadata = {
     'journal app', 'daily journal app', 'gratitude journal', 'journaling app',
     'focus timer', 'pomodoro timer', 'pomodoro app', 'focus app',
     'productivity app 2026', 'self improvement app', 'habit building app',
+    'consistency score', 'streak tracker', 'routine tracker',
+    'new year resolution tracker', 'habit tracker online free',
+    'best habit tracker', 'habit tracker with reminders',
   ],
   openGraph: {
     title: 'Habitos - Best Free Habit Tracker App 2026 🚀',
@@ -35,7 +38,12 @@ export const metadata: Metadata = {
     description: 'Build habits that stick! Daily habits + Goals + Journal + Focus Timer. No streak anxiety. Free forever.',
     images: ['/twitter-home.png'],
   },
-  alternates: { canonical: 'https://dailyhabitos.online' },
+  alternates: { 
+    canonical: 'https://dailyhabitos.online',
+    types: {
+      'application/rss+xml': 'https://dailyhabitos.online/feed.xml',
+    },
+  },
 }
 
 export default function HomePage() {

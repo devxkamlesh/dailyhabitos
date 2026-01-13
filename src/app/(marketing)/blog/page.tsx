@@ -5,7 +5,7 @@ import { Calendar, TrendingUp, ArrowRight, Clock } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Habit Tracking Blog 2026 | Tips, Guides & Best Practices',
   description: 'Learn how to build better habits in 2026 with expert guides on daily habit tracking, goal setting, journaling, focus techniques, and productivity tips.',
-  keywords: ['habit tracker blog', 'habit building tips 2026', 'daily habit tracker guide', 'goal setting tips', 'productivity blog'],
+  keywords: ['habit tracker blog', 'habit building tips 2026', 'daily habit tracker guide', 'goal setting tips', 'productivity blog', 'habit tracker tips', 'how to build habits', 'habit tracking guide'],
   openGraph: {
     title: 'Habit Tracking Blog 2026 | Habitos',
     description: 'Expert guides on building better habits, setting goals, journaling, and staying focused in 2026.',
@@ -17,6 +17,13 @@ export const metadata: Metadata = {
     title: 'Habit Tracking Blog 2026 | Habitos',
     description: 'Expert guides on building better habits in 2026.',
     images: ['/twitter-blog.png'],
+  },
+  alternates: {
+    canonical: 'https://dailyhabitos.online/blog',
+    types: {
+      'application/rss+xml': 'https://dailyhabitos.online/feed.xml',
+      'application/atom+xml': 'https://dailyhabitos.online/atom.xml',
+    },
   },
 }
 

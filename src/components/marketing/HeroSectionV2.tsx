@@ -153,8 +153,8 @@ export function HeroSectionV2() {
           
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-3xl mx-auto">
-            <TrustStat icon={Users} value="10K+" label="Active Users" />
-            <TrustStat icon={Target} value="500K+" label="Habits Tracked" />
+            <TrustStat icon={Users} value="1K+" label="Active Users" />
+            <TrustStat icon={Target} value="50K+" label="Habits Tracked" />
             <TrustStat icon={Star} value="4.9" label="App Rating" />
             <TrustStat icon={Shield} value="99.9%" label="Uptime" />
           </div>
