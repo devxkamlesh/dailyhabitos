@@ -291,3 +291,21 @@ INSERT INTO blog_category (slug, name, description, icon, color, sort_order) VAL
   ('success-stories', 'Success Stories', 'Real stories from our community', '⭐', 'yellow', 7),
   ('news', 'News & Updates', 'Product updates and announcements', '📢', 'blue', 8)
 ON CONFLICT (slug) DO NOTHING;
+
+
+-- ============================================
+-- OPTIONAL: SUPABASE PG_CRON SETUP
+-- ============================================
+-- If using Supabase pg_cron instead of Vercel cron,
+-- run this AFTER enabling pg_cron extension in Supabase Dashboard:
+-- Dashboard > Database > Extensions > Search "pg_cron" > Enable
+--
+-- Then run this command:
+-- SELECT cron.schedule('publish-scheduled-posts', '* * * * *', 'SELECT publish_scheduled_posts()');
+--
+-- To check scheduled jobs:
+-- SELECT * FROM cron.job;
+--
+-- To remove the job:
+-- SELECT cron.unschedule('publish-scheduled-posts');
+-- ============================================
