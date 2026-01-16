@@ -16,7 +16,7 @@ import './globals.css';
  * - Is required to be public for client-side tracking
  * @see https://support.google.com/analytics/answer/9539598
  */
-const GA_MEASUREMENT_ID = 'G-HKVXQTBXRY';
+const GA_MEASUREMENT_ID = 'G-HKVXQT8XRY';
 
 const inter = Inter({
   subsets: ['latin'],
