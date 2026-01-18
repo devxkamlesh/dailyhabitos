@@ -1,0 +1,10 @@
+{
+  "workspaceId": "470e376d-7eaf-4ccb-8a38-656c8ee67b38",
+  "workspaceName": "kamlesh Kumar's Workspace",
+  "collectionId": "51409013-8b19892e-dadc-40cc-9c6d-c208aada12d2",
+  "collectionName": "Daily Habit OS API",
+  "environmentId": "51409013-bc3b4a74-4be6-43ec-adf7-407ae476b62e",
+  "environmentName": "Daily Habit OS - Production",
+  "lastRun": null,
+  "notes": "This file stores Postman configuration for automated API testing. Collection includes: Health Check, Auth, Profile, Habits, and Rewards endpoints. NOTE: Bearer token authentication support has been added to src/lib/middleware/auth.ts but requires deployment to production to work with the live API."
+}
