@@ -1,138 +1,263 @@
-# Daily Habit OS - Documentation
+# Daily Habitos - Technical Documentation
 
-Welcome to the Daily Habit OS documentation folder.
-
-## 📚 Available Documents
-
-### 1. [STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md)
-**Initial audit report** identifying all static data, duplicate code, and issues in the codebase.
-
-**Key Findings:**
-- Duplicate pricing in 4 locations
-- Duplicate plan limits in 2 files (200+ lines each)
-- Hardcoded game economy values
-- Recommendations prioritized by impact
-
-### 2. [PLAN_FIXES_COMPLETED.md](./PLAN_FIXES_COMPLETED.md)
-**Completed fixes** for all critical plan-related issues.
-
-**What Was Fixed:**
-- ✅ Consolidated pricing to single source
-- ✅ Removed duplicate plan limits
-- ✅ Updated all files to use PLAN_PRICING constant
-- ✅ Removed ~300 lines of duplicate code
-
-### 3. [PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)
-**Launch readiness checklist** with testing steps, deployment guide, and monitoring plan.
-
-**Includes:**
-- Pre-launch testing checklist
-- Deployment steps
-- Monitoring metrics
-- Rollback plan
-- Post-launch improvements
+**Version:** 1.0.0  
+**Last Updated:** January 19, 2026  
+**Status:** ✅ Production Ready
 
 ---
 
-## 🎯 Quick Summary
+## 📚 Documentation Index
 
-### ✅ READY FOR LAUNCH
+This folder contains comprehensive technical documentation for the Daily Habitos platform.
 
-All critical issues have been fixed:
-1. **Single source of truth** for pricing (`plan-service.ts`)
-2. **No duplicate code** (removed 300+ lines)
-3. **V2 schema only** (clean, modern database)
-4. **Type-safe** pricing constants
-5. **Production-ready** codebase
+### Core Documentation
 
-### 🟡 Non-Critical (Post-Launch)
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| **[SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)** | High-level architecture, tech stack, data flows | All developers, stakeholders |
+| **[SETUP.md](./SETUP.md)** | Local development setup guide | New developers |
+| **[ENV_VARS.md](./ENV_VARS.md)** | Environment variables reference | DevOps, developers |
+| **[API_KEYS_GUIDE.md](./API_KEYS_GUIDE.md)** | Third-party API setup instructions | DevOps |
+| **[MCP_SETUP_GUIDE.md](./MCP_SETUP_GUIDE.md)** | Supabase MCP server configuration | Developers |
 
-These work fine but could be improved:
-1. Streak milestones (hardcoded, works fine)
-2. Game economy values (hardcoded, works fine)
-3. Blog posts in RSS (hardcoded, works fine)
+### Database Documentation
 
-**Impact:** LOW - None affect payments or core features
+| Document | Purpose |
+|----------|---------|
+| **[../supabase/migrations-v3/DATABASE_SCHEMA_V3.md](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)** | Complete V3 schema documentation |
+| **[../supabase/migrations-v3/README.md](../supabase/migrations-v3/README.md)** | Migration guide |
 
----
+### Additional Documentation
 
-## 🚀 Next Steps
-
-1. **Review** [PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)
-2. **Test** all critical features
-3. **Deploy** to production
-4. **Monitor** for 24-48 hours
-5. **Iterate** on non-critical improvements
-
----
-
-## 📊 Code Quality Metrics
-
-### Before Fixes:
-- Duplicate pricing locations: **4**
-- Duplicate plan limits: **2 files (200+ lines each)**
-- Total duplicate code: **~300 lines**
-- Risk level: **HIGH** ⚠️
-
-### After Fixes:
-- Duplicate pricing locations: **0** ✅
-- Duplicate plan limits: **0** ✅
-- Total duplicate code: **0** ✅
-- Risk level: **LOW** ✅
+| Document | Purpose |
+|----------|---------|
+| **[STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md)** | Static data and duplication audit |
+| **[PLAN_FIXES_COMPLETED.md](./PLAN_FIXES_COMPLETED.md)** | Plan pricing consolidation |
+| **[PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)** | Pre-launch checklist |
+| **[SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)** | Security audit findings |
+| **[DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md)** | Deployment troubleshooting |
 
 ---
 
-## 💡 How to Change Pricing (Future)
+## 🚀 Quick Start
 
-**Edit only this file:**
+### For New Developers
+
+1. **Read System Overview** → [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
+2. **Setup Development Environment** → [SETUP.md](./SETUP.md)
+3. **Configure Environment Variables** → [ENV_VARS.md](./ENV_VARS.md)
+4. **Understand Database Schema** → [Database Schema](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
+
+### For DevOps/Deployment
+
+1. **Environment Variables** → [ENV_VARS.md](./ENV_VARS.md)
+2. **API Keys Setup** → [API_KEYS_GUIDE.md](./API_KEYS_GUIDE.md)
+3. **Deployment Guide** → [DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md)
+4. **Production Checklist** → [PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)
+
+### For Security Review
+
+1. **Security Audit** → [SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)
+2. **System Overview** → [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
+3. **Database Schema** → [Database Schema](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
+
+---
+
+## 📊 Project Status
+
+### ✅ Completed
+
+- [x] Core habit tracking system
+- [x] Gamification (XP, levels, achievements)
+- [x] Subscription system (Razorpay integration)
+- [x] Social features (friends, leaderboards)
+- [x] Focus sessions (Pomodoro)
+- [x] Journal system
+- [x] Admin panel
+- [x] Blog CMS
+- [x] Database V3 schema
+- [x] Authentication & authorization
+- [x] API endpoints (100+)
+- [x] Frontend pages (50+)
+- [x] Build system (Next.js 16)
+- [x] **Production build successful** ✅
+
+### ⚠️ Pending Configuration
+
+- [ ] Razorpay payment gateway (keys not configured)
+- [ ] Email service (Resend API key)
+- [ ] Push notifications (VAPID keys)
+- [ ] Google Analytics (measurement ID)
+- [ ] Vercel deployment (environment variables)
+
+### 🔧 Technical Debt
+
+See [STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md) for detailed technical debt items.
+
+---
+
+## 🏗️ Architecture Overview
+
 ```
-src/lib/services/plan-service.ts
+┌──────────────────────────────────────────────────────────┐
+│                    DAILY HABITOS                          │
+├──────────────────────────────────────────────────────────┤
+│                                                          │
+│  Frontend (React 19 + Next.js 16)                       │
+│  ├─ App Router (50+ pages)                              │
+│  ├─ Tailwind CSS 4.1                                    │
+│  ├─ Zustand (state management)                          │
+│  └─ Framer Motion (animations)                          │
+│                                                          │
+│  Backend (Next.js API Routes)                           │
+│  ├─ 100+ REST endpoints                                 │
+│  ├─ Middleware (auth, rate limiting)                    │
+│  ├─ Services (business logic)                           │
+│  └─ Validation (Zod)                                    │
+│                                                          │
+│  Database (Supabase PostgreSQL)                         │
+│  ├─ 73 tables (V3 schema)                               │
+│  ├─ Row Level Security (RLS)                            │
+│  ├─ Triggers & functions                                │
+│  └─ Indexes & constraints                               │
+│                                                          │
+│  External Services                                      │
+│  ├─ Supabase (database, auth, storage)                  │
+│  ├─ Razorpay (payments) ⚠️                              │
+│  ├─ Resend (email) ⚠️                                   │
+│  └─ Web Push (notifications) ⚠️                         │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
 ```
 
-**Example:**
-```typescript
-export const PLAN_PRICING = {
-  free: { monthly: 0, yearly: 0, currency: 'INR' },
-  pro: { monthly: 99, yearly: 799, currency: 'INR', savings: '33%' },
-  premium: { monthly: 149, yearly: 1199, currency: 'INR', savings: '33%' },
-} as const
-```
+---
 
-All files automatically update:
-- ✅ API responses
-- ✅ SEO structured data
-- ✅ Admin analytics
-- ✅ Billing orders
-- ✅ Subscription pages
+## 🔑 Key Technologies
+
+| Category | Technology | Version |
+|----------|------------|---------|
+| **Framework** | Next.js | 16.1.1 |
+| **UI Library** | React | 19.0.0 |
+| **Language** | TypeScript | 5.7.0 |
+| **Styling** | Tailwind CSS | 4.1.18 |
+| **Database** | PostgreSQL | 15+ (Supabase) |
+| **Auth** | Supabase Auth | 2.88.0 |
+| **Payments** | Razorpay | 2.9.6 |
+| **Email** | Resend | 6.6.0 |
+| **Validation** | Zod | 3.25.76 |
+| **State** | Zustand | 5.0.9 |
+| **Charts** | Recharts | 3.6.0 |
+| **Animations** | Framer Motion | 12.23.26 |
 
 ---
 
-## 🔍 Files Modified
+## 📈 System Metrics
 
-### Core Service (Source of Truth):
-- `src/lib/services/plan-service.ts` - **PLAN_PRICING constant**
-
-### Fixed Files:
-1. `src/app/api/plans/route.ts` - Removed duplicate limits, imports PLAN_PRICING
-2. `src/app/layout.tsx` - Removed hardcoded pricing, imports PLAN_PRICING
-3. `src/app/api/admin/analytics/route.ts` - Removed hardcoded prices, imports PLAN_PRICING
-
-### Already Correct:
-- `src/app/api/billing/create-order/route.ts` - Already using PLAN_PRICING ✅
-
----
-
-## 📞 Questions?
-
-If you have questions about:
-- **Pricing changes** → See [PLAN_FIXES_COMPLETED.md](./PLAN_FIXES_COMPLETED.md)
-- **Launch readiness** → See [PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)
-- **Code issues** → See [STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md)
+| Metric | Value |
+|--------|-------|
+| **Total Files** | 500+ |
+| **Lines of Code** | 50,000+ |
+| **Database Tables** | 73 |
+| **API Endpoints** | 100+ |
+| **Frontend Pages** | 50+ |
+| **Build Time** | ~60s |
+| **Bundle Size** | TBD |
 
 ---
 
-## ✅ Final Verdict
+## 🔒 Security Features
 
-**Your project is PRODUCTION READY.**
+- ✅ JWT-based authentication (Supabase Auth)
+- ✅ Row Level Security (RLS) on all tables
+- ✅ HTTPS only (enforced)
+- ✅ CORS configuration
+- ✅ Rate limiting (100 req/min per user)
+- ✅ Input validation (Zod)
+- ✅ SQL injection protection (parameterized queries)
+- ✅ XSS protection (React escaping)
+- ✅ CSRF protection (SameSite cookies)
+- ✅ Security headers (CSP, HSTS, etc.)
+- ✅ Ban system (user blocking)
+- ✅ Audit logging
+- ⚠️ Payment signature verification (Razorpay)
+- ⚠️ Webhook signature verification
 
-Launch with confidence! 🚀
+---
+
+## 🚀 Deployment
+
+### Current Status
+
+- **Build:** ✅ Successful
+- **Environment Variables:** ⚠️ Partially configured
+- **Vercel Deployment:** ⚠️ Pending
+- **Domain:** dailyhabitos.online
+- **SSL:** Auto (Let's Encrypt)
+
+### Deployment Steps
+
+1. Configure environment variables in Vercel dashboard
+2. Push to `main` branch (auto-deploy)
+3. Verify deployment
+4. Test critical flows
+5. Monitor logs
+
+See [DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md) for detailed instructions.
+
+---
+
+## 📞 Support
+
+- **Documentation Issues:** Create GitHub issue
+- **Technical Questions:** Check existing docs first
+- **Security Concerns:** See [SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)
+
+---
+
+## 📝 Contributing
+
+When updating documentation:
+
+1. Keep it concise and actionable
+2. Use clear headings and structure
+3. Include code examples where helpful
+4. Update the index (this file)
+5. Add version and date to document
+
+---
+
+## 🎯 Next Steps
+
+### Immediate (Pre-Launch)
+
+1. ✅ Fix build issues → **DONE**
+2. ⚠️ Configure Razorpay keys
+3. ⚠️ Configure email service (Resend)
+4. ⚠️ Deploy to Vercel
+5. ⚠️ Test payment flow end-to-end
+6. ⚠️ Test email notifications
+7. ⚠️ Configure monitoring
+
+### Short-Term (Post-Launch)
+
+1. Setup error tracking (Sentry)
+2. Configure analytics (Google Analytics)
+3. Setup push notifications
+4. Performance optimization
+5. SEO optimization
+6. Mobile responsiveness testing
+
+### Long-Term
+
+1. Mobile apps (iOS/Android)
+2. AI-powered insights
+3. Third-party integrations
+4. Multi-language support
+5. Advanced analytics
+6. Social features expansion
+
+---
+
+**Last Updated:** January 19, 2026  
+**Build Status:** ✅ Successful  
+**Production Ready:** ⚠️ Pending configuration
