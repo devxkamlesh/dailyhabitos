@@ -1,78 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient, createClient } from '@/lib/supabase/server'
 import { withLogging } from '@/lib/api/with-logging'
+import { planService, PLAN_PRICING } from '@/lib/services/plan-service'
 
 export const dynamic = 'force-dynamic'
-
-// Plan limits configuration (Updated January 2026)
-// Free: All core features unlimited, with ads
-// Pro: ₹49/mo - No ads + Analytics + Custom Icons + CSV Export
-// Premium: ₹89/mo - Everything in Pro + JSON Export + Priority Support
-const PLAN_LIMITS = {
-  free: {
-    max_habits: -1, // Unlimited
-    max_focus_sessions_daily: -1, // Unlimited
-    max_friends: -1, // Unlimited
-    max_journal_entries_monthly: -1, // Unlimited
-    xp_multiplier: 1.0,
-    coin_multiplier: 1.0,
-    daily_bonus_xp: 0,
-    focus_coins_bonus: 0,
-    has_ads: true,
-    has_analytics_weekly: false,
-    has_analytics_monthly: false,
-    has_analytics_yearly: false,
-    has_custom_icons: false,
-    has_export_csv: false,
-    has_export_json: false,
-    has_email_support: false,
-    has_priority_support: false,
-    shop_discount_percent: 0,
-    level_cap: -1, // Unlimited
-  },
-  pro: {
-    max_habits: -1,
-    max_focus_sessions_daily: -1,
-    max_friends: -1,
-    max_journal_entries_monthly: -1,
-    xp_multiplier: 1.2,
-    coin_multiplier: 1.2,
-    daily_bonus_xp: 50,
-    focus_coins_bonus: 3,
-    has_ads: false,
-    has_analytics_weekly: true,
-    has_analytics_monthly: true,
-    has_analytics_yearly: true,
-    has_custom_icons: true,
-    has_export_csv: true,
-    has_export_json: false,
-    has_email_support: true,
-    has_priority_support: false,
-    shop_discount_percent: 15,
-    level_cap: -1,
-  },
-  premium: {
-    max_habits: -1,
-    max_focus_sessions_daily: -1,
-    max_friends: -1,
-    max_journal_entries_monthly: -1,
-    xp_multiplier: 1.5,
-    coin_multiplier: 1.5,
-    daily_bonus_xp: 100,
-    focus_coins_bonus: 5,
-    has_ads: false,
-    has_analytics_weekly: true,
-    has_analytics_monthly: true,
-    has_analytics_yearly: true,
-    has_custom_icons: true,
-    has_export_csv: true,
-    has_export_json: true,
-    has_email_support: true,
-    has_priority_support: true,
-    shop_discount_percent: 25,
-    level_cap: -1,
-  },
-}
 
 async function handler(request: NextRequest) {
   try {
@@ -113,14 +44,12 @@ async function handler(request: NextRequest) {
         }
       }
 
-      const limits = PLAN_LIMITS[planKey as keyof typeof PLAN_LIMITS] || PLAN_LIMITS.free
+      // Get plan limits from plan service
+      const planResult = await planService.getUserPlan(user.id)
+      const limits = planResult.data?.limits
 
-      // Get pricing from subscription_plan table
-      const { data: planData } = await serviceClient
-        .from('subscription_plan')
-        .select('price_monthly, price_yearly')
-        .eq('key', planKey)
-        .single()
+      // Get pricing from PLAN_PRICING constant
+      const pricing = PLAN_PRICING[planKey as keyof typeof PLAN_PRICING] || PLAN_PRICING.free
 
       return NextResponse.json({
         success: true,
@@ -130,10 +59,11 @@ async function handler(request: NextRequest) {
           expires_at: expiresAt,
           is_trial: isTrial,
           limits,
-          usage: null, // Could fetch usage stats here if needed
+          usage: null,
           pricing: {
-            monthly: planData?.price_monthly || 0,
-            yearly: planData?.price_yearly || 0,
+            monthly: pricing.monthly,
+            yearly: pricing.yearly,
+            currency: pricing.currency,
           },
         },
       })

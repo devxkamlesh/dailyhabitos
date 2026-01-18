@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
 import { TrackingScripts } from '@/components/TrackingScripts';
+import { PLAN_PRICING } from '@/lib/services/plan-service';
 import './globals.css';
 
 /**
@@ -139,31 +140,31 @@ const jsonLd = {
   isAccessibleForFree: true,
   offers: {
     '@type': 'AggregateOffer',
-    lowPrice: '0',
-    highPrice: '89',
-    priceCurrency: 'INR',
+    lowPrice: String(PLAN_PRICING.free.monthly),
+    highPrice: String(PLAN_PRICING.premium.monthly),
+    priceCurrency: PLAN_PRICING.free.currency,
     offerCount: 3,
     offers: [
       {
         '@type': 'Offer',
         name: 'Free Plan',
-        price: '0',
-        priceCurrency: 'INR',
+        price: String(PLAN_PRICING.free.monthly),
+        priceCurrency: PLAN_PRICING.free.currency,
         description: 'All core features with ads',
       },
       {
         '@type': 'Offer',
         name: 'Pro Plan',
-        price: '49',
-        priceCurrency: 'INR',
+        price: String(PLAN_PRICING.pro.monthly),
+        priceCurrency: PLAN_PRICING.pro.currency,
         priceValidUntil: '2026-12-31',
         description: 'No ads + Analytics + Custom Icons',
       },
       {
         '@type': 'Offer',
         name: 'Premium Plan',
-        price: '89',
-        priceCurrency: 'INR',
+        price: String(PLAN_PRICING.premium.monthly),
+        priceCurrency: PLAN_PRICING.premium.currency,
         priceValidUntil: '2026-12-31',
         description: 'Everything + Priority Support',
       },

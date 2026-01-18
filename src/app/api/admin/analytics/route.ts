@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { PLAN_PRICING } from '@/lib/services/plan-service'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,11 +83,8 @@ export async function GET() {
     const totalHabits = habitsResult.count || 0
     const avgHabitsPerUser = totalUsers > 0 ? Math.round((totalHabits / totalUsers) * 10) / 10 : 0
 
-    // Revenue calculation (simplified - based on plan counts)
-    // Pro = ₹49/month, Premium = ₹89/month
-    const proPrice = 49
-    const premiumPrice = 89
-    const thisMonthRevenue = (planCounts.pro * proPrice) + (planCounts.premium * premiumPrice)
+    // Revenue calculation using PLAN_PRICING constant
+    const thisMonthRevenue = (planCounts.pro * PLAN_PRICING.pro.monthly) + (planCounts.premium * PLAN_PRICING.premium.monthly)
     const lastMonthRevenue = thisMonthRevenue * 0.9 // Estimate
 
     const analytics = {
@@ -110,8 +108,8 @@ export async function GET() {
         this_month: thisMonthRevenue,
         last_month: Math.round(lastMonthRevenue),
         by_plan: {
-          pro: planCounts.pro * proPrice,
-          premium: planCounts.premium * premiumPrice,
+          pro: planCounts.pro * PLAN_PRICING.pro.monthly,
+          premium: planCounts.premium * PLAN_PRICING.premium.monthly,
         },
       },
     }
