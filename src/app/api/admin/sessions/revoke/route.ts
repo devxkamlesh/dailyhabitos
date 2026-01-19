@@ -38,9 +38,9 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { sessionId, userId } = body
 
-    if (!sessionId) {
+    if (!userId) {
       return NextResponse.json(
-        { success: false, error: 'Session ID is required' },
+        { success: false, error: 'User ID is required' },
         { status: 400 }
       )
     }
@@ -57,8 +57,8 @@ export async function POST(request: NextRequest) {
       }
     )
 
-    // Use Admin API to delete session
-    const { error } = await adminClient.auth.admin.deleteSession(sessionId)
+    // Sign out the user (this will invalidate all their sessions)
+    const { error } = await adminClient.auth.admin.signOut(userId)
 
     if (error) {
       console.error('Error revoking session:', error)
@@ -73,17 +73,16 @@ export async function POST(request: NextRequest) {
       actor_id: user.id,
       actor_type: 'admin',
       action: 'session_revoked',
-      target_type: 'session',
-      target_id: sessionId,
+      target_type: 'user',
+      target_id: userId,
       metadata: {
-        target_user_id: userId,
         revoked_by: 'super_admin'
       }
     })
 
     return NextResponse.json({
       success: true,
-      message: 'Session revoked successfully'
+      message: 'User signed out successfully'
     })
   } catch (error) {
     console.error('Admin session revoke error:', error)

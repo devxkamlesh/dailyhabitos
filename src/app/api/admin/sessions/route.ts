@@ -57,31 +57,24 @@ export async function GET(request: NextRequest) {
       }
     )
 
-    // Use Admin API to list user sessions
-    const { data, error } = await adminClient.auth.admin.listUserSessions(userId)
-
-    if (error) {
-      console.error('Error fetching sessions:', error)
+    // Get user to verify they exist
+    const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(userId)
+    
+    if (userError || !userData) {
       return NextResponse.json(
-        { success: false, error: 'Failed to fetch sessions' },
-        { status: 500 }
+        { success: false, error: 'User not found' },
+        { status: 404 }
       )
     }
 
-    // Format sessions
-    const sessions = (data || []).map(session => ({
-      id: session.id,
-      user_id: userId,
-      created_at: session.created_at,
-      updated_at: session.refreshed_at || session.created_at,
-      ip_address: session.ip,
-      user_agent: session.user_agent,
-      is_current: false
-    }))
-
+    // Note: Supabase doesn't provide a way to list user sessions via API
+    // Return empty array for now
     return NextResponse.json({
       success: true,
-      data: { sessions }
+      data: { 
+        sessions: [],
+        message: 'Session listing not available via Supabase API'
+      }
     })
   } catch (error) {
     console.error('Admin session fetch error:', error)

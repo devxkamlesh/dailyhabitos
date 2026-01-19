@@ -30,33 +30,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin client with service role key
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
-
-    // Use Admin API to revoke session
-    const { error } = await adminClient.auth.admin.deleteSession(sessionId)
-
-    if (error) {
-      console.error('Error revoking session:', error)
-      return NextResponse.json(
-        { success: false, error: 'Failed to revoke session' },
-        { status: 500 }
-      )
-    }
-
+    // Note: Supabase doesn't support revoking individual sessions
+    // The only option is to sign out completely
     return NextResponse.json({
-      success: true,
-      message: 'Session revoked successfully'
-    })
+      success: false,
+      error: 'Individual session revocation not supported. Please sign out to end your session.'
+    }, { status: 400 })
   } catch (error) {
     console.error('Session revoke error:', error)
     return NextResponse.json(

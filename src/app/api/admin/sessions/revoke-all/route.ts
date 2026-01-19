@@ -57,24 +57,26 @@ export async function POST(request: NextRequest) {
       }
     )
 
-    // Get all user sessions
-    const { data: sessions, error: listError } = await adminClient.auth.admin.listUserSessions(userId)
-
-    if (listError) {
-      console.error('Error listing sessions:', listError)
+    // Get user to verify they exist
+    const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(userId)
+    
+    if (userError || !userData) {
       return NextResponse.json(
-        { success: false, error: 'Failed to list sessions' },
-        { status: 500 }
+        { success: false, error: 'User not found' },
+        { status: 404 }
       )
     }
 
-    // Revoke all sessions
-    let revokedCount = 0
-    for (const session of sessions || []) {
-      const { error } = await adminClient.auth.admin.deleteSession(session.id)
-      if (!error) {
-        revokedCount++
-      }
+    // Sign out user from all sessions using admin API
+    // This will invalidate all refresh tokens for the user
+    const { error: signOutError } = await adminClient.auth.admin.signOut(userId)
+
+    if (signOutError) {
+      console.error('Error signing out user:', signOutError)
+      return NextResponse.json(
+        { success: false, error: 'Failed to revoke sessions' },
+        { status: 500 }
+      )
     }
 
     // Log admin action
@@ -85,14 +87,13 @@ export async function POST(request: NextRequest) {
       target_type: 'user',
       target_id: userId,
       metadata: {
-        sessions_count: revokedCount,
         revoked_by: 'super_admin'
       }
     })
 
     return NextResponse.json({
       success: true,
-      message: `All ${revokedCount} sessions revoked successfully`
+      message: 'All sessions revoked successfully'
     })
   } catch (error) {
     console.error('Admin session revoke-all error:', error)
