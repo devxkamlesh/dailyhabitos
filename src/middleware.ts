@@ -12,7 +12,7 @@ const PUBLIC_ROUTES = [
   '/banned',
 ]
 
-const AUTH_ROUTES = ['/login', '/signup', '/reset-password', '/verify']
+const AUTH_ROUTES = ['/login', '/signup', '/reset-password', '/verify', '/forgot-password']
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -148,7 +148,14 @@ export async function middleware(request: NextRequest) {
   }
 
   // Redirect authenticated users away from auth pages
+  // EXCEPT for password recovery mode or forgot password page
   if (user && isAuthRoute) {
+    // Always allow password reset page (it will handle its own validation)
+    // Always allow forgot password page (user might want to help someone else)
+    if (pathname === '/reset-password' || pathname === '/forgot-password') {
+      return supabaseResponse
+    }
+    
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

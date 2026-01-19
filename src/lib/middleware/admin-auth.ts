@@ -4,6 +4,8 @@
  * SECURITY: Provides consistent admin authentication across all admin endpoints
  * - Validates user authentication
  * - Checks admin role from user_admin_role table
+ * - Enforces mandatory 2FA for admins
+ * - Validates IP allowlist (if configured)
  * - Supports role-based access (super_admin, admin, moderator, support)
  * - Explicit expiration validation (not relying on DB time)
  * - Includes audit logging
@@ -14,6 +16,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { validateIPAllowlist, isIPAllowlistEnabled } from './ip-allowlist'
 
 export type AdminRole = 'super_admin' | 'admin' | 'moderator' | 'support'
 
@@ -134,6 +137,7 @@ interface AdminRoleQueryResult {
  * - Explicit expiration validation (not relying on DB time)
  * - Role validation to prevent injection
  * - Audit logging for all attempts
+ * - Mandatory 2FA enforcement for admins
  * 
  * @param request - The incoming request
  * @param requiredRole - Minimum role required (default: 'admin')
@@ -147,6 +151,22 @@ export async function validateAdminAuth(
   let serviceClient: SupabaseClient | null = null
 
   try {
+    // 0. Check IP allowlist (if enabled)
+    if (isIPAllowlistEnabled()) {
+      const ipCheck = validateIPAllowlist(request)
+      if (!ipCheck.allowed) {
+        console.warn('Admin access denied - IP not in allowlist:', {
+          clientIP: ipCheck.clientIP,
+          path: request.nextUrl.pathname,
+        })
+        return {
+          success: false,
+          error: 'Access denied - IP not authorized',
+          status: 403,
+        }
+      }
+    }
+
     // Create Supabase client with request cookies
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -210,7 +230,26 @@ export async function validateAdminAuth(
       }
     }
 
-    // 4. SECURITY FIX: Validate role string to prevent injection
+    // 4. SECURITY: Check if admin has 2FA enabled (MANDATORY)
+    const { data: twoFactorData } = await serviceClient
+      .from('user_two_factor')
+      .select('is_enabled, is_verified')
+      .eq('user_id', user.id)
+      .single()
+
+    const has2FA = twoFactorData?.is_enabled && twoFactorData?.is_verified
+
+    if (!has2FA) {
+      console.warn(`Admin without 2FA attempted access: user ${userId}, role ${adminRole.role_key}`)
+      await logAdminAuthAttempt(serviceClient, userId, false, adminRole.role_key, '2fa_required', request)
+      return {
+        success: false,
+        error: '2FA_REQUIRED', // Special error code for frontend to handle
+        status: 403,
+      }
+    }
+
+    // 5. SECURITY FIX: Validate role string to prevent injection
     if (!isValidAdminRole(adminRole.role_key)) {
       console.error(`Invalid admin role detected: ${adminRole.role_key} for user ${userId}`)
       await logAdminAuthAttempt(serviceClient, userId, false, adminRole.role_key, 'invalid_role', request)
@@ -223,7 +262,7 @@ export async function validateAdminAuth(
 
     const userRole = adminRole.role_key as AdminRole
 
-    // 5. SECURITY FIX: Explicit expiration check (not relying on DB time)
+    // 6. SECURITY FIX: Explicit expiration check (not relying on DB time)
     if (isRoleExpired(adminRole.expires_at)) {
       console.warn(`Expired admin role access attempt: user ${userId}, role ${userRole}, expired ${adminRole.expires_at}`)
       await logAdminAuthAttempt(serviceClient, userId, false, userRole, 'role_expired', request)
@@ -234,7 +273,7 @@ export async function validateAdminAuth(
       }
     }
 
-    // 6. Check if user has required role level
+    // 7. Check if user has required role level
     if (!hasMinimumRole(userRole, requiredRole)) {
       await logAdminAuthAttempt(serviceClient, userId, false, userRole, `insufficient_role_${requiredRole}`, request)
       return {
@@ -244,7 +283,7 @@ export async function validateAdminAuth(
       }
     }
 
-    // 7. Get permissions from admin_role table
+    // 8. Get permissions from admin_role table
     const { data: roleData } = await serviceClient
       .from('admin_role')
       .select('permissions')
