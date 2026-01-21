@@ -1,3 +1,33 @@
+---
+title: Change Log
+description: Automated change tracking following Keep a Changelog format and Conventional Commits specification
+document_type: changelog
+version: 1.0.0
+last_updated: 2026-01-20
+format: Keep a Changelog 1.0.0
+commit_convention: Conventional Commits 1.0.0
+versioning: Semantic Versioning 2.0.0
+automated: true
+commit_types:
+  - feat (new feature)
+  - fix (bug fix)
+  - refactor (code refactoring)
+  - perf (performance improvement)
+  - docs (documentation)
+  - style (formatting)
+  - test (testing)
+  - chore (maintenance)
+  - security (security fix)
+related_docs:
+  - docs/production-readiness-status.md
+  - docs/features-registry.md
+tags:
+  - changelog
+  - commits
+  - history
+  - versioning
+---
+
 # Change Log
 
 All notable changes to this project will be documented in this file.

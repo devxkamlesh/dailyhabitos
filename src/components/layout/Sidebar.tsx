@@ -17,6 +17,7 @@ import { calculateLevelFromXP } from '@/lib/utils/level-calculator'
 import { createClient } from '@/lib/supabase/client'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Logo } from '@/components/shared/Logo'
+import type { AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
 
 interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }> }
 interface NavSection { title: string; items: NavItem[] }
@@ -158,6 +159,8 @@ export function Sidebar() {
   const { rewards } = useRewards()
   const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits & Goals'])
   const [mounted, setMounted] = useState(false)
+  const [avatarConfig, setAvatarConfig] = useState<{ style: AvatarStyle; seed: string } | null>(null)
+  const [displayName, setDisplayName] = useState<string | null>(null)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -165,6 +168,30 @@ export function Sidebar() {
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Fetch avatar config and display name from user_profile
+  useEffect(() => {
+    if (!user?.id) return
+
+    const fetchProfileData = async () => {
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('user_profile')
+        .select('avatar_config, display_name, username')
+        .eq('user_id', user.id)
+        .single()
+
+      if (data) {
+        if (data.avatar_config) {
+          setAvatarConfig(data.avatar_config as { style: AvatarStyle; seed: string })
+        }
+        // Priority: display_name → username → fullName from auth → email
+        setDisplayName(data.display_name || data.username || user.fullName || user.email?.split('@')[0] || 'User')
+      }
+    }
+
+    fetchProfileData()
+  }, [user?.id, user?.fullName, user?.email])
 
   useEffect(() => {
     if (!mounted) return
@@ -195,8 +222,9 @@ export function Sidebar() {
     return 'U'
   }
 
-  // Get display name
+  // Get display name - use fetched displayName from user_profile, fallback to auth data
   const getDisplayName = () => {
+    if (displayName) return displayName
     if (user?.fullName) return user.fullName
     if (user?.email) return user.email.split('@')[0]
     return 'User'
@@ -296,6 +324,7 @@ export function Sidebar() {
                 userId={user?.id}
                 email={user?.email}
                 displayName={user?.fullName}
+                avatarConfig={avatarConfig}
                 size={36}
               />
             </motion.div>

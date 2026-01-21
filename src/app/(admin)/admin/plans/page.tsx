@@ -69,8 +69,16 @@ export default function PlansPage() {
     setSaving(true)
     try {
       let features = {}, limits = {}
-      try { features = JSON.parse(formData.features) } catch {}
-      try { limits = JSON.parse(formData.limits) } catch {}
+      try { 
+        features = JSON.parse(formData.features) 
+      } catch (error) {
+        console.error('Invalid features JSON:', error)
+      }
+      try { 
+        limits = JSON.parse(formData.limits) 
+      } catch (error) {
+        console.error('Invalid limits JSON:', error)
+      }
 
       const url = editingPlan ? `/api/admin/plans/${editingPlan.id}` : '/api/admin/plans'
       const method = editingPlan ? 'PATCH' : 'POST'
