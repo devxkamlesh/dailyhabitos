@@ -176,7 +176,7 @@ export default function SubscriptionPage() {
 
       const durationMonths = billingCycle === 'yearly' ? 12 : 1
       const apiPlan = (targetPlan === 'max' ? 'premium' : targetPlan) as 'pro' | 'premium'
-      const orderResult = await api.billing.createOrder(apiPlan, durationMonths, 'razorpay')
+      const orderResult = await api.billing.createOrder(apiPlan, durationMonths, 'razorpay', appliedCoupon?.code)
 
       if (!orderResult.success || !orderResult.data) {
         setError(orderResult.error || 'Failed to create order')
@@ -184,8 +184,7 @@ export default function SubscriptionPage() {
         return
       }
 
-      let { orderId, amount, currency } = orderResult.data
-      if (appliedCoupon) amount = Math.max(0, amount - appliedCoupon.discount_amount)
+      const { orderId, amount, currency } = orderResult.data
 
       const options: RazorpayOptions = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,

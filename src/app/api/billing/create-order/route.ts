@@ -20,6 +20,7 @@ const createOrderSchema = z.object({
     message: 'Duration must be 1 (monthly) or 12 (yearly)',
   }),
   paymentProvider: z.enum(['razorpay']).default('razorpay'),
+  couponCode: z.string().optional(),
 })
 
 function getServiceClient() {
@@ -78,11 +79,48 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { plan, durationMonths } = validation.data
+    const { plan, durationMonths, couponCode } = validation.data
 
-    // Calculate price
+    // Calculate base price
     const pricing = PLAN_PRICING[plan as PlanType]
-    const amount = durationMonths === 12 ? pricing.yearly : pricing.monthly
+    let amount = durationMonths === 12 ? pricing.yearly : pricing.monthly
+    let appliedCoupon = null
+
+    // Apply coupon if provided
+    if (couponCode) {
+      const supabaseForCoupon = getServiceClient()
+      const { data: coupon } = await supabaseForCoupon
+        .from('coupon')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .single()
+
+      if (coupon) {
+        // Check if coupon is valid
+        const now = new Date()
+        const validFrom = coupon.valid_from ? new Date(coupon.valid_from) : null
+        const validUntil = coupon.valid_until ? new Date(coupon.valid_until) : null
+        const isValidDate = (!validFrom || now >= validFrom) && (!validUntil || now <= validUntil)
+        const hasUsesLeft = !coupon.max_uses || coupon.uses_count < coupon.max_uses
+
+        if (isValidDate && hasUsesLeft) {
+          // Calculate discount
+          if (coupon.discount_type === 'percentage') {
+            const discountAmount = Math.round(amount * (coupon.discount_value / 100))
+            amount = Math.max(1, amount - discountAmount) // Minimum ₹1
+          } else {
+            amount = Math.max(1, amount - coupon.discount_value) // Minimum ₹1
+          }
+          appliedCoupon = {
+            id: coupon.id,
+            code: coupon.code,
+            discount_type: coupon.discount_type,
+            discount_value: coupon.discount_value,
+          }
+        }
+      }
+    }
 
     // Initialize Razorpay
     const razorpay = new Razorpay({
@@ -113,7 +151,13 @@ export async function POST(request: NextRequest) {
       plan_key: plan,
       billing_cycle: durationMonths === 12 ? 'yearly' : 'monthly',
       payment_provider: 'razorpay',
+      coupon_id: appliedCoupon?.id || null,
     })
+
+    // Increment coupon usage if applied
+    if (appliedCoupon && !dbError) {
+      await supabase.rpc('increment_coupon_usage', { coupon_id: appliedCoupon.id })
+    }
 
     if (dbError) {
       console.error('Error storing order:', dbError)
@@ -129,6 +173,7 @@ export async function POST(request: NextRequest) {
           currency: 'INR',
           plan,
           durationMonths,
+          coupon: appliedCoupon,
         },
       },
       { status: 201, headers: getRateLimitHeaders(rateLimitResult) }

@@ -451,17 +451,24 @@ export const api = {
     async createOrder(
       plan: 'pro' | 'premium',
       durationMonths: 1 | 3 | 6 | 12,
-      paymentProvider: 'razorpay' | 'stripe' = 'razorpay'
+      paymentProvider: 'razorpay' | 'stripe' = 'razorpay',
+      couponCode?: string
     ): Promise<ApiResponse<{
       orderId: string
       amount: number
       currency: string
       plan: string
       durationMonths: number
+      coupon?: {
+        id: string
+        code: string
+        discount_type: string
+        discount_value: number
+      }
     }>> {
       return fetchApi('/billing/create-order', {
         method: 'POST',
-        body: JSON.stringify({ plan, durationMonths, paymentProvider }),
+        body: JSON.stringify({ plan, durationMonths, paymentProvider, couponCode }),
       })
     },
 
