@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { DiceBearAvatar, type AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
 import { type PlanType } from '@/components/shared/PlanBadge'
+import { UserCustomTags } from '@/components/features/profile/UserCustomTags'
 
 interface PublicProfileViewProps {
   profile: {
@@ -257,6 +258,11 @@ export function PublicProfileView({ profile, stats, plan = 'free', currentUserId
                 </span>
               )}
             </div>
+
+            {/* Custom Tags */}
+            {profile.user_id && (
+              <UserCustomTags userId={profile.user_id} className="mt-3" />
+            )}
 
             {profile.bio && (
               <p className="mt-4 text-zinc-400 text-sm leading-relaxed">{profile.bio}</p>

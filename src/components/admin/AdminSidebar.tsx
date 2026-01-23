@@ -8,7 +8,7 @@ import {
   CreditCard, ChevronDown, ChevronRight, ArrowLeft, Database, FileText, Megaphone, Award,
   Target, Flame, Gift, MessageSquare, AlertTriangle, Activity, Server, Lock,
   Mail, Zap, TrendingUp, Clock, FileCode, Layers, Globe, Code,
-  Book, Search, Home, PanelLeftClose, PanelLeft, Send
+  Book, Search, Home, PanelLeftClose, PanelLeft, Send, Tag
 } from 'lucide-react'
 
 interface NavItem {
@@ -58,6 +58,7 @@ const adminNavSections: NavSection[] = [
       { href: '/admin/habits', label: 'Habit Templates', icon: Target },
       { href: '/admin/achievements', label: 'Achievements', icon: Award },
       { href: '/admin/badges', label: 'Badges', icon: Award },
+      { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
       { href: '/admin/shop', label: 'Shop Items', icon: ShoppingBag },
       { href: '/admin/streaks', label: 'Streak Config', icon: Flame },
       { href: '/admin/levels', label: 'Level Config', icon: TrendingUp },
