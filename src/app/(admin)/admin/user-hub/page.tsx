@@ -8,6 +8,7 @@ import {
   Sparkles, Shield, Heart, Star, BadgeCheck, GitBranch, FlaskConical,
   CheckSquare, Square, Minus
 } from 'lucide-react'
+import { UserProfileDrawer } from '@/components/admin/UserProfileDrawer'
 
 interface UserTag {
   id: string
@@ -93,6 +94,20 @@ export default function UserHubPage() {
   const [bulkAction, setBulkAction] = useState('')
   const [bulkParams, setBulkParams] = useState<any>({})
   const [bulkLoading, setBulkLoading] = useState(false)
+
+  // Profile Drawer
+  const [drawerUser, setDrawerUser] = useState<HubUser | null>(null)
+  const [showDrawer, setShowDrawer] = useState(false)
+
+  const openDrawer = (user: HubUser) => {
+    setDrawerUser(user)
+    setShowDrawer(true)
+  }
+
+  const closeDrawer = () => {
+    setShowDrawer(false)
+    setDrawerUser(null)
+  }
 
   // Fetch users
   const fetchUsers = useCallback(async () => {
@@ -491,7 +506,7 @@ export default function UserHubPage() {
                   </td>
                 </tr>
               ) : (
-                users.map(user => <UserRow key={user.id} user={user} selected={selectedUsers.has(user.id)} onToggle={() => toggleSelectUser(user.id)} />)
+                users.map(user => <UserRow key={user.id} user={user} selected={selectedUsers.has(user.id)} onToggle={() => toggleSelectUser(user.id)} onOpenDrawer={() => openDrawer(user)} />)
               )}
             </tbody>
           </table>
@@ -637,6 +652,15 @@ export default function UserHubPage() {
           </div>
         </div>
       )}
+
+      {/* User Profile Drawer */}
+      <UserProfileDrawer
+        user={drawerUser}
+        isOpen={showDrawer}
+        onClose={closeDrawer}
+        allTags={allTags}
+        onRefresh={fetchUsers}
+      />
     </div>
   )
 }
@@ -660,14 +684,14 @@ function StatCard({ label, value, icon: Icon, color, onClick }: {
 }
 
 // User Row Component
-function UserRow({ user, selected, onToggle }: { user: HubUser; selected: boolean; onToggle: () => void }) {
+function UserRow({ user, selected, onToggle, onOpenDrawer }: { user: HubUser; selected: boolean; onToggle: () => void; onOpenDrawer: () => void }) {
   const activityBadge = getActivityBadgeStatic(user.activity_status)
   const streakBadge = getStreakBadgeStatic(user.streak_status, user.current_streak)
   const StreakIcon = streakBadge.icon
 
   return (
-    <tr className={`hover:bg-surface/50 transition ${selected ? 'bg-primary/5' : ''}`}>
-      <td className="px-3 py-3">
+    <tr className={`hover:bg-surface/50 transition cursor-pointer ${selected ? 'bg-primary/5' : ''}`} onClick={onOpenDrawer}>
+      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
         <button onClick={onToggle} className="p-1 rounded hover:bg-card">
           {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-foreground-muted" />}
         </button>
