@@ -9,6 +9,7 @@ import {
   CheckSquare, Square, Minus
 } from 'lucide-react'
 import { UserProfileDrawer } from '@/components/admin/UserProfileDrawer'
+import { UserHubAnalytics } from '@/components/admin/UserHubAnalytics'
 
 interface UserTag {
   id: string
@@ -302,6 +303,9 @@ export default function UserHubPage() {
           <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
         </button>
       </div>
+
+      {/* Analytics Dashboard */}
+      <UserHubAnalytics stats={stats} />
 
       {/* Stats Bar */}
       {stats && (
