@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { UserProfileDrawer } from '@/components/admin/UserProfileDrawer'
 import { UserHubAnalytics } from '@/components/admin/UserHubAnalytics'
+import { SavedSegments } from '@/components/admin/SavedSegments'
 
 interface UserTag {
   id: string
@@ -247,6 +248,29 @@ export default function UserHubPage() {
 
   const hasActiveFilters = search || selectedPlans.length || selectedTags.length || selectedActivity || selectedStreak || selectedStatus
 
+  // Apply segment filters
+  const applySegmentFilters = (filters: Record<string, any>) => {
+    if (filters.plans) setSelectedPlans(filters.plans)
+    else setSelectedPlans([])
+    
+    if (filters.tags) setSelectedTags(filters.tags)
+    else setSelectedTags([])
+    
+    if (filters.activity) setSelectedActivity(filters.activity)
+    else setSelectedActivity('')
+    
+    if (filters.streakStatus) setSelectedStreak(filters.streakStatus)
+    else setSelectedStreak('')
+    
+    if (filters.status) setSelectedStatus(filters.status)
+    else setSelectedStatus('')
+    
+    if (filters.search) setSearch(filters.search)
+    else setSearch('')
+    
+    setPage(1)
+  }
+
   // Helper functions
   const getPlanBadge = (plan: string) => {
     const styles: Record<string, string> = {
@@ -341,6 +365,17 @@ export default function UserHubPage() {
             Filters
             {hasActiveFilters && <span className="h-2 w-2 rounded-full bg-primary" />}
           </button>
+          <SavedSegments
+            currentFilters={{
+              search,
+              plans: selectedPlans,
+              tags: selectedTags,
+              activity: selectedActivity,
+              streakStatus: selectedStreak,
+              status: selectedStatus,
+            }}
+            onApplySegment={applySegmentFilters}
+          />
           {hasActiveFilters && (
             <button onClick={clearFilters} className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm text-foreground-muted hover:text-foreground hover:bg-surface">
               <X className="h-4 w-4" /> Clear
