@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
 
     // Calculate base price
     const pricing = PLAN_PRICING[plan as PlanType]
-    let amount = durationMonths === 12 ? pricing.yearly : pricing.monthly
+    let amount: number = durationMonths === 12 ? pricing.yearly : pricing.monthly
     let appliedCoupon = null
 
     // Apply coupon if provided
