@@ -2,12 +2,17 @@
  * Cron Job Authentication Middleware
  * 
  * SECURITY: Validates cron job requests with:
- * 1. Bearer token verification (CRON_SECRET)
+ * 1. Bearer token verification (CRON_SECRET) - timing-safe
  * 2. IP whitelist validation (for known cron providers)
  * 3. User-Agent validation (optional)
+ * 
+ * SECURITY FIX: Uses crypto.timingSafeEqual() to prevent timing attacks.
+ * All code paths take approximately the same time regardless of where
+ * the comparison fails.
  */
 
 import { NextRequest } from 'next/server'
+import crypto from 'crypto'
 
 // Allowed IPs for cron job providers
 // Add your cron provider IPs here (Vercel Cron, GitHub Actions, etc.)
@@ -75,17 +80,36 @@ function isIPAllowed(ip: string): boolean {
 
 /**
  * Verify cron secret from Authorization header
+ * 
+ * SECURITY FIX: Uses crypto.timingSafeEqual() for constant-time comparison.
+ * All code paths perform the same operations to prevent timing attacks.
  */
-function verifyCronSecret(request: NextRequest): boolean {
+export function verifyCronSecret(request: NextRequest): boolean {
   const authHeader = request.headers.get('authorization')
   const cronSecret = process.env.CRON_SECRET
   
+  // SECURITY: Perform dummy operations to maintain constant time
+  // even when validation fails early
+  const dummyBuffer = Buffer.from('dummy-secret-for-timing-safety')
+  
   if (!cronSecret) {
-    console.error('CRON_SECRET not configured')
+    console.error('CRITICAL: CRON_SECRET not configured - rejecting request')
+    // Perform dummy comparison to maintain constant time
+    try {
+      crypto.timingSafeEqual(dummyBuffer, dummyBuffer)
+    } catch {
+      // Ignore - just ensuring constant time
+    }
     return false
   }
   
   if (!authHeader) {
+    // Perform dummy comparison to maintain constant time
+    try {
+      crypto.timingSafeEqual(dummyBuffer, dummyBuffer)
+    } catch {
+      // Ignore - just ensuring constant time
+    }
     return false
   }
   
@@ -94,17 +118,30 @@ function verifyCronSecret(request: NextRequest): boolean {
     ? authHeader.slice(7) 
     : authHeader
   
-  // Use timing-safe comparison to prevent timing attacks
-  if (token.length !== cronSecret.length) {
+  // SECURITY: Use timing-safe comparison with proper buffer handling
+  const tokenBuffer = Buffer.from(token)
+  const secretBuffer = Buffer.from(cronSecret)
+  
+  // Handle different lengths by padding to same size
+  // This prevents length-based timing leaks
+  if (tokenBuffer.length !== secretBuffer.length) {
+    const maxLen = Math.max(tokenBuffer.length, secretBuffer.length)
+    const paddedToken = Buffer.alloc(maxLen)
+    const paddedSecret = Buffer.alloc(maxLen)
+    tokenBuffer.copy(paddedToken)
+    secretBuffer.copy(paddedSecret)
+    
+    // Always perform comparison even though we know it will fail
+    // This maintains constant time
+    crypto.timingSafeEqual(paddedToken, paddedSecret)
     return false
   }
   
-  let result = 0
-  for (let i = 0; i < token.length; i++) {
-    result |= token.charCodeAt(i) ^ cronSecret.charCodeAt(i)
+  try {
+    return crypto.timingSafeEqual(tokenBuffer, secretBuffer)
+  } catch {
+    return false
   }
-  
-  return result === 0
 }
 
 /**
@@ -155,6 +192,7 @@ export function validateCronRequest(
 
 /**
  * Simple cron secret verification (backward compatible)
+ * Exported for use in cron routes
  */
 export function verifyCronAuth(request: NextRequest): boolean {
   return verifyCronSecret(request)

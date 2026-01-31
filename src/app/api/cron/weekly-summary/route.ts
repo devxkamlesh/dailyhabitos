@@ -10,14 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendEmailNotification } from '@/lib/notifications/service'
 import { generateWeeklySummaryEmail } from '@/lib/notifications/email-templates'
-
-function verifyCronSecret(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization')
-  const cronSecret = process.env.CRON_SECRET
-  if (!cronSecret) { console.error('CRON_SECRET not configured'); return false }
-  if (!authHeader) return false
-  return authHeader.replace('Bearer ', '') === cronSecret
-}
+import { verifyCronSecret } from '@/lib/middleware/cron-auth'
 
 export async function POST(request: NextRequest) {
   if (!verifyCronSecret(request)) {

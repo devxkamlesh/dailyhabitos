@@ -1,22 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { verifyCronSecret } from '@/lib/middleware/cron-auth'
 
 export const dynamic = 'force-dynamic'
-
-// Verify cron secret to prevent unauthorized access
-function verifyCronSecret(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization')
-  const cronSecret = process.env.CRON_SECRET
-  
-  if (!cronSecret) {
-    console.error('CRON_SECRET not configured - rejecting request')
-    return false
-  }
-  if (!authHeader) return false
-  
-  const token = authHeader.replace('Bearer ', '')
-  return token === cronSecret
-}
 
 export async function POST(request: NextRequest) {
   // Verify authorization
