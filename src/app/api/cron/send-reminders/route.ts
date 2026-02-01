@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { verifyCronSecret } from '@/lib/middleware/cron-auth'
+import { sendNotificationToUser } from '@/lib/notifications/service'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,23 +64,47 @@ export async function POST(request: NextRequest) {
       userHabits.get(userId)!.push(habit.name)
     }
 
-    // TODO: Send actual push notifications
-    // For now, just log what would be sent
+    // Send actual push notifications to each user
     let sentCount = 0
+    let failedCount = 0
+    const results: { userId: string; success: boolean; pushSent?: number }[] = []
+
     for (const [userId, habitNames] of userHabits) {
-      // In production, send push notification here
-      // await sendPushNotification(userId, {
-      //   title: 'Habit Reminder',
-      //   body: `Don't forget: ${habitNames.join(', ')}`,
-      // })
-      sentCount++
+      try {
+        const result = await sendNotificationToUser(
+          userId,
+          {
+            title: '⏰ Habit Reminder',
+            body: habitNames.length === 1 
+              ? `Don't forget: ${habitNames[0]}`
+              : `Don't forget your ${habitNames.length} habits: ${habitNames.slice(0, 3).join(', ')}${habitNames.length > 3 ? '...' : ''}`,
+            icon: '/icons/icon-192x192.png',
+            url: '/dashboard',
+          },
+          'push'
+        )
+        
+        if (result.push && result.push > 0) {
+          sentCount++
+          results.push({ userId, success: true, pushSent: result.push })
+        } else {
+          failedCount++
+          results.push({ userId, success: false })
+        }
+      } catch (error) {
+        console.error(`Failed to send notification to user ${userId}:`, error)
+        failedCount++
+        results.push({ userId, success: false })
+      }
     }
 
     return NextResponse.json({ 
       success: true, 
       time,
       usersNotified: sentCount,
+      usersFailed: failedCount,
       habitsReminded: habitsToRemind.length,
+      totalUsersProcessed: userHabits.size,
     })
   } catch (error) {
     console.error('Send reminders cron error:', error)
