@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Footer } from '@/components/layout/Footer';
 import { MarketingHeader } from '@/components/layout/MarketingHeader';
 import { BreadcrumbSchema } from '@/components/seo/BreadcrumbSchema';
+import { MarketingLayoutClient } from '@/components/layout/MarketingLayoutClient';
 
 export const metadata: Metadata = {
   title: {
@@ -16,7 +17,9 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col bg-background">
       <BreadcrumbSchema />
       <MarketingHeader />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <MarketingLayoutClient>{children}</MarketingLayoutClient>
+      </main>
       <Footer />
     </div>
   );
