@@ -334,11 +334,8 @@ export const shopService = {
           )
         }
       } else if (item.name === 'Streak Freeze') {
-        // V2: Add to user's streak freeze count in reward_balance
-        await supabase
-          .from('reward_balance')
-          .update({ streak_freeze_count: supabase.rpc('increment', { x: 1 }) })
-          .eq('user_id', userId)
+        // Streak freeze feature removed - skip this item type
+        return { success: false, error: 'Streak freeze feature is no longer available' }
       }
 
       // Decrease quantity

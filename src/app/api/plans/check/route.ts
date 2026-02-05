@@ -1,6 +1,6 @@
 /**
  * Plan Limit Check API Route
- * GET /api/plans/check?type=habits|focus|friends|journal|streak_freeze
+ * GET /api/plans/check?type=habits|focus|friends|journal
  */
 
 export const dynamic = 'force-dynamic'
@@ -10,7 +10,7 @@ import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { planService } from '@/lib/services/plan-service'
 
-const LIMIT_TYPES = ['habits', 'focus', 'friends', 'journal', 'streak_freeze'] as const
+const LIMIT_TYPES = ['habits', 'focus', 'friends', 'journal'] as const
 type LimitType = typeof LIMIT_TYPES[number]
 
 export async function GET(request: NextRequest) {
@@ -52,9 +52,6 @@ export async function GET(request: NextRequest) {
         break
       case 'journal':
         result = await planService.checkJournalLimit(userId)
-        break
-      case 'streak_freeze':
-        result = await planService.checkStreakFreezeLimit(userId)
         break
       default:
         return NextResponse.json({ success: false, error: 'Unknown limit type' }, { status: 400 })

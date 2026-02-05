@@ -136,7 +136,6 @@ async function getProgressData() {
     perfectDayStreak: 0, // V2: Calculate from habit_completion if needed
     longestStreak: longestStreakVal,
     lastActivityDate: null, // V2: Calculate from habit_completion if needed
-    streakFreezeCount: 0, // V2: Get from streak_freeze table if needed
     perfectDays: 0, // V2: Calculate from habit_completion if needed
   }
 

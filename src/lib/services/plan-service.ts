@@ -34,8 +34,6 @@ export interface PlanLimits {
   max_tags_per_habit: number
   max_focus_sessions_daily: number
   focus_session_max_minutes: number
-  max_streak_freezes_monthly: number
-  has_streak_recovery: boolean
   max_friends: number
   max_reminders_per_habit: number
   history_retention_days: number
@@ -73,7 +71,6 @@ export interface UserPlan {
 
 export interface MonthlyUsage {
   focus_sessions_count: number
-  streak_freezes_used: number
   journal_entries_created: number
 }
 
@@ -110,8 +107,6 @@ const DEFAULT_PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     max_tags_per_habit: -1, // Unlimited
     max_focus_sessions_daily: -1, // Unlimited
     focus_session_max_minutes: 180, // 3 hours
-    max_streak_freezes_monthly: 0, // Removed
-    has_streak_recovery: false, // Removed
     max_friends: -1, // Unlimited
     max_reminders_per_habit: -1, // Unlimited
     history_retention_days: -1, // Forever
@@ -145,8 +140,6 @@ const DEFAULT_PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     max_tags_per_habit: -1,
     max_focus_sessions_daily: -1,
     focus_session_max_minutes: 180,
-    max_streak_freezes_monthly: 0, // Removed
-    has_streak_recovery: false, // Removed
     max_friends: -1,
     max_reminders_per_habit: -1,
     history_retention_days: -1,
@@ -180,8 +173,6 @@ const DEFAULT_PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     max_tags_per_habit: -1,
     max_focus_sessions_daily: -1,
     focus_session_max_minutes: 180,
-    max_streak_freezes_monthly: 0, // Removed
-    has_streak_recovery: false, // Removed
     max_friends: -1,
     max_reminders_per_habit: -1,
     history_retention_days: -1,
@@ -444,46 +435,6 @@ export const planService = {
   },
 
   /**
-   * Check if user can use streak freeze this month
-   * V2: Uses streak_freeze table with freeze_date
-   */
-  async checkStreakFreezeLimit(userId: string): Promise<ServiceResult<LimitCheckResult>> {
-    try {
-      const supabase = getServiceClient()
-      
-      // V2: Get monthly streak freeze usage by freeze_date
-      const now = new Date()
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-      const monthStartStr = getLocalDateString(monthStart)
-      
-      const { count } = await supabase
-        .from('streak_freeze')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('freeze_date', monthStartStr)
-
-      // Fallback: Manual check
-      const planResult = await this.getUserPlan(userId)
-      const limit = planResult.data?.limits.max_streak_freezes_monthly || 0
-      const allowed = limit === -1 || (count || 0) < limit
-
-      return {
-        success: true,
-        data: {
-          allowed,
-          limit,
-          current: count || 0,
-          plan: planResult.data?.plan || 'free',
-          upgrade_required: !allowed,
-        }
-      }
-    } catch (error) {
-      console.error('Error checking streak freeze limit:', error)
-      return { success: false, error: 'Failed to check limit' }
-    }
-  },
-
-  /**
    * Check if user can add more friends
    * V2: Uses friendship table
    */
@@ -623,7 +574,7 @@ export const planService = {
   /**
    * Increment monthly usage counter
    */
-  async incrementUsage(userId: string, field: 'focus_sessions_count' | 'streak_freezes_used' | 'journal_entries_created'): Promise<ServiceResult<number>> {
+  async incrementUsage(userId: string, field: 'focus_sessions_count' | 'journal_entries_created'): Promise<ServiceResult<number>> {
     try {
       const supabase = getServiceClient()
       
@@ -661,13 +612,6 @@ export const planService = {
         .eq('user_id', userId)
         .gte('started_at', `${monthStartStr}T00:00:00`)
 
-      // Get streak freezes used this month (V2: uses freeze_date)
-      const { count: freezeCount } = await supabase
-        .from('streak_freeze')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('freeze_date', monthStartStr)
-
       // Get journal entries this month
       const { count: journalCount } = await supabase
         .from('journal_entry')
@@ -679,7 +623,6 @@ export const planService = {
         success: true,
         data: {
           focus_sessions_count: focusCount || 0,
-          streak_freezes_used: freezeCount || 0,
           journal_entries_created: journalCount || 0,
         }
       }
@@ -690,7 +633,6 @@ export const planService = {
         success: true,
         data: {
           focus_sessions_count: 0,
-          streak_freezes_used: 0,
           journal_entries_created: 0,
         }
       }

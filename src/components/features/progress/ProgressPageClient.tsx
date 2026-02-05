@@ -49,7 +49,6 @@ interface LevelReward {
   id: string
   level: number
   coin_reward: number
-  streak_freeze_reward: number
   unlock_type: string | null
   unlock_value: string | null
   is_claimed: boolean
@@ -244,11 +243,6 @@ export function ProgressPageClient({
                   {reward.coin_reward > 0 && (
                     <span className="rounded-md bg-accent-warning/10 px-2 py-1 text-xs font-medium text-accent-warning">
                       +{reward.coin_reward} Coins
-                    </span>
-                  )}
-                  {reward.streak_freeze_reward > 0 && (
-                    <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                      +{reward.streak_freeze_reward} Shield
                     </span>
                   )}
                   {reward.unlock_type && (

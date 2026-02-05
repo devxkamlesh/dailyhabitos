@@ -1400,7 +1400,6 @@ export const api = {
       id: string
       level: number
       coin_reward: number
-      streak_freeze_reward: number
       unlock_type: string | null
       unlock_value: string | null
       is_claimed: boolean
@@ -1413,7 +1412,6 @@ export const api = {
      */
     async claimReward(level: number): Promise<ApiResponse<{
       coins: number
-      streakFreezes: number
       unlocks: { type: string; value: string }[]
     }>> {
       return fetchApi('/levels/rewards', {
@@ -1572,7 +1570,6 @@ export const api = {
       perfectDayStreak: number
       longestStreak: number
       lastActivityDate: string | null
-      streakFreezeCount: number
       perfectDays: number
     }>> {
       return fetchApi('/streaks')
@@ -1601,13 +1598,6 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ milestone, type }),
       })
-    },
-
-    /**
-     * Use a streak freeze
-     */
-    async useFreeze(): Promise<ApiResponse<{ remaining: number }>> {
-      return fetchApi('/streaks/freeze', { method: 'POST' })
     },
   },
 
@@ -1896,7 +1886,6 @@ export const api = {
       limits: {
         max_habits: number
         max_focus_sessions_daily: number
-        max_streak_freezes_monthly: number
         max_friends: number
         xp_multiplier: number
         coin_multiplier: number
@@ -1908,7 +1897,6 @@ export const api = {
       }
       usage: {
         focus_sessions_count: number
-        streak_freezes_used: number
         journal_entries_created: number
       } | null
       pricing: { monthly: number; yearly: number }
@@ -1919,7 +1907,7 @@ export const api = {
     /**
      * Check if user can perform action (habit limit, focus limit, etc.)
      */
-    async checkLimit(limitType: 'habits' | 'focus' | 'friends' | 'journal' | 'streak_freeze'): Promise<ApiResponse<{
+    async checkLimit(limitType: 'habits' | 'focus' | 'friends' | 'journal'): Promise<ApiResponse<{
       allowed: boolean
       limit: number
       current: number
