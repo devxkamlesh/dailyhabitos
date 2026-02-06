@@ -770,30 +770,6 @@ export const billingService = {
     return { success: true, data: shouldShow }
   },
 
-  /**
-   * Record ad impression
-   * V2: Uses ad_impression table
-   */
-  async recordAdImpression(
-    userId: string,
-    adType: string,
-    adId?: string
-  ): Promise<ServiceResult<void>> {
-    try {
-      const supabase = getServiceClient()
-      await supabase.from('ad_impression').insert({
-        user_id: userId,
-        placement_id: adId || null,
-        impression_type: adType,
-      })
-
-      return { success: true }
-    } catch (error) {
-      console.error('Error recording ad impression:', error)
-      return { success: false, error: 'Failed to record impression' }
-    }
-  },
-
   // ============================================
   // UTILITY METHODS
   // ============================================
