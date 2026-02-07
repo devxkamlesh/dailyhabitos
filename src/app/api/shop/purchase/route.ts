@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     // IDEMPOTENCY CHECK: If key provided, check for existing transaction
     if (idempotency_key) {
       const { data: existingTx } = await supabase
-        .from('shop_transactions')
+        .from('shop_transaction')
         .select('id, item_id, quantity, coins_spent, created_at')
         .eq('user_id', userId)
         .eq('idempotency_key', idempotency_key)

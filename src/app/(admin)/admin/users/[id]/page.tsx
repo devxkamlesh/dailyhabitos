@@ -144,7 +144,7 @@ export default function UserDetailPage() {
   const [loading, setLoading] = useState(true)
   const [habitsLoading, setHabitsLoading] = useState(false)
   const [transactionsLoading, setTransactionsLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'api' | 'habits' | 'transactions'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'behavior' | 'timeline' | 'api' | 'habits' | 'transactions'>('overview')
   const [refreshing, setRefreshing] = useState(false)
   const [currencyFilter, setCurrencyFilter] = useState<string>('all')
   const [todayActivity, setTodayActivity] = useState<{

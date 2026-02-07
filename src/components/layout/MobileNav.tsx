@@ -20,6 +20,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         <div className="space-y-2">
           <Link href="/dashboard" className="block py-2">Dashboard</Link>
           <Link href="/habits" className="block py-2">Habits</Link>
+          <Link href="/tasks" className="block py-2">Tasks</Link>
           <Link href="/projects" className="block py-2">Projects</Link>
           <Link href="/analytics" className="block py-2">Analytics</Link>
         </div>

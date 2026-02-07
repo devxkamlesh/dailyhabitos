@@ -294,6 +294,10 @@ export async function rateLimit(
   request: NextRequest,
   configName: keyof typeof rateLimitConfigs = 'default'
 ): Promise<RateLimitResult> {
+  // Skip rate limiting in development
+  if (process.env.NODE_ENV === 'development') {
+    return { allowed: true, remaining: 999, resetTime: Date.now() + 60000 }
+  }
   const config = rateLimitConfigs[configName]
   return checkRateLimit(request, config)
 }

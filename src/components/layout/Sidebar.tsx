@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, CheckSquare, Timer, BookOpen, TrendingUp,
   BarChart3, Award, ShoppingCart, Trophy, Users, Medal, Bell,
   MessageSquare, Settings, ChevronDown, User, Crown, Flame, Package,
-  LogOut,
+  LogOut, ListTodo,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
@@ -29,6 +29,7 @@ const navSections: NavSection[] = [
   ]},
   { title: 'Habits & Goals', items: [
     { href: '/habits', label: 'Habits', icon: CheckSquare },
+    { href: '/tasks', label: 'Tasks', icon: ListTodo },
     { href: '/focus', label: 'Focus Timer', icon: Timer },
     { href: '/journal', label: 'Journal', icon: BookOpen },
   ]},

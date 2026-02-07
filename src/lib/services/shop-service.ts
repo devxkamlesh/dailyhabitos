@@ -57,7 +57,7 @@ export const shopService = {
     try {
       const supabase = getServiceClient()
       let query = supabase
-        .from('shop_items')
+        .from('shop_item')
         .select('*')
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
@@ -102,7 +102,7 @@ export const shopService = {
     try {
       const supabase = getServiceClient()
       const { data, error } = await supabase
-        .from('shop_items')
+        .from('shop_item')
         .select('*')
         .eq('id', itemId)
         .single()
@@ -172,7 +172,7 @@ export const shopService = {
       const supabase = getServiceClient()
       const { data, error } = await supabase
         .from('user_inventory')
-        .select('*, item:shop_items(*)')
+        .select('*, item:shop_item(*)')
         .eq('user_id', userId)
         .order('purchased_at', { ascending: false })
 
@@ -193,7 +193,7 @@ export const shopService = {
       const supabase = getServiceClient()
       const { data, error } = await supabase
         .from('user_inventory')
-        .select('*, item:shop_items(*)')
+        .select('*, item:shop_item(*)')
         .eq('user_id', userId)
         .eq('is_equipped', true)
 
@@ -220,7 +220,7 @@ export const shopService = {
       // Get the item to check its type
       const { data: invItem } = await supabase
         .from('user_inventory')
-        .select('*, item:shop_items(*)')
+        .select('*, item:shop_item(*)')
         .eq('id', inventoryId)
         .eq('user_id', userId)
         .single()
@@ -235,7 +235,7 @@ export const shopService = {
         if (['frame', 'avatar_pack'].includes(itemType)) {
           // First get all item IDs of the same type
           const { data: sameTypeItems } = await supabase
-            .from('shop_items')
+            .from('shop_item')
             .select('id')
             .eq('type', itemType)
           
@@ -308,7 +308,7 @@ export const shopService = {
       // Get the inventory item
       const { data: invItem, error: fetchError } = await supabase
         .from('user_inventory')
-        .select('*, item:shop_items(*)')
+        .select('*, item:shop_item(*)')
         .eq('id', inventoryId)
         .eq('user_id', userId)
         .single()
@@ -366,8 +366,8 @@ export const shopService = {
     try {
       const supabase = getServiceClient()
       const { data, error } = await supabase
-        .from('shop_transactions')
-        .select('*, item:shop_items(*)')
+        .from('shop_transaction')
+        .select('*, item:shop_item(*)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(limit)
@@ -432,7 +432,7 @@ export const shopService = {
       
       // First get icon pack item IDs
       const { data: iconPackItems } = await supabase
-        .from('shop_items')
+        .from('shop_item')
         .select('id')
         .eq('type', 'icon_pack')
       
@@ -444,7 +444,7 @@ export const shopService = {
       
       const { data, error } = await supabase
         .from('user_inventory')
-        .select('item:shop_items(config)')
+        .select('item:shop_item(config)')
         .eq('user_id', userId)
         .in('item_id', iconPackIds)
 

@@ -565,32 +565,34 @@ CREATE TRIGGER trigger_updated_at
 supabase db remote commit
 
 # 2. Run migrations in order
-psql $DATABASE_URL -f 001_extensions.sql
-psql $DATABASE_URL -f 002_identity.sql
-# ... continue in order
+psql $DATABASE_URL -f migrations-v3/001_extensions.sql
+psql $DATABASE_URL -f migrations-v3/002_identity.sql
+# ... continue in order through 017_seed_data.sql
 
 # 3. Verify
 psql $DATABASE_URL -c "\dt"
 ```
 
-### Migration Order
+### Migration Order (V3 Consolidated)
 
 ```
-001_extensions.sql      # Required extensions
-002_identity.sql        # User tables
-003_rewards.sql         # Reward system
-004_habits.sql          # Habit tracking
+001_extensions.sql      # Required extensions + utility functions
+002_identity.sql        # User tables (user, user_profile, user_setting)
+003_rewards.sql         # Reward system (balance, transactions, achievements)
+004_habits.sql          # Habit tracking (habit, completion, streak)
 005_focus.sql           # Focus sessions
 006_journal.sql         # Journal entries
-007_shop.sql            # Virtual shop
-008_social.sql          # Social features
-009_billing.sql         # Subscriptions
-011_notifications.sql   # Notifications
-013_admin.sql           # Admin system
-030_push_notifications.sql  # Push system
-032_newsletter.sql      # Newsletter
-043_api_keys.sql        # API keys
-044_habit_completion_unique.sql  # Race condition fix
+007_shop.sql            # Virtual shop (items, inventory, transactions)
+008_social.sql          # Social features (friendship, leaderboard)
+009_billing.sql         # Subscriptions & payments
+010_notifications.sql   # All notification tables
+011_admin.sql           # Admin system (roles, flags, config, tags)
+012_audit.sql           # Audit & logging (audit_log, api_logs, rate_limit)
+013_marketing.sql       # Marketing (announcements, coupons, campaigns, newsletter)
+014_support.sql         # Support (feature requests, contact, cron, status)
+015_api_keys.sql        # External API keys
+016_functions.sql       # Core database functions
+017_seed_data.sql       # Initial seed data
 ```
 
 ### Rollback Strategy

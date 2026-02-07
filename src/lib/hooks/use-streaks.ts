@@ -14,6 +14,7 @@ interface StreakProgress {
   longestStreak: number
   lastActivityDate: string | null
   perfectDays: number
+  streakFreezeCount?: number
 }
 
 interface StreakMilestone {

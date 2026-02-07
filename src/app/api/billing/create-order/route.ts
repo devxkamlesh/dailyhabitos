@@ -154,14 +154,14 @@ export async function POST(request: NextRequest) {
       coupon_id: appliedCoupon?.id || null,
     })
 
-    // Increment coupon usage if applied
-    if (appliedCoupon && !dbError) {
-      await supabase.rpc('increment_coupon_usage', { coupon_id: appliedCoupon.id })
-    }
-
     if (dbError) {
       console.error('Error storing order:', dbError)
       // Continue anyway - order is created in Razorpay
+    }
+
+    // Increment coupon usage only after order is successfully stored
+    if (appliedCoupon && !dbError) {
+      await supabase.rpc('increment_coupon_usage', { coupon_id: appliedCoupon.id })
     }
 
     return NextResponse.json(
