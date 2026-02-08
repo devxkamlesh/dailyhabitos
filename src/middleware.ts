@@ -172,8 +172,9 @@ export async function middleware(request: NextRequest) {
         .eq('id', user.id)
         .single()
 
-      // SECURITY: If we can't verify ban status, deny access (fail closed)
-      if (banCheckError) {
+      // If user record doesn't exist yet (new signup), allow access
+      // PGRST116 = "no rows returned" which is expected for new users
+      if (banCheckError && banCheckError.code !== 'PGRST116') {
         console.error('Ban check failed - denying access for safety:', banCheckError.code)
         const url = request.nextUrl.clone()
         url.pathname = '/login'
