@@ -40,14 +40,27 @@ export default function SignupPage() {
 
       // Now sign in to create session
       const supabase = createClient()
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
 
       if (signInError) {
-        // Account created but needs email verification
-        setSuccess(true)
+        console.error('Sign in after signup failed:', signInError.message)
+        // Account created but needs email verification or other issue
+        if (signInError.message.includes('Email not confirmed')) {
+          setError('Please check your email to verify your account before signing in.')
+          setLoading(false)
+          return
+        }
+        setError(`Account created but sign-in failed: ${signInError.message}`)
+        setLoading(false)
+        return
+      }
+
+      if (!signInData.session) {
+        console.error('No session returned after sign in')
+        setError('Account created but session could not be established. Please try logging in.')
         setLoading(false)
         return
       }
@@ -58,9 +71,9 @@ export default function SignupPage() {
         clearTimeout(redirectTimerRef.current)
       }
 
+      // Use window.location for a hard redirect to ensure cookies are properly set
       redirectTimerRef.current = setTimeout(() => {
-        router.push('/dashboard')
-        router.refresh()
+        window.location.href = '/dashboard'
         redirectTimerRef.current = null
       }, 1500)
     } catch (err) {

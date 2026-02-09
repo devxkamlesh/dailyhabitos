@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { Calendar, TrendingUp, ArrowRight, Clock } from 'lucide-react'
+import { Calendar, TrendingUp, ArrowRight, Clock, FileText, Eye, Heart } from 'lucide-react'
+import { createClient } from '@supabase/supabase-js'
 
 export const metadata: Metadata = {
   title: 'Habit Tracking Blog 2026 | Tips, Guides & Best Practices',
@@ -27,30 +28,89 @@ export const metadata: Metadata = {
   },
 }
 
-const blogPosts = [
-  {
-    slug: 'daily-habit-tracker-guide',
-    title: 'How to Build a Daily Habit Tracker That Actually Works in 2026',
-    description: 'Discover science-backed strategies for creating a daily habit tracker system. Learn why most habit tracker apps fail and how to build habits that stick.',
-    category: 'Habit Building',
-    readTime: '8 min read',
-    date: 'January 2, 2026',
-    icon: Calendar,
-    featured: true,
-  },
-  {
-    slug: 'monthly-habit-tracker-guide',
-    title: 'The Ultimate Guide to Monthly Habit Tracking in 2026',
-    description: 'Master monthly habit tracking with bullet journal methods, digital templates, and proven strategies for tracking 30 days of habits effectively.',
-    category: 'Productivity',
-    readTime: '10 min read',
-    date: 'January 1, 2026',
-    icon: TrendingUp,
-    featured: false,
-  },
-]
+interface BlogPost {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  featured_image: string | null
+  status: string
+  published_at: string | null
+  read_time: number
+  view_count: number
+  like_count: number
+  is_featured: boolean
+  created_at: string
+  blog_category: {
+    id: string
+    slug: string
+    name: string
+    icon: string
+    color: string
+  } | null
+}
 
-export default function BlogPage() {
+interface Category {
+  id: string
+  slug: string
+  name: string
+  icon: string
+  post_count: number
+}
+
+async function getBlogData() {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+
+  // Fetch published posts
+  const { data: posts } = await supabase
+    .from('blog_post')
+    .select(`
+      id, slug, title, excerpt, featured_image,
+      status, published_at, read_time, view_count, like_count,
+      is_featured, created_at,
+      blog_category (id, slug, name, icon, color)
+    `)
+    .eq('status', 'published')
+    .order('is_featured', { ascending: false })
+    .order('published_at', { ascending: false })
+    .limit(20)
+
+  // Fetch categories with post counts
+  const { data: categories } = await supabase
+    .from('blog_category')
+    .select('id, slug, name, icon')
+    .order('sort_order')
+
+  // Transform the data to match our types
+  const transformedPosts = (posts || []).map(post => ({
+    ...post,
+    blog_category: Array.isArray(post.blog_category) ? post.blog_category[0] || null : post.blog_category,
+  })) as BlogPost[]
+
+  return {
+    posts: transformedPosts,
+    categories: (categories || []) as Category[],
+  }
+}
+
+function formatDate(dateStr: string | null) {
+  if (!dateStr) return ''
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+export default async function BlogPage() {
+  const { posts, categories } = await getBlogData()
+  const featuredPost = posts.find(p => p.is_featured) || posts[0]
+  const otherPosts = posts.filter(p => p.id !== featuredPost?.id)
+
   return (
     <main className="min-h-screen bg-background py-24 px-6">
       <div className="max-w-6xl mx-auto">
@@ -63,58 +123,116 @@ export default function BlogPage() {
           </p>
         </div>
 
+        {/* Category Filter */}
         <div className="flex flex-wrap justify-center gap-3 mb-12">
-          {['All', 'Habit Building', 'Productivity', 'Goal Setting', 'Journaling'].map((cat) => (
-            <button key={cat} className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${cat === 'All' ? 'bg-primary text-white' : 'bg-surface text-foreground hover:bg-surface-secondary'}`}>
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Featured Post */}
-        <div className="mb-16">
-          <Link href={`/blog/${blogPosts[0].slug}`} className="group block bg-surface rounded-3xl overflow-hidden hover:shadow-xl transition-shadow">
-            <div className="grid md:grid-cols-2 gap-0">
-              <div className="aspect-video md:aspect-auto bg-gradient-to-br from-primary/20 to-accent-purple/20 flex items-center justify-center p-12">
-                <Calendar size={120} className="text-primary opacity-40" />
-              </div>
-              <div className="p-8 md:p-12 flex flex-col justify-center">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-xs font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">Featured</span>
-                  <span className="text-xs font-medium text-foreground-muted bg-surface-secondary px-3 py-1 rounded-full">{blogPosts[0].category}</span>
-                </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4 group-hover:text-primary transition-colors">
-                  {blogPosts[0].title}
-                </h2>
-                <p className="text-foreground-muted mb-6">{blogPosts[0].description}</p>
-                <div className="flex items-center gap-4 text-sm text-foreground-muted">
-                  <span className="flex items-center gap-1"><Clock size={14} /> {blogPosts[0].readTime}</span>
-                  <span>{blogPosts[0].date}</span>
-                </div>
-              </div>
-            </div>
+          <Link 
+            href="/blog" 
+            className="px-4 py-2 rounded-full text-sm font-medium bg-primary text-white"
+          >
+            All
           </Link>
-        </div>
-
-        {/* All Posts */}
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {blogPosts.map((post) => (
-            <Link key={post.slug} href={`/blog/${post.slug}`} className="group block bg-surface rounded-2xl overflow-hidden hover:shadow-lg transition-shadow">
-              <div className="aspect-video bg-gradient-to-br from-primary/20 to-accent-purple/20 flex items-center justify-center">
-                <post.icon size={48} className="text-primary opacity-60" />
-              </div>
-              <div className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded-full">{post.category}</span>
-                  <span className="text-xs text-foreground-muted">{post.readTime}</span>
-                </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors line-clamp-2">{post.title}</h3>
-                <p className="text-sm text-foreground-muted line-clamp-3 mb-4">{post.description}</p>
-                <span className="text-xs text-foreground-muted">{post.date}</span>
-              </div>
+          {categories.map((cat) => (
+            <Link 
+              key={cat.id} 
+              href={`/blog?category=${cat.slug}`}
+              className="px-4 py-2 rounded-full text-sm font-medium bg-surface text-foreground hover:bg-surface-secondary transition-colors"
+            >
+              {cat.icon} {cat.name}
             </Link>
           ))}
         </div>
+
+        {posts.length === 0 ? (
+          <div className="text-center py-20">
+            <FileText className="h-16 w-16 text-foreground-muted mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-foreground mb-2">No posts yet</h2>
+            <p className="text-foreground-muted">Check back soon for new content!</p>
+          </div>
+        ) : (
+          <>
+            {/* Featured Post */}
+            {featuredPost && (
+              <div className="mb-16">
+                <Link href={`/blog/${featuredPost.slug}`} className="group block bg-surface rounded-3xl overflow-hidden hover:shadow-xl transition-shadow">
+                  <div className="grid md:grid-cols-2 gap-0">
+                    <div className="aspect-video md:aspect-auto bg-gradient-to-br from-primary/20 to-accent-purple/20 flex items-center justify-center p-12">
+                      {featuredPost.featured_image ? (
+                        <img 
+                          src={featuredPost.featured_image} 
+                          alt={featuredPost.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Calendar size={120} className="text-primary opacity-40" />
+                      )}
+                    </div>
+                    <div className="p-8 md:p-12 flex flex-col justify-center">
+                      <div className="flex items-center gap-3 mb-4">
+                        <span className="text-xs font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">Featured</span>
+                        {featuredPost.blog_category && (
+                          <span className="text-xs font-medium text-foreground-muted bg-surface-secondary px-3 py-1 rounded-full">
+                            {featuredPost.blog_category.icon} {featuredPost.blog_category.name}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4 group-hover:text-primary transition-colors">
+                        {featuredPost.title}
+                      </h2>
+                      <p className="text-foreground-muted mb-6 line-clamp-3">{featuredPost.excerpt}</p>
+                      <div className="flex items-center gap-4 text-sm text-foreground-muted">
+                        <span className="flex items-center gap-1"><Clock size={14} /> {featuredPost.read_time} min read</span>
+                        <span className="flex items-center gap-1"><Eye size={14} /> {featuredPost.view_count}</span>
+                        <span>{formatDate(featuredPost.published_at)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            )}
+
+            {/* All Posts Grid */}
+            {otherPosts.length > 0 && (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {otherPosts.map((post) => (
+                  <Link key={post.id} href={`/blog/${post.slug}`} className="group block bg-surface rounded-2xl overflow-hidden hover:shadow-lg transition-shadow">
+                    <div className="aspect-video bg-gradient-to-br from-primary/20 to-accent-purple/20 flex items-center justify-center">
+                      {post.featured_image ? (
+                        <img 
+                          src={post.featured_image} 
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <FileText size={48} className="text-primary opacity-60" />
+                      )}
+                    </div>
+                    <div className="p-6">
+                      <div className="flex items-center gap-3 mb-3">
+                        {post.blog_category && (
+                          <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded-full">
+                            {post.blog_category.icon} {post.blog_category.name}
+                          </span>
+                        )}
+                        <span className="text-xs text-foreground-muted">{post.read_time} min</span>
+                      </div>
+                      <h3 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                        {post.title}
+                      </h3>
+                      <p className="text-sm text-foreground-muted line-clamp-3 mb-4">{post.excerpt}</p>
+                      <div className="flex items-center justify-between text-xs text-foreground-muted">
+                        <span>{formatDate(post.published_at)}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="flex items-center gap-1"><Eye size={12} /> {post.view_count}</span>
+                          <span className="flex items-center gap-1"><Heart size={12} /> {post.like_count}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </>
+        )}
 
         {/* Newsletter CTA */}
         <div className="mt-24 bg-surface rounded-3xl p-8 md:p-12 text-center">
