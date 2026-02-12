@@ -1,49 +1,29 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, memo, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import { 
-  // Export & Actions
-  Download, Printer, Plus, X, GripVertical, RotateCcw, ZoomIn, ZoomOut, Eye,
-  // Templates
-  Calendar, BarChart3, Grid3X3, LayoutGrid, CalendarDays, CalendarRange,
-  // Design
-  Circle, Square, Minus, CircleDot, Palette, Type, Layout, Settings2, Sparkles,
-  // Themes
-  Moon, Sun, Leaf, Waves, Flame, Cloud, Heart, Star,
-  // Habit Icons - Health & Fitness
-  Droplets, Dumbbell, Footprints, Bike, HeartPulse, Apple, Salad, Pill, BedDouble, Sunrise, Sunset,
-  // Habit Icons - Productivity
+  Download, Printer, Plus, X, RotateCcw, ZoomIn, ZoomOut,
+  Calendar, BarChart3, CalendarRange,
+  Circle, Square, CircleDot, Settings2, Palette, FileText, Info, Sparkles, CheckSquare,
+  Droplets, Dumbbell, Footprints, Bike, HeartPulse, Apple, Salad, Pill, BedDouble, Sunrise,
   BookOpen, PenTool, Target, Trophy, Zap, Clock, Timer, CheckCircle2, ListTodo, Brain,
-  // Habit Icons - Wellness
-  Smile, Coffee, Music, Palette as PaletteIcon, Camera, Gamepad2, Tv, Phone, PhoneOff, Cigarette,
-  // Habit Icons - Learning
-  GraduationCap, Languages, Code, Lightbulb, Newspaper, Podcast, Video, Headphones,
-  // Habit Icons - Finance & Home
-  Wallet, PiggyBank, ShoppingCart, Home, Utensils, Shirt, Car, Plane,
-  // Habit Icons - Social & Spiritual
-  Users, MessageCircle, Mail, Gift, Flower2, TreePine, Mountain, Compass,
-  // Habit Icons - Misc
-  Dog, Cat, Baby, Stethoscope, Syringe, Thermometer, Wind, Umbrella, Snowflake,
-  // Section Icons
-  ChevronDown, ChevronRight, Layers, Sliders, FileText, Image, Hash, Brush,
-  // More icons
-  Activity, Anchor, Award, Bell, Bookmark, Box, Briefcase, Building, Calculator,
-  Candy, Cherry, CircleUser, Clover, Coins, Cookie, Crown, Diamond, Dice1,
-  Drumstick, Egg, Eye as EyeIcon, Feather, Film, Fish, Flag, Gem, Globe,
-  Hammer, HandHeart, Handshake, HardHat, Hexagon, Hourglass, IceCream, Infinity,
-  Key, Lamp, Laptop, Leaf as LeafIcon, Library, Lock, Map, Megaphone, Mic,
-  Moon as MoonIcon, Mountain as MountainIcon, MousePointer, Paintbrush, Paperclip,
-  PartyPopper, Pencil, Pizza, Plug, Puzzle, Radio, Rainbow, Rocket, Scale,
-  Scissors, Search, Send, Shield, Ship, Shovel, Skull, Smartphone,
-  Soup, Speaker, Sprout, Stamp, Star as StarIcon, Sticker, Store, Sun as SunIcon,
-  Swords, Tag, Tent, TestTube, Ticket, Timer as TimerIcon, Tornado, Train,
-  TreeDeciduous, Truck, Tv2, Umbrella as UmbrellaIcon, Utensils as UtensilsIcon,
-  Volleyball, Watch, Wifi, Wine, Wrench, Wand2
+  Smile, Coffee, Music, Camera, Gamepad2, Phone,
+  GraduationCap, Languages, Code, Lightbulb, Newspaper,
+  Wallet, PiggyBank, ShoppingCart, Home, Utensils,
+  Users, MessageCircle, Mail, Gift, Flower2, TreePine, Mountain,
+  Dog, Baby, Wind,
+  Award, Briefcase, Clover, Coins, Crown, Diamond,
+  Film, Flag, Gem, Hammer, HandHeart, Handshake,
+  Infinity, Key, Laptop, Library, Mic, Paintbrush, PartyPopper, 
+  Puzzle, Rainbow, Rocket, Scale, Shield, Sprout, Star, Wand2
 } from 'lucide-react'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 
-// Types
+const PDFDownloadLink = dynamic(
+  () => import('@react-pdf/renderer').then(mod => mod.PDFDownloadLink),
+  { ssr: false, loading: () => <span className="px-4 py-2 text-sm bg-primary/50 text-white rounded-lg">Loading...</span> }
+)
+
 interface Habit {
   id: string
   name: string
@@ -51,861 +31,736 @@ interface Habit {
 }
 
 interface TrackerConfig {
-  template: 'monthly' | 'weekly' | 'yearly' | 'mini' | 'graph'
+  template: 'monthly' | 'yearly'
   month: number
   year: number
   habits: Habit[]
-  orientation: 'portrait' | 'landscape'
-  gridStyle: 'box' | 'circle' | 'dot' | 'line' | 'checkbox' | 'star'
-  cellSize: 'small' | 'medium' | 'large'
-  theme: 'minimal' | 'pastel' | 'nature' | 'ocean' | 'warm' | 'dark' | 'rose' | 'mint'
-  accentColor: string
-  fontFamily: 'inter' | 'poppins' | 'roboto' | 'playfair' | 'mono' | 'comic' | 'georgia' | 'arial'
+  theme: 'minimal' | 'pastel' | 'nature' | 'ocean' | 'warm' | 'dark'
+  gridStyle: 'box' | 'circle' | 'dot'
   showWeekends: boolean
-  showWeekNumbers: boolean
-  showLegend: boolean
+  showGraph: boolean
   showNotes: boolean
-  showTitle: boolean
-  showDayNames: boolean
   customTitle: string
-  graphType: 'bar' | 'line' | 'area'
-  borderRadius: 'none' | 'small' | 'medium' | 'large'
+  showQuote: boolean
+  showGoal: boolean
+  showReflection: boolean
+  showMiniCalendar: boolean
+  selectedHabitIndex: number
+  instagramId: string
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
                 'July', 'August', 'September', 'October', 'November', 'December']
-
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-// Icon library with categories
-const ICON_CATEGORIES = {
-  'Health & Fitness': [
-    { id: 'droplets', icon: Droplets, label: 'Water' },
-    { id: 'dumbbell', icon: Dumbbell, label: 'Exercise' },
-    { id: 'footprints', icon: Footprints, label: 'Walk' },
-    { id: 'bike', icon: Bike, label: 'Cycling' },
-    { id: 'heart-pulse', icon: HeartPulse, label: 'Cardio' },
-    { id: 'apple', icon: Apple, label: 'Healthy Food' },
-    { id: 'salad', icon: Salad, label: 'Vegetables' },
-    { id: 'pill', icon: Pill, label: 'Medicine' },
-    { id: 'bed', icon: BedDouble, label: 'Sleep' },
-    { id: 'sunrise', icon: Sunrise, label: 'Wake Early' },
-    { id: 'sunset', icon: Sunset, label: 'Sleep Early' },
-    { id: 'scale', icon: Scale, label: 'Weight' },
-    { id: 'activity', icon: Activity, label: 'Activity' },
-    { id: 'stethoscope', icon: Stethoscope, label: 'Health Check' },
-  ],
-  'Productivity': [
-    { id: 'target', icon: Target, label: 'Goals' },
-    { id: 'trophy', icon: Trophy, label: 'Achievement' },
-    { id: 'zap', icon: Zap, label: 'Energy' },
-    { id: 'clock', icon: Clock, label: 'Time' },
-    { id: 'timer', icon: Timer, label: 'Focus' },
-    { id: 'check', icon: CheckCircle2, label: 'Complete' },
-    { id: 'list', icon: ListTodo, label: 'Tasks' },
-    { id: 'brain', icon: Brain, label: 'Think' },
-    { id: 'lightbulb', icon: Lightbulb, label: 'Ideas' },
-    { id: 'rocket', icon: Rocket, label: 'Launch' },
-    { id: 'briefcase', icon: Briefcase, label: 'Work' },
-    { id: 'calculator', icon: Calculator, label: 'Math' },
-  ],
-  'Learning': [
-    { id: 'book', icon: BookOpen, label: 'Read' },
-    { id: 'pen', icon: PenTool, label: 'Write' },
-    { id: 'graduation', icon: GraduationCap, label: 'Study' },
-    { id: 'languages', icon: Languages, label: 'Language' },
-    { id: 'code', icon: Code, label: 'Coding' },
-    { id: 'newspaper', icon: Newspaper, label: 'News' },
-    { id: 'podcast', icon: Podcast, label: 'Podcast' },
-    { id: 'video', icon: Video, label: 'Video' },
-    { id: 'headphones', icon: Headphones, label: 'Audio' },
-    { id: 'library', icon: Library, label: 'Library' },
-    { id: 'laptop', icon: Laptop, label: 'Computer' },
-  ],
-  'Wellness': [
-    { id: 'smile', icon: Smile, label: 'Mood' },
-    { id: 'coffee', icon: Coffee, label: 'Coffee' },
-    { id: 'music', icon: Music, label: 'Music' },
-    { id: 'palette', icon: PaletteIcon, label: 'Art' },
-    { id: 'camera', icon: Camera, label: 'Photo' },
-    { id: 'flower', icon: Flower2, label: 'Nature' },
-    { id: 'tree', icon: TreePine, label: 'Outdoors' },
-    { id: 'mountain', icon: Mountain, label: 'Hiking' },
-    { id: 'compass', icon: Compass, label: 'Adventure' },
-    { id: 'wind', icon: Wind, label: 'Breathe' },
-    { id: 'hand-heart', icon: HandHeart, label: 'Self-care' },
-    { id: 'sparkles', icon: Sparkles, label: 'Joy' },
-  ],
-  'Social': [
-    { id: 'users', icon: Users, label: 'Friends' },
-    { id: 'message', icon: MessageCircle, label: 'Chat' },
-    { id: 'mail', icon: Mail, label: 'Email' },
-    { id: 'gift', icon: Gift, label: 'Gift' },
-    { id: 'phone', icon: Phone, label: 'Call' },
-    { id: 'phone-off', icon: PhoneOff, label: 'No Phone' },
-    { id: 'handshake', icon: Handshake, label: 'Meet' },
-    { id: 'party', icon: PartyPopper, label: 'Celebrate' },
-    { id: 'heart', icon: Heart, label: 'Love' },
-  ],
-  'Finance': [
-    { id: 'wallet', icon: Wallet, label: 'Budget' },
-    { id: 'piggy', icon: PiggyBank, label: 'Save' },
-    { id: 'coins', icon: Coins, label: 'Money' },
-    { id: 'shopping', icon: ShoppingCart, label: 'Shopping' },
-    { id: 'gem', icon: Gem, label: 'Invest' },
-  ],
-  'Home & Life': [
-    { id: 'home', icon: Home, label: 'Home' },
-    { id: 'utensils', icon: Utensils, label: 'Cook' },
-    { id: 'shirt', icon: Shirt, label: 'Laundry' },
-    { id: 'car', icon: Car, label: 'Drive' },
-    { id: 'dog', icon: Dog, label: 'Pet' },
-    { id: 'baby', icon: Baby, label: 'Family' },
-    { id: 'sprout', icon: Sprout, label: 'Garden' },
-    { id: 'hammer', icon: Hammer, label: 'DIY' },
-  ],
-  'Fun & Hobbies': [
-    { id: 'gamepad', icon: Gamepad2, label: 'Gaming' },
-    { id: 'tv', icon: Tv, label: 'TV' },
-    { id: 'film', icon: Film, label: 'Movies' },
-    { id: 'mic', icon: Mic, label: 'Sing' },
-    { id: 'paintbrush', icon: Paintbrush, label: 'Paint' },
-    { id: 'puzzle', icon: Puzzle, label: 'Puzzle' },
-    { id: 'dice', icon: Dice1, label: 'Games' },
-    { id: 'volleyball', icon: Volleyball, label: 'Sports' },
-  ],
-  'Symbols': [
-    { id: 'star', icon: Star, label: 'Star' },
-    { id: 'crown', icon: Crown, label: 'Crown' },
-    { id: 'diamond', icon: Diamond, label: 'Diamond' },
-    { id: 'award', icon: Award, label: 'Award' },
-    { id: 'flag', icon: Flag, label: 'Flag' },
-    { id: 'infinity', icon: Infinity, label: 'Infinity' },
-    { id: 'rainbow', icon: Rainbow, label: 'Rainbow' },
-    { id: 'wand', icon: Wand2, label: 'Magic' },
-    { id: 'shield', icon: Shield, label: 'Shield' },
-    { id: 'key', icon: Key, label: 'Key' },
-    { id: 'anchor', icon: Anchor, label: 'Anchor' },
-    { id: 'feather', icon: Feather, label: 'Feather' },
-    { id: 'clover', icon: Clover, label: 'Lucky' },
-    { id: 'hexagon', icon: Hexagon, label: 'Hexagon' },
-  ],
-}
-
-// Flatten icons for easy lookup
-const ALL_ICONS = Object.values(ICON_CATEGORIES).flat()
-const getIconComponent = (iconId: string) => {
-  const found = ALL_ICONS.find(i => i.id === iconId)
-  return found?.icon || Target
-}
+const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 const THEMES = {
-  minimal: { bg: '#ffffff', text: '#1a1a1a', accent: '#000000', border: '#e5e5e5', weekend: '#f5f5f5', header: '#fafafa' },
-  pastel: { bg: '#fefefe', text: '#374151', accent: '#8b5cf6', border: '#e9d5ff', weekend: '#faf5ff', header: '#f5f3ff' },
-  nature: { bg: '#fefefe', text: '#166534', accent: '#22c55e', border: '#bbf7d0', weekend: '#f0fdf4', header: '#ecfdf5' },
-  ocean: { bg: '#fefefe', text: '#1e40af', accent: '#3b82f6', border: '#bfdbfe', weekend: '#eff6ff', header: '#dbeafe' },
-  warm: { bg: '#fffbeb', text: '#92400e', accent: '#f59e0b', border: '#fde68a', weekend: '#fef3c7', header: '#fef3c7' },
-  dark: { bg: '#1a1a1a', text: '#f5f5f5', accent: '#a855f7', border: '#404040', weekend: '#262626', header: '#262626' },
-  rose: { bg: '#fff1f2', text: '#9f1239', accent: '#f43f5e', border: '#fecdd3', weekend: '#ffe4e6', header: '#ffe4e6' },
-  mint: { bg: '#f0fdfa', text: '#115e59', accent: '#14b8a6', border: '#99f6e4', weekend: '#ccfbf1', header: '#ccfbf1' },
+  minimal: { bg: '#ffffff', text: '#111111', accent: '#000000', border: '#dddddd', light: '#f5f5f5' },
+  pastel: { bg: '#fefefe', text: '#333333', accent: '#8b5cf6', border: '#e9d5ff', light: '#faf5ff' },
+  nature: { bg: '#fefefe', text: '#166534', accent: '#22c55e', border: '#bbf7d0', light: '#f0fdf4' },
+  ocean: { bg: '#fefefe', text: '#1e40af', accent: '#3b82f6', border: '#bfdbfe', light: '#eff6ff' },
+  warm: { bg: '#fffbeb', text: '#92400e', accent: '#f59e0b', border: '#fde68a', light: '#fef3c7' },
+  dark: { bg: '#1a1a1a', text: '#f5f5f5', accent: '#a855f7', border: '#404040', light: '#262626' },
 }
 
-const FONTS = {
-  inter: { name: 'Inter', class: 'font-sans', style: 'font-family: Inter, system-ui, sans-serif' },
-  poppins: { name: 'Poppins', class: 'font-sans', style: 'font-family: Poppins, sans-serif' },
-  roboto: { name: 'Roboto', class: 'font-sans', style: 'font-family: Roboto, sans-serif' },
-  playfair: { name: 'Playfair', class: 'font-serif', style: 'font-family: Playfair Display, serif' },
-  mono: { name: 'Monospace', class: 'font-mono', style: 'font-family: JetBrains Mono, monospace' },
-  comic: { name: 'Handwritten', class: 'font-sans', style: 'font-family: Comic Neue, cursive' },
-  georgia: { name: 'Georgia', class: 'font-serif', style: 'font-family: Georgia, serif' },
-  arial: { name: 'Arial', class: 'font-sans', style: 'font-family: Arial, Helvetica, sans-serif' },
+const ICONS: Record<string, { id: string; icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }> }[]> = {
+  'Health': [
+    { id: 'droplets', icon: Droplets }, { id: 'dumbbell', icon: Dumbbell }, { id: 'footprints', icon: Footprints },
+    { id: 'bike', icon: Bike }, { id: 'heart', icon: HeartPulse }, { id: 'apple', icon: Apple },
+    { id: 'salad', icon: Salad }, { id: 'pill', icon: Pill }, { id: 'bed', icon: BedDouble },
+    { id: 'sunrise', icon: Sunrise }, { id: 'scale', icon: Scale },
+  ],
+  'Work': [
+    { id: 'target', icon: Target }, { id: 'trophy', icon: Trophy }, { id: 'zap', icon: Zap },
+    { id: 'clock', icon: Clock }, { id: 'timer', icon: Timer }, { id: 'check', icon: CheckCircle2 },
+    { id: 'list', icon: ListTodo }, { id: 'brain', icon: Brain }, { id: 'lightbulb', icon: Lightbulb },
+    { id: 'rocket', icon: Rocket }, { id: 'briefcase', icon: Briefcase },
+  ],
+  'Learn': [
+    { id: 'book', icon: BookOpen }, { id: 'pen', icon: PenTool }, { id: 'graduation', icon: GraduationCap },
+    { id: 'languages', icon: Languages }, { id: 'code', icon: Code }, { id: 'newspaper', icon: Newspaper },
+    { id: 'laptop', icon: Laptop }, { id: 'library', icon: Library },
+  ],
+  'Life': [
+    { id: 'smile', icon: Smile }, { id: 'coffee', icon: Coffee }, { id: 'music', icon: Music },
+    { id: 'camera', icon: Camera }, { id: 'flower', icon: Flower2 }, { id: 'tree', icon: TreePine },
+    { id: 'mountain', icon: Mountain }, { id: 'wind', icon: Wind }, { id: 'sparkles', icon: Sparkles },
+  ],
+  'Social': [
+    { id: 'users', icon: Users }, { id: 'message', icon: MessageCircle }, { id: 'mail', icon: Mail },
+    { id: 'gift', icon: Gift }, { id: 'phone', icon: Phone }, { id: 'handshake', icon: Handshake },
+    { id: 'party', icon: PartyPopper }, { id: 'hand-heart', icon: HandHeart },
+  ],
+  'Other': [
+    { id: 'wallet', icon: Wallet }, { id: 'piggy', icon: PiggyBank }, { id: 'shopping', icon: ShoppingCart },
+    { id: 'home', icon: Home }, { id: 'utensils', icon: Utensils }, { id: 'dog', icon: Dog },
+    { id: 'baby', icon: Baby }, { id: 'hammer', icon: Hammer }, { id: 'sprout', icon: Sprout },
+    { id: 'gamepad', icon: Gamepad2 }, { id: 'film', icon: Film }, { id: 'mic', icon: Mic },
+    { id: 'paintbrush', icon: Paintbrush }, { id: 'puzzle', icon: Puzzle },
+  ],
+  'Symbols': [
+    { id: 'star', icon: Star }, { id: 'crown', icon: Crown }, { id: 'diamond', icon: Diamond },
+    { id: 'award', icon: Award }, { id: 'flag', icon: Flag }, { id: 'infinity', icon: Infinity },
+    { id: 'rainbow', icon: Rainbow }, { id: 'wand', icon: Wand2 }, { id: 'shield', icon: Shield },
+    { id: 'key', icon: Key }, { id: 'clover', icon: Clover }, { id: 'gem', icon: Gem }, { id: 'coins', icon: Coins },
+  ],
 }
+
+const ALL_ICONS = Object.values(ICONS).flat()
+const getIcon = (id: string) => ALL_ICONS.find(i => i.id === id)?.icon || Target
+
+const MOTIVATIONAL_QUOTES = [
+  "Small daily improvements lead to stunning results.",
+  "Consistency is the key to success.",
+  "Your habits shape your future.",
+  "Progress, not perfection.",
+  "One day at a time.",
+  "Build habits, build life.",
+  "Every day is a fresh start.",
+  "Discipline equals freedom.",
+]
+
+const getQuoteForMonth = (month: number) => MOTIVATIONAL_QUOTES[month % MOTIVATIONAL_QUOTES.length]
 
 const DEFAULT_HABITS: Habit[] = [
   { id: '1', name: 'Drink Water', icon: 'droplets' },
   { id: '2', name: 'Exercise', icon: 'dumbbell' },
   { id: '3', name: 'Read', icon: 'book' },
   { id: '4', name: 'Meditate', icon: 'wind' },
-  { id: '5', name: 'Sleep 8 hours', icon: 'bed' },
+  { id: '5', name: 'Sleep 8h', icon: 'bed' },
 ]
 
-function getDaysInMonth(month: number, year: number) {
-  return new Date(year, month + 1, 0).getDate()
+const getDaysInMonth = (month: number, year: number) => new Date(year, month + 1, 0).getDate()
+
+// PDF Components
+import { Document, Page, View, Text, StyleSheet, Svg, Circle as SvgCircle, Rect, Line } from '@react-pdf/renderer'
+
+const createPDFStyles = (theme: typeof THEMES.minimal) => StyleSheet.create({
+  page: { padding: 30, backgroundColor: theme.bg, fontFamily: 'Helvetica' },
+  title: { fontSize: 24, fontWeight: 'bold', color: theme.accent, textAlign: 'center', marginBottom: 4 },
+  subtitle: { fontSize: 9, color: theme.text, opacity: 0.5, textAlign: 'center', marginBottom: 16 },
+  table: { width: '100%', marginBottom: 12 },
+  headerRow: { flexDirection: 'row', backgroundColor: theme.light, borderBottomWidth: 1, borderBottomColor: theme.border },
+  row: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: theme.border, minHeight: 22 },
+  habitCell: { width: 80, padding: 4, fontSize: 8, fontWeight: 'bold' },
+  dayCell: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
+  dayHeader: { fontSize: 7, textAlign: 'center' },
+  dayNum: { fontSize: 8, textAlign: 'center' },
+  totalCell: { width: 24, alignItems: 'center', justifyContent: 'center' },
+  footer: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: '4 8', backgroundColor: theme.light, borderWidth: 0.5, borderColor: theme.border, borderRadius: 4 },
+  legendText: { fontSize: 7 },
+  notes: { marginTop: 10, padding: 8, backgroundColor: theme.light, borderWidth: 0.5, borderColor: theme.border, borderRadius: 4 },
+  notesTitle: { fontSize: 8, fontWeight: 'bold', marginBottom: 4 },
+  notesLine: { height: 12, borderBottomWidth: 0.5, borderBottomColor: theme.border },
+  branding: { marginTop: 10, fontSize: 6, color: theme.text, opacity: 0.3, textAlign: 'center' },
+  graphRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: theme.accent, minHeight: 70 },
+  graphLabel: { width: 80, padding: 4 },
+  graphLabelTitle: { fontSize: 8, fontWeight: 'bold', marginBottom: 4 },
+  graphLabelNum: { fontSize: 6, color: theme.text, opacity: 0.5 },
+  graphCell: { flex: 1, borderLeftWidth: 0.5, borderLeftColor: theme.border },
+})
+
+const PDFCell = ({ style, theme }: { style: 'box' | 'circle' | 'dot'; theme: typeof THEMES.minimal }) => {
+  if (style === 'circle') return <Svg width={12} height={12}><SvgCircle cx={6} cy={6} r={5} stroke={theme.border} strokeWidth={1} fill="none" /></Svg>
+  if (style === 'dot') return <Svg width={12} height={12}><SvgCircle cx={6} cy={6} r={2} fill={theme.border} /></Svg>
+  return <Svg width={12} height={12}><Rect x={1} y={1} width={10} height={10} stroke={theme.border} strokeWidth={1} fill="none" rx={1} /></Svg>
 }
 
-export default function PrintableHabitTrackerPage() {
-  const previewRef = useRef<HTMLDivElement>(null)
-  const [zoom, setZoom] = useState(60)
-  const [exporting, setExporting] = useState(false)
-  const [activeSection, setActiveSection] = useState<string>('template')
-  const [showIconPicker, setShowIconPicker] = useState<string | null>(null)
-  const [iconCategory, setIconCategory] = useState<string>('Health & Fitness')
+
+const MonthlyPDF = ({ config }: { config: TrackerConfig }) => {
+  const theme = THEMES[config.theme]
+  const styles = createPDFStyles(theme)
+  const daysInMonth = getDaysInMonth(config.month, config.year)
   
+  return (
+    <Document>
+      <Page size="A4" orientation="landscape" style={styles.page}>
+        <Text style={styles.title}>{config.customTitle || `${MONTHS[config.month]} ${config.year}`}</Text>
+        <Text style={styles.subtitle}>Habit Tracker</Text>
+        
+        {/* Instagram ID - Top Right */}
+        {config.instagramId && (
+          <View style={{ position: 'absolute', top: 30, right: 30 }}>
+            <Text style={{ fontSize: 7, color: theme.accent, opacity: 0.7 }}>@{config.instagramId.replace('@', '')}</Text>
+          </View>
+        )}
+        
+        {/* Motivational Quote */}
+        {config.showQuote && (
+          <View style={{ marginBottom: 10, padding: 6, backgroundColor: theme.light, borderRadius: 4, borderLeftWidth: 3, borderLeftColor: theme.accent }}>
+            <Text style={{ fontSize: 8, fontStyle: 'italic', color: theme.text, opacity: 0.7 }}>"{getQuoteForMonth(config.month)}"</Text>
+          </View>
+        )}
+        
+        {/* Monthly Goal */}
+        {config.showGoal && (
+          <View style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ fontSize: 8, fontWeight: 'bold', color: theme.accent }}>Monthly Goal:</Text>
+            <View style={{ flex: 1, borderBottomWidth: 1, borderBottomColor: theme.border, height: 12 }} />
+          </View>
+        )}
+        
+        <View style={styles.table}>
+          <View style={styles.headerRow}>
+            <View style={styles.habitCell}><Text>Habit</Text></View>
+            {Array.from({ length: daysInMonth }, (_, i) => {
+              const d = new Date(config.year, config.month, i + 1)
+              const isWknd = d.getDay() === 0 || d.getDay() === 6
+              return (
+                <View key={i} style={[styles.dayCell, isWknd && config.showWeekends ? { backgroundColor: theme.light } : {}]}>
+                  <Text style={[styles.dayHeader, { opacity: 0.4 }]}>{DAYS[d.getDay()]}</Text>
+                  <Text style={styles.dayNum}>{i + 1}</Text>
+                </View>
+              )
+            })}
+            <View style={styles.totalCell}><Text style={{ fontSize: 8 }}>✓</Text></View>
+          </View>
+          
+          {config.habits.map((habit, idx) => (
+            <View key={habit.id} style={styles.row}>
+              <View style={styles.habitCell}>
+                <Text style={{ fontSize: 8 }}>{habit.name || `Habit ${idx + 1}`}</Text>
+              </View>
+              {Array.from({ length: daysInMonth }, (_, i) => {
+                const d = new Date(config.year, config.month, i + 1)
+                const isWknd = d.getDay() === 0 || d.getDay() === 6
+                return (
+                  <View key={i} style={[styles.dayCell, isWknd && config.showWeekends ? { backgroundColor: theme.light } : {}]}>
+                    <PDFCell style={config.gridStyle} theme={theme} />
+                  </View>
+                )
+              })}
+              <View style={styles.totalCell}>
+                <Svg width={16} height={10}><Rect x={0} y={0} width={16} height={10} stroke={theme.border} strokeWidth={1} fill="none" rx={2} /></Svg>
+              </View>
+            </View>
+          ))}
+          
+          {config.showGraph && (
+            <View style={[styles.graphRow, { borderWidth: 0.5, borderColor: theme.border, borderTopWidth: 1, borderTopColor: theme.accent, minHeight: (config.habits.length + 1) * 8 + 10 }]}>
+              <View style={{ width: 50, borderRightWidth: 0.5, borderRightColor: theme.border }}>
+                {Array.from({ length: config.habits.length + 1 }, (_, i) => (
+                  <View key={i} style={{ height: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 4 }}>
+                    <Text style={{ fontSize: 5, opacity: 0.6 }}>{config.habits.length - i}</Text>
+                  </View>
+                ))}
+              </View>
+              {Array.from({ length: daysInMonth }, (_, i) => (
+                <View key={i} style={{ flex: 1, borderRightWidth: 0.5, borderRightColor: theme.border }}>
+                  {Array.from({ length: config.habits.length + 1 }, (_, j) => (
+                    <View key={j} style={{ height: 8, alignItems: 'center', justifyContent: 'center' }}>
+                      <Svg width={4} height={4}>
+                        <SvgCircle cx={2} cy={2} r={1.5} fill={theme.text} opacity={0.5} />
+                      </Svg>
+                    </View>
+                  ))}
+                </View>
+              ))}
+              <View style={{ width: 20, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 }}>
+                <Text style={{ fontSize: 5, opacity: 0.5 }}>Peak</Text>
+              </View>
+            </View>
+          )}
+          
+          {config.showGraph && (
+            <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 4 }}>
+              <Text style={{ fontSize: 6, opacity: 0.5 }}>Daily Progress Graph</Text>
+            </View>
+          )}
+        </View>
+        
+        <View style={styles.footer}>
+          <View style={styles.legend}>
+            <Text style={styles.legendText}>Legend:</Text>
+            <Svg width={8} height={8}><Rect x={0} y={0} width={8} height={8} fill={theme.accent} rx={1} /></Svg>
+            <Text style={styles.legendText}>Done</Text>
+            <Svg width={8} height={8}><Rect x={0} y={0} width={8} height={8} stroke={theme.border} strokeWidth={1} fill="none" rx={1} /></Svg>
+            <Text style={styles.legendText}>Not Done</Text>
+          </View>
+        </View>
+        
+        {/* Mini Calendar for Next Month */}
+        {config.showMiniCalendar && (
+          <View style={{ position: 'absolute', top: 50, right: 30, width: 70, borderWidth: 0.5, borderColor: theme.border, borderRadius: 3 }}>
+            <View style={{ backgroundColor: theme.accent, padding: 2 }}>
+              <Text style={{ fontSize: 5, fontWeight: 'bold', color: theme.bg, textAlign: 'center' }}>{MONTHS[(config.month + 1) % 12]}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', backgroundColor: theme.light }}>
+              {DAYS.map((d, i) => <View key={i} style={{ flex: 1 }}><Text style={{ fontSize: 3, textAlign: 'center' }}>{d}</Text></View>)}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 1 }}>
+              {Array.from({ length: new Date(config.year, (config.month + 1) % 12, 1).getDay() }, (_, i) => <View key={`e${i}`} style={{ width: '14.28%' }} />)}
+              {Array.from({ length: getDaysInMonth((config.month + 1) % 12, config.year) }, (_, i) => (
+                <View key={i} style={{ width: '14.28%', alignItems: 'center', padding: 0.5 }}>
+                  <Text style={{ fontSize: 3 }}>{i + 1}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+        
+        {config.showNotes && (
+          <View style={styles.notes}>
+            <Text style={styles.notesTitle}>Notes</Text>
+            <View style={styles.notesLine} />
+          </View>
+        )}
+        
+        {/* Reflection Section */}
+        {config.showReflection && (
+          <View style={{ marginTop: 8, padding: 8, backgroundColor: theme.light, borderWidth: 1, borderColor: theme.border, borderRadius: 4 }}>
+            <Text style={{ fontSize: 8, fontWeight: 'bold', marginBottom: 6, color: theme.accent }}>Monthly Reflection</Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 6, marginBottom: 2 }}>What went well?</Text>
+                <View style={{ height: 10, borderBottomWidth: 1, borderBottomColor: theme.border }} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 6, marginBottom: 2 }}>What to improve?</Text>
+                <View style={{ height: 10, borderBottomWidth: 1, borderBottomColor: theme.border }} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 6, marginBottom: 2 }}>Next month focus?</Text>
+                <View style={{ height: 10, borderBottomWidth: 1, borderBottomColor: theme.border }} />
+              </View>
+            </View>
+          </View>
+        )}
+        
+        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Svg width={10} height={10} viewBox="0 0 24 24">
+            <Rect x={3} y={5} width={18} height={14} rx={2} stroke={theme.accent} strokeWidth={2} fill="none" />
+            <Line x1={9} y1={12} x2={11} y2={14} stroke={theme.accent} strokeWidth={2} />
+            <Line x1={11} y1={14} x2={15} y2={10} stroke={theme.accent} strokeWidth={2} />
+          </Svg>
+          <Text style={{ fontSize: 7, color: theme.text, opacity: 0.4 }}>dailyhabitos.online</Text>
+        </View>
+      </Page>
+    </Document>
+  )
+}
+
+const YearlyPDF = ({ config }: { config: TrackerConfig }) => {
+  const theme = THEMES[config.theme]
+  const styles = createPDFStyles(theme)
+  const habit = config.habits[config.selectedHabitIndex] || config.habits[0]
+  const isMinimal = config.theme === 'minimal'
+  
+  // Grid cell based on style
+  const GridCell = ({ day }: { day: number }) => {
+    if (config.gridStyle === 'circle') {
+      return (
+        <View style={{ width: 12, height: 12, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={12} height={12}><SvgCircle cx={6} cy={6} r={5} stroke={theme.border} strokeWidth={0.5} fill="none" /></Svg>
+          <Text style={{ fontSize: 4, position: 'absolute' }}>{day}</Text>
+        </View>
+      )
+    }
+    if (config.gridStyle === 'dot') {
+      return (
+        <View style={{ width: 12, height: 12, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={12} height={12}><SvgCircle cx={6} cy={6} r={2} fill={theme.border} /></Svg>
+          <Text style={{ fontSize: 4, position: 'absolute', marginTop: -8 }}>{day}</Text>
+        </View>
+      )
+    }
+    return (
+      <View style={{ width: 12, height: 12, borderWidth: 0.5, borderColor: theme.border, borderRadius: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 5 }}>{day}</Text>
+      </View>
+    )
+  }
+  
+  return (
+    <Document>
+      <Page size="A4" orientation="portrait" style={styles.page}>
+        <Text style={[styles.title, { fontSize: 28 }]}>{config.customTitle || config.year}</Text>
+        <Text style={[styles.subtitle, { marginBottom: 12 }]}>{habit?.name || 'Yearly Habit Tracker'}</Text>
+        
+        {/* Instagram ID - Top Right */}
+        {config.instagramId && (
+          <View style={{ position: 'absolute', top: 30, right: 30 }}>
+            <Text style={{ fontSize: 7, color: theme.accent, opacity: 0.7 }}>@{config.instagramId.replace('@', '')}</Text>
+          </View>
+        )}
+        
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {MONTHS.map((monthName, monthIdx) => {
+            const days = getDaysInMonth(monthIdx, config.year)
+            const firstDay = new Date(config.year, monthIdx, 1).getDay()
+            return (
+              <View key={monthName} style={{ width: '31%', borderWidth: 0.5, borderColor: theme.border, borderRadius: 4, marginBottom: 8 }}>
+                <View style={{ backgroundColor: isMinimal ? theme.light : theme.accent, padding: 4 }}>
+                  <Text style={{ fontSize: 9, fontWeight: 'bold', color: isMinimal ? theme.text : theme.bg, textAlign: 'center' }}>{monthName}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', backgroundColor: theme.light }}>
+                  {DAYS.map((d, i) => (
+                    <View key={i} style={{ flex: 1, padding: 2 }}>
+                      <Text style={{ fontSize: 5, textAlign: 'center', color: i === 0 || i === 6 ? theme.accent : theme.text, opacity: 0.6 }}>{d}</Text>
+                    </View>
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 2 }}>
+                  {Array.from({ length: firstDay }, (_, i) => <View key={`e${i}`} style={{ width: '14.28%', aspectRatio: 1 }} />)}
+                  {Array.from({ length: days }, (_, i) => {
+                    const d = new Date(config.year, monthIdx, i + 1)
+                    const isWknd = d.getDay() === 0 || d.getDay() === 6
+                    return (
+                      <View key={i} style={{ width: '14.28%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isWknd && config.showWeekends ? theme.light : 'transparent' }}>
+                        <GridCell day={i + 1} />
+                      </View>
+                    )
+                  })}
+                </View>
+              </View>
+            )
+          })}
+        </View>
+        
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 8 }}>
+          <View style={[styles.legend, { padding: '4 10' }]}><Text style={{ fontSize: 8 }}>Total: ____ / 365</Text></View>
+          <View style={[styles.legend, { padding: '4 10' }]}><Text style={{ fontSize: 8 }}>Best Streak: ____</Text></View>
+          <View style={[styles.legend, { padding: '4 10' }]}><Text style={{ fontSize: 8 }}>Rate: ____%</Text></View>
+        </View>
+        
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Svg width={10} height={10}><Rect x={0} y={0} width={10} height={10} stroke={theme.border} strokeWidth={1} fill="none" rx={1} /></Svg>
+            <Text style={{ fontSize: 7 }}>Not Done</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Svg width={10} height={10}><Rect x={0} y={0} width={10} height={10} fill={theme.accent} rx={1} /></Svg>
+            <Text style={{ fontSize: 7 }}>Done</Text>
+          </View>
+        </View>
+        
+        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Svg width={10} height={10} viewBox="0 0 24 24">
+            <Rect x={3} y={5} width={18} height={14} rx={2} stroke={theme.accent} strokeWidth={2} fill="none" />
+            <Line x1={9} y1={12} x2={11} y2={14} stroke={theme.accent} strokeWidth={2} />
+            <Line x1={11} y1={14} x2={15} y2={10} stroke={theme.accent} strokeWidth={2} />
+          </Svg>
+          <Text style={{ fontSize: 7, color: theme.text, opacity: 0.4 }}>dailyhabitos.online</Text>
+        </View>
+      </Page>
+    </Document>
+  )
+}
+
+
+// Main Component
+export default function PrintableHabitTrackerPage() {
+  const [zoom, setZoom] = useState(100)
+  const [iconPicker, setIconPicker] = useState<string | null>(null)
+  const [iconTab, setIconTab] = useState('Health')
+
   const [config, setConfig] = useState<TrackerConfig>({
     template: 'monthly',
     month: new Date().getMonth(),
     year: new Date().getFullYear(),
     habits: DEFAULT_HABITS,
-    orientation: 'landscape', // Default landscape for monthly
-    gridStyle: 'box',
-    cellSize: 'medium',
     theme: 'minimal',
-    accentColor: '#6366f1',
-    fontFamily: 'inter',
+    gridStyle: 'box',
     showWeekends: true,
-    showWeekNumbers: false,
-    showLegend: true,
+    showGraph: true,
     showNotes: true,
-    showTitle: true,
-    showDayNames: true,
     customTitle: '',
-    graphType: 'bar',
-    borderRadius: 'small',
+    showQuote: false,
+    showGoal: false,
+    showReflection: false,
+    showMiniCalendar: false,
+    selectedHabitIndex: 0,
+    instagramId: '',
   })
 
   const theme = THEMES[config.theme]
-  const font = FONTS[config.fontFamily]
+  const daysInMonth = getDaysInMonth(config.month, config.year)
 
-  const updateConfig = useCallback((updates: Partial<TrackerConfig>) => {
-    setConfig(prev => ({ ...prev, ...updates }))
+  const update = useCallback((changes: Partial<TrackerConfig>) => setConfig(prev => ({ ...prev, ...changes })), [])
+  const addHabit = useCallback(() => {
+    if (config.habits.length >= 10) return
+    setConfig(prev => ({ ...prev, habits: [...prev.habits, { id: Date.now().toString(), name: '', icon: 'target' }] }))
+  }, [config.habits.length])
+  const removeHabit = useCallback((id: string) => setConfig(prev => ({ ...prev, habits: prev.habits.filter(h => h.id !== id) })), [])
+  const updateHabit = useCallback((id: string, changes: Partial<Habit>) => {
+    setConfig(prev => ({ ...prev, habits: prev.habits.map(h => h.id === id ? { ...h, ...changes } : h) }))
   }, [])
 
-  const addHabit = () => {
-    if (config.habits.length >= 15) return
-    const newHabit: Habit = {
-      id: Date.now().toString(),
-      name: '',
-      icon: ALL_ICONS[config.habits.length % ALL_ICONS.length].id,
-    }
-    updateConfig({ habits: [...config.habits, newHabit] })
-  }
+  const PreviewCell = memo(({ weekend }: { weekend: boolean }) => {
+    const bg = config.showWeekends && weekend ? theme.light : 'transparent'
+    const size = 14
+    const common: React.CSSProperties = { width: size, height: size, backgroundColor: bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }
+    if (config.gridStyle === 'circle') return <div style={common}><div style={{ width: 10, height: 10, borderRadius: '50%', border: `1px solid ${theme.border}` }} /></div>
+    if (config.gridStyle === 'dot') return <div style={common}><div style={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: theme.border }} /></div>
+    return <div style={common}><div style={{ width: 10, height: 10, border: `1px solid ${theme.border}`, borderRadius: 2 }} /></div>
+  })
+  PreviewCell.displayName = 'PreviewCell'
 
-  const removeHabit = (id: string) => {
-    updateConfig({ habits: config.habits.filter(h => h.id !== id) })
-  }
-
-  const updateHabit = (id: string, updates: Partial<Habit>) => {
-    updateConfig({
-      habits: config.habits.map(h => h.id === id ? { ...h, ...updates } : h)
-    })
-  }
-
-  const resetConfig = () => {
-    setConfig({
-      ...config,
-      habits: DEFAULT_HABITS,
-      theme: 'minimal',
-      gridStyle: 'box',
-      cellSize: 'medium',
-      orientation: 'landscape',
-    })
-  }
-
-  const exportPDF = async () => {
-    if (!previewRef.current) return
-    setExporting(true)
-    
-    try {
-      const canvas = await html2canvas(previewRef.current, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: theme.bg,
-      })
-      
-      const imgData = canvas.toDataURL('image/png')
-      const pdf = new jsPDF({
-        orientation: config.orientation,
-        unit: 'mm',
-        format: 'a4',
-      })
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth()
-      const pdfHeight = pdf.internal.pageSize.getHeight()
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
-      pdf.save(`habit-tracker-${MONTHS[config.month].toLowerCase()}-${config.year}.pdf`)
-    } catch (error) {
-      console.error('Export failed:', error)
-      alert('Export failed. Please try again.')
-    } finally {
-      setExporting(false)
-    }
-  }
-
-  const exportPNG = async () => {
-    if (!previewRef.current) return
-    setExporting(true)
-    
-    try {
-      const canvas = await html2canvas(previewRef.current, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: theme.bg,
-      })
-      
-      const link = document.createElement('a')
-      link.download = `habit-tracker-${MONTHS[config.month].toLowerCase()}-${config.year}.png`
-      link.href = canvas.toDataURL('image/png')
-      link.click()
-    } catch (error) {
-      console.error('Export failed:', error)
-    } finally {
-      setExporting(false)
-    }
-  }
-
-  const handlePrint = () => window.print()
-
-  const daysInMonth = getDaysInMonth(config.month, config.year)
-  const borderRadiusClass = config.borderRadius === 'none' ? '' : config.borderRadius === 'small' ? 'rounded' : config.borderRadius === 'medium' ? 'rounded-md' : 'rounded-lg'
-  const cellSizeMap = { small: { w: 18, h: 18 }, medium: { w: 22, h: 22 }, large: { w: 28, h: 28 } }
-  const cellSize = cellSizeMap[config.cellSize]
-
-  // Render grid cell based on style
-  const renderCell = (isWeekend: boolean) => {
-    const size = cellSize.w - 4
-    const weekendBg = config.showWeekends && isWeekend ? theme.weekend : 'transparent'
-    
-    const cellStyles: React.CSSProperties = {
-      width: cellSize.w,
-      height: cellSize.h,
-      backgroundColor: weekendBg,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    }
-    
-    switch (config.gridStyle) {
-      case 'circle':
-        return (
-          <div style={cellStyles}>
-            <div style={{ width: size, height: size, borderRadius: '50%', border: `1.5px solid ${theme.border}` }} />
-          </div>
-        )
-      case 'dot':
-        return (
-          <div style={cellStyles}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: theme.border }} />
-          </div>
-        )
-      case 'line':
-        return (
-          <div style={cellStyles}>
-            <div style={{ width: size, height: 2, backgroundColor: theme.border }} />
-          </div>
-        )
-      case 'checkbox':
-        return (
-          <div style={cellStyles}>
-            <div style={{ width: size, height: size, border: `1.5px solid ${theme.border}`, borderRadius: 3 }}>
-              <CheckCircle2 size={size - 4} style={{ opacity: 0.1, color: theme.accent }} />
-            </div>
-          </div>
-        )
-      case 'star':
-        return (
-          <div style={cellStyles}>
-            <Star size={size - 2} style={{ color: theme.border, strokeWidth: 1.5 }} />
-          </div>
-        )
-      default: // box
-        return (
-          <div style={cellStyles}>
-            <div style={{ width: size, height: size, border: `1.5px solid ${theme.border}`, borderRadius: config.borderRadius === 'none' ? 0 : 2 }} />
-          </div>
-        )
-    }
-  }
-
-  // Monthly Grid Template - LANDSCAPE
-  const MonthlyTemplate = () => (
-    <div className="w-full h-full flex flex-col" style={{ backgroundColor: theme.bg, color: theme.text, padding: '16px 20px', ...{ fontFamily: font.style.split(': ')[1] } }}>
-      {/* Header */}
-      {config.showTitle && (
-        <div className="text-center mb-3" style={{ borderBottom: `2px solid ${theme.accent}`, paddingBottom: 8 }}>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: theme.accent }}>
-            {config.customTitle || `${MONTHS[config.month]} ${config.year}`}
-          </h1>
-          <p className="text-xs opacity-60 mt-1">Habit Tracker</p>
+  const MonthlyPreview = memo(() => (
+    <div style={{ width: 842, height: 595, backgroundColor: theme.bg, color: theme.text, padding: 24, fontFamily: 'system-ui', boxSizing: 'border-box', position: 'relative' }}>
+      {/* Instagram ID - Top Right */}
+      {config.instagramId && (
+        <div style={{ position: 'absolute', top: 24, right: 24, fontSize: 8, color: theme.accent, opacity: 0.7 }}>
+          @{config.instagramId.replace('@', '')}
         </div>
       )}
       
-      {/* Main Grid */}
-      <div className="flex-1 overflow-hidden">
-        <table className="w-full border-collapse" style={{ fontSize: 10 }}>
-          <thead>
-            <tr style={{ backgroundColor: theme.header }}>
-              <th className="text-left p-1.5 font-semibold" style={{ borderBottom: `2px solid ${theme.border}`, width: 120 }}>
-                <div className="flex items-center gap-1">
-                  <Target size={12} style={{ color: theme.accent }} />
-                  <span>Habit</span>
-                </div>
-              </th>
-              {Array.from({ length: daysInMonth }, (_, i) => {
-                const date = new Date(config.year, config.month, i + 1)
-                const dayOfWeek = date.getDay()
-                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6
-                return (
-                  <th 
-                    key={i} 
-                    className="p-0 text-center font-medium"
-                    style={{ 
-                      borderBottom: `2px solid ${theme.border}`,
-                      backgroundColor: config.showWeekends && isWeekend ? theme.weekend : 'transparent',
-                      width: cellSize.w,
-                    }}
-                  >
-                    {config.showDayNames && (
-                      <div className="text-[8px] opacity-50">{DAY_NAMES[dayOfWeek]}</div>
-                    )}
-                    <div>{i + 1}</div>
-                  </th>
-                )
-              })}
-              <th className="p-1.5 text-center font-semibold" style={{ borderBottom: `2px solid ${theme.border}`, width: 40 }}>
-                <div className="flex items-center justify-center gap-0.5">
-                  <Trophy size={10} style={{ color: theme.accent }} />
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {config.habits.map((habit, idx) => {
-              const IconComponent = getIconComponent(habit.icon)
-              return (
-                <tr key={habit.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
-                  <td className="p-1.5 font-medium">
-                    <div className="flex items-center gap-1.5">
-                      <IconComponent size={14} style={{ color: theme.accent, flexShrink: 0 }} />
-                      <span className="truncate">{habit.name || `Habit ${idx + 1}`}</span>
-                    </div>
-                  </td>
-                  {Array.from({ length: daysInMonth }, (_, i) => {
-                    const date = new Date(config.year, config.month, i + 1)
-                    const isWeekend = date.getDay() === 0 || date.getDay() === 6
-                    return (
-                      <td key={i} className="p-0 text-center">
-                        {renderCell(isWeekend)}
-                      </td>
-                    )
-                  })}
-                  <td className="p-1 text-center">
-                    <div style={{ width: 28, height: 16, border: `1px solid ${theme.border}`, borderRadius: 2, margin: '0 auto' }} />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Footer Section */}
-      <div className="mt-3 flex gap-4" style={{ fontSize: 9 }}>
-        {/* Legend */}
-        {config.showLegend && (
-          <div className="flex items-center gap-3 px-2 py-1.5 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}` }}>
-            <span className="font-medium flex items-center gap-1">
-              <FileText size={10} /> Legend:
-            </span>
-            <span className="flex items-center gap-1">
-              <div style={{ width: 10, height: 10, border: `1px solid ${theme.border}`, backgroundColor: theme.accent, borderRadius: 2 }} /> Done
-            </span>
-            <span className="flex items-center gap-1">
-              <div style={{ width: 10, height: 10, border: `1px solid ${theme.border}`, borderRadius: 2 }} /> Not Done
-            </span>
-            <span className="flex items-center gap-1">
-              <div style={{ width: 10, height: 10, border: `1px solid ${theme.border}`, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Minus size={6} />
-              </div> Skip
-            </span>
-          </div>
-        )}
-        
-        {/* Stats */}
-        <div className="flex items-center gap-3 px-2 py-1.5 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}` }}>
-          <span className="flex items-center gap-1"><Trophy size={10} style={{ color: theme.accent }} /> Best Streak: ____</span>
-          <span className="flex items-center gap-1"><Activity size={10} style={{ color: theme.accent }} /> Completion: ____%</span>
-        </div>
+      <div style={{ textAlign: 'center', marginBottom: 8, borderBottom: `1px solid ${theme.accent}`, paddingBottom: 8 }}>
+        <div style={{ fontSize: 22, fontWeight: 700, color: theme.accent }}>{config.customTitle || `${MONTHS[config.month]} ${config.year}`}</div>
+        <div style={{ fontSize: 9, opacity: 0.5, marginTop: 2 }}>Habit Tracker</div>
       </div>
       
-      {/* Notes */}
-      {config.showNotes && (
-        <div className="mt-2 p-2 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}`, fontSize: 9 }}>
-          <div className="flex items-center gap-1 font-medium mb-1">
-            <PenTool size={10} style={{ color: theme.accent }} />
-            <span>Notes & Reflections</span>
+      {/* Motivational Quote */}
+      {config.showQuote && (
+        <div style={{ marginBottom: 8, padding: 6, backgroundColor: theme.light, borderRadius: 4, borderLeft: `3px solid ${theme.accent}` }}>
+          <span style={{ fontSize: 8, fontStyle: 'italic', opacity: 0.7 }}>"{getQuoteForMonth(config.month)}"</span>
+        </div>
+      )}
+      
+      {/* Monthly Goal */}
+      {config.showGoal && (
+        <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 8, fontWeight: 600, color: theme.accent }}>Monthly Goal:</span>
+          <div style={{ flex: 1, borderBottom: `1px solid ${theme.border}`, height: 12 }} />
+        </div>
+      )}
+      
+      {/* Mini Calendar */}
+      {config.showMiniCalendar && (
+        <div style={{ position: 'absolute', top: 60, right: 24, width: 70, border: `0.5px solid ${theme.border}`, borderRadius: 3, overflow: 'hidden', fontSize: 5 }}>
+          <div style={{ backgroundColor: theme.accent, padding: 2, textAlign: 'center', color: theme.bg, fontWeight: 600, fontSize: 6 }}>{MONTHS[(config.month + 1) % 12]}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', backgroundColor: theme.light }}>
+            {DAYS.map((d, i) => <div key={i} style={{ textAlign: 'center', padding: 1, fontSize: 4 }}>{d}</div>)}
           </div>
-          <div className="grid grid-cols-2 gap-x-4">
-            {[1, 2].map(i => (
-              <div key={i} className="h-3 border-b" style={{ borderColor: theme.border }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', padding: 1 }}>
+            {Array.from({ length: new Date(config.year, (config.month + 1) % 12, 1).getDay() }, (_, i) => <div key={`e${i}`} />)}
+            {Array.from({ length: getDaysInMonth((config.month + 1) % 12, config.year) }, (_, i) => (
+              <div key={i} style={{ textAlign: 'center', padding: 0.5, fontSize: 4 }}>{i + 1}</div>
             ))}
           </div>
         </div>
       )}
       
-      {/* Branding */}
-      <div className="mt-2 text-center" style={{ fontSize: 8, opacity: 0.4 }}>
-        Created with dailyhabitos.online • Free Printable Habit Tracker
-      </div>
-    </div>
-  )
-
-  // Graph Template
-  const GraphTemplate = () => {
-    const maxDays = daysInMonth
-    
-    return (
-      <div className="w-full h-full flex flex-col" style={{ backgroundColor: theme.bg, color: theme.text, padding: '16px 20px', ...{ fontFamily: font.style.split(': ')[1] } }}>
-        {config.showTitle && (
-          <div className="text-center mb-3" style={{ borderBottom: `2px solid ${theme.accent}`, paddingBottom: 8 }}>
-            <h1 className="text-2xl font-bold tracking-tight" style={{ color: theme.accent }}>
-              {config.customTitle || `${MONTHS[config.month]} ${config.year}`}
-            </h1>
-            <p className="text-xs opacity-60 mt-1">Progress Graph</p>
-          </div>
-        )}
-        
-        <div className="flex-1 grid grid-cols-2 gap-4">
-          {config.habits.slice(0, 6).map((habit, idx) => {
-            const IconComponent = getIconComponent(habit.icon)
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 8 }}>
+        <thead>
+          <tr style={{ backgroundColor: theme.light }}>
+            <th style={{ width: 70, textAlign: 'left', padding: 4, borderBottom: `1px solid ${theme.border}` }}>Habit</th>
+            {Array.from({ length: daysInMonth }, (_, i) => {
+              const d = new Date(config.year, config.month, i + 1)
+              const isWknd = d.getDay() === 0 || d.getDay() === 6
+              return (
+                <th key={i} style={{ padding: 2, textAlign: 'center', borderBottom: `1px solid ${theme.border}`, backgroundColor: isWknd && config.showWeekends ? theme.light : theme.bg, fontSize: 7 }}>
+                  <div style={{ opacity: 0.4, fontSize: 5 }}>{DAYS[d.getDay()]}</div>
+                  <div>{i + 1}</div>
+                </th>
+              )
+            })}
+            <th style={{ width: 20, borderBottom: `1px solid ${theme.border}` }}>✓</th>
+          </tr>
+        </thead>
+        <tbody>
+          {config.habits.map((habit, idx) => {
+            const Icon = getIcon(habit.icon)
             return (
-              <div key={habit.id} className="p-2 rounded" style={{ border: `1px solid ${theme.border}`, backgroundColor: theme.header }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <IconComponent size={16} style={{ color: theme.accent }} />
-                  <span className="font-medium text-sm">{habit.name || `Habit ${idx + 1}`}</span>
-                </div>
-                
-                <div className="relative h-20 rounded" style={{ border: `1px solid ${theme.border}`, backgroundColor: theme.bg }}>
-                  <div className="absolute left-1 top-0 bottom-0 flex flex-col justify-between text-[7px] opacity-50 py-1">
-                    <span>100%</span>
-                    <span>50%</span>
-                    <span>0%</span>
-                  </div>
-                  
-                  <div className="ml-6 mr-2 h-full flex items-end gap-px py-1">
-                    {config.graphType === 'bar' && Array.from({ length: Math.min(maxDays, 31) }, (_, i) => (
-                      <div 
-                        key={i}
-                        className="flex-1"
-                        style={{ 
-                          border: `1px solid ${theme.border}`,
-                          borderBottom: 'none',
-                          height: '100%',
-                          maxWidth: 8,
-                          backgroundColor: theme.bg,
-                        }}
-                      />
-                    ))}
-                    
-                    {config.graphType === 'line' && (
-                      <svg className="w-full h-full" preserveAspectRatio="none">
-                        <line x1="0" y1="50%" x2="100%" y2="50%" stroke={theme.border} strokeDasharray="2" />
-                        <polyline
-                          fill="none"
-                          stroke={theme.border}
-                          strokeWidth="1"
-                          strokeDasharray="3"
-                          points={Array.from({ length: maxDays }, (_, i) => `${(i / maxDays) * 100}%,90%`).join(' ')}
-                        />
-                      </svg>
-                    )}
-                    
-                    {config.graphType === 'area' && (
-                      <svg className="w-full h-full" preserveAspectRatio="none">
-                        <defs>
-                          <linearGradient id={`grad-${idx}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stopColor={theme.accent} stopOpacity="0.2" />
-                            <stop offset="100%" stopColor={theme.accent} stopOpacity="0.02" />
-                          </linearGradient>
-                        </defs>
-                        <rect x="0" y="60%" width="100%" height="40%" fill={`url(#grad-${idx})`} />
-                        <line x1="0" y1="60%" x2="100%" y2="60%" stroke={theme.border} strokeDasharray="2" />
-                      </svg>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="flex justify-between mt-1 text-[8px] opacity-60">
-                  <span>1</span>
-                  <span>{Math.floor(maxDays / 2)}</span>
-                  <span>{maxDays}</span>
-                </div>
-                
-                <div className="flex gap-3 mt-1 text-[8px]">
-                  <span>Streak: ____</span>
-                  <span>Total: ___/{maxDays}</span>
-                  <span>Rate: ___%</span>
-                </div>
-              </div>
+              <tr key={habit.id} style={{ borderBottom: `0.5px solid ${theme.border}` }}>
+                <td style={{ padding: 4, display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <Icon size={10} style={{ color: theme.accent }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 7 }}>{habit.name || `Habit ${idx + 1}`}</span>
+                </td>
+                {Array.from({ length: daysInMonth }, (_, i) => {
+                  const d = new Date(config.year, config.month, i + 1)
+                  return <td key={i} style={{ padding: 1, textAlign: 'center' }}><PreviewCell weekend={d.getDay() === 0 || d.getDay() === 6} /></td>
+                })}
+                <td style={{ textAlign: 'center' }}><div style={{ width: 14, height: 8, border: `0.5px solid ${theme.border}`, borderRadius: 2, margin: '0 auto' }} /></td>
+              </tr>
             )
           })}
-        </div>
-        
-        <div className="mt-2 text-center" style={{ fontSize: 8, opacity: 0.4 }}>
-          Created with dailyhabitos.online
-        </div>
-      </div>
-    )
-  }
-
-  // Weekly Template
-  const WeeklyTemplate = () => {
-    const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-    
-    return (
-      <div className="w-full h-full flex flex-col" style={{ backgroundColor: theme.bg, color: theme.text, padding: '20px 24px', ...{ fontFamily: font.style.split(': ')[1] } }}>
-        {config.showTitle && (
-          <div className="text-center mb-4" style={{ borderBottom: `2px solid ${theme.accent}`, paddingBottom: 10 }}>
-            <h1 className="text-2xl font-bold" style={{ color: theme.accent }}>
-              {config.customTitle || 'Weekly Habit Tracker'}
-            </h1>
-            <p className="text-sm opacity-60 mt-1">Week of _____________, {config.year}</p>
-          </div>
-        )}
-        
-        <div className="flex-1">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr style={{ backgroundColor: theme.header }}>
-                <th className="text-left p-2 font-semibold" style={{ borderBottom: `2px solid ${theme.border}`, width: 140 }}>
-                  <div className="flex items-center gap-1">
-                    <Target size={14} style={{ color: theme.accent }} />
-                    Habit
-                  </div>
-                </th>
-                {weekDays.map((day, i) => (
-                  <th 
-                    key={day} 
-                    className="p-2 text-center font-semibold"
-                    style={{ 
-                      borderBottom: `2px solid ${theme.border}`,
-                      backgroundColor: config.showWeekends && i >= 5 ? theme.weekend : 'transparent'
-                    }}
-                  >
-                    <div className="flex flex-col items-center">
-                      <Calendar size={12} style={{ color: theme.accent, marginBottom: 2 }} />
-                      {day.slice(0, 3)}
+          {config.showGraph && (
+            <tr style={{ borderTop: `1px solid ${theme.accent}` }}>
+              <td style={{ padding: 0, verticalAlign: 'top', borderLeft: `0.5px solid ${theme.border}`, borderBottom: `0.5px solid ${theme.border}`, width: 70 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', height: (config.habits.length + 1) * 8 }}>
+                  {Array.from({ length: config.habits.length + 1 }, (_, i) => (
+                    <div key={i} style={{ height: 8, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 6 }}>
+                      <span style={{ fontSize: 6, opacity: 0.6 }}>{config.habits.length - i}</span>
                     </div>
-                  </th>
-                ))}
-                <th className="p-2 text-center font-semibold" style={{ borderBottom: `2px solid ${theme.border}` }}>
-                  <Trophy size={14} style={{ color: theme.accent }} />
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {config.habits.map((habit, idx) => {
-                const IconComponent = getIconComponent(habit.icon)
-                return (
-                  <tr key={habit.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
-                    <td className="p-2 font-medium">
-                      <div className="flex items-center gap-2">
-                        <IconComponent size={16} style={{ color: theme.accent }} />
-                        {habit.name || `Habit ${idx + 1}`}
-                      </div>
-                    </td>
-                    {weekDays.map((day, i) => (
-                      <td 
-                        key={day} 
-                        className="p-2 text-center"
-                        style={{ backgroundColor: config.showWeekends && i >= 5 ? theme.weekend : 'transparent' }}
-                      >
-                        <div className="w-8 h-8 border mx-auto rounded" style={{ borderColor: theme.border }} />
-                      </td>
-                    ))}
-                    <td className="p-2 text-center">
-                      <div className="w-8 h-5 border mx-auto rounded" style={{ borderColor: theme.border }} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        
-        {config.showNotes && (
-          <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
-            <div className="p-3 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}` }}>
-              <div className="flex items-center gap-1 font-medium mb-2">
-                <Target size={12} style={{ color: theme.accent }} />
-                Weekly Goals
-              </div>
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-4 border-b mb-1" style={{ borderColor: theme.border }} />
-              ))}
-            </div>
-            <div className="p-3 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}` }}>
-              <div className="flex items-center gap-1 font-medium mb-2">
-                <PenTool size={12} style={{ color: theme.accent }} />
-                Reflections
-              </div>
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-4 border-b mb-1" style={{ borderColor: theme.border }} />
-              ))}
-            </div>
-          </div>
-        )}
-        
-        <div className="mt-3 text-center" style={{ fontSize: 9, opacity: 0.4 }}>
-          Created with dailyhabitos.online
-        </div>
-      </div>
-    )
-  }
-
-  // Yearly Template
-  const YearlyTemplate = () => {
-    const months = MONTHS.map((name, idx) => ({
-      name,
-      days: getDaysInMonth(idx, config.year)
-    }))
-    const habit = config.habits[0]
-    const IconComponent = getIconComponent(habit?.icon || 'target')
-    
-    return (
-      <div className="w-full h-full flex flex-col" style={{ backgroundColor: theme.bg, color: theme.text, padding: '16px 20px', ...{ fontFamily: font.style.split(': ')[1] } }}>
-        {config.showTitle && (
-          <div className="text-center mb-3">
-            <h1 className="text-xl font-bold" style={{ color: theme.accent }}>
-              {config.customTitle || `${config.year} Yearly Tracker`}
-            </h1>
-            <div className="flex items-center justify-center gap-1 text-sm opacity-70 mt-1">
-              <IconComponent size={14} style={{ color: theme.accent }} />
-              {habit?.name || 'Your Habit'}
-            </div>
-          </div>
-        )}
-        
-        <div className="flex-1 grid grid-cols-4 gap-3">
-          {months.map((month, monthIdx) => (
-            <div key={month.name} className="p-2 rounded" style={{ backgroundColor: theme.header, border: `1px solid ${theme.border}` }}>
-              <p className="font-medium text-xs mb-1 text-center">{month.name}</p>
-              <div className="grid grid-cols-7 gap-0.5">
-                {Array.from({ length: month.days }, (_, i) => {
-                  const date = new Date(config.year, monthIdx, i + 1)
-                  const isWeekend = date.getDay() === 0 || date.getDay() === 6
-                  return (
-                    <div 
-                      key={i}
-                      className="w-2.5 h-2.5 rounded-sm"
-                      style={{ 
-                        backgroundColor: config.showWeekends && isWeekend ? theme.weekend : theme.border,
-                        opacity: 0.4
-                      }}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-        
-        <div className="mt-3 flex justify-center gap-4 text-xs">
-          <span className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: theme.border, opacity: 0.4 }} /> Not Done
-          </span>
-          <span className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: theme.accent }} /> Done
-          </span>
-        </div>
-        
-        <div className="mt-2 text-center text-xs">
-          Total: ____/365 days | Best Streak: ____ days | Current Streak: ____ days
-        </div>
-        
-        <div className="mt-2 text-center" style={{ fontSize: 8, opacity: 0.4 }}>
-          Created with dailyhabitos.online
-        </div>
-      </div>
-    )
-  }
-
-  // Mini Template
-  const MiniTemplate = () => (
-    <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-3" style={{ backgroundColor: theme.bg, color: theme.text, padding: 16, ...{ fontFamily: font.style.split(': ')[1] } }}>
-      {config.habits.slice(0, 4).map((habit, idx) => {
-        const IconComponent = getIconComponent(habit.icon)
-        return (
-          <div key={habit.id} className="rounded-lg p-3" style={{ border: `1px solid ${theme.border}`, backgroundColor: theme.header }}>
-            <div className="text-center mb-2">
-              <IconComponent size={20} style={{ color: theme.accent, margin: '0 auto' }} />
-              <p className="text-xs font-medium mt-1">{habit.name || `Habit ${idx + 1}`}</p>
-              <p className="text-[9px] opacity-60">{MONTHS[config.month]} {config.year}</p>
-            </div>
-            
-            <div className="grid grid-cols-7 gap-1">
-              {Array.from({ length: daysInMonth }, (_, i) => (
-                <div 
-                  key={i}
-                  className="w-4 h-4 border rounded-sm flex items-center justify-center text-[7px]"
-                  style={{ borderColor: theme.border }}
-                >
-                  {i + 1}
+                  ))}
                 </div>
+              </td>
+              {Array.from({ length: daysInMonth }, (_, i) => (
+                <td key={i} style={{ padding: 0, verticalAlign: 'top', borderLeft: `0.5px solid ${theme.border}`, borderBottom: `0.5px solid ${theme.border}` }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', height: (config.habits.length + 1) * 8 }}>
+                    {Array.from({ length: config.habits.length + 1 }, (_, j) => (
+                      <div key={j} style={{ height: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: 3, height: 3, borderRadius: '50%', backgroundColor: theme.text, opacity: 0.5 }} />
+                      </div>
+                    ))}
+                  </div>
+                </td>
               ))}
+              <td style={{ fontSize: 5, textAlign: 'center', opacity: 0.5, borderLeft: `0.5px solid ${theme.border}`, borderRight: `0.5px solid ${theme.border}`, borderBottom: `0.5px solid ${theme.border}`, verticalAlign: 'bottom', paddingBottom: 4, width: 20 }}>Peak</td>
+            </tr>
+          )}
+          {config.showGraph && (
+            <tr>
+              <td colSpan={daysInMonth + 2} style={{ padding: '4px 0', textAlign: 'center' }}>
+                <span style={{ fontSize: 6, opacity: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                  <BarChart3 size={8} style={{ color: theme.accent }} /> Daily Progress Graph
+                </span>
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <div style={{ marginTop: 8, display: 'flex', gap: 8, fontSize: 7 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', backgroundColor: theme.light, border: `1px solid ${theme.border}`, borderRadius: 3 }}>
+          <span style={{ fontWeight: 500 }}>Legend:</span>
+          <div style={{ width: 6, height: 6, backgroundColor: theme.accent, borderRadius: 1 }} /> Done
+          <div style={{ width: 6, height: 6, border: `1px solid ${theme.border}`, borderRadius: 1 }} /> Not Done
+        </div>
+      </div>
+      {config.showNotes && (
+        <div style={{ marginTop: 6, padding: 6, backgroundColor: theme.light, border: `1px solid ${theme.border}`, borderRadius: 3, fontSize: 7 }}>
+          <div style={{ fontWeight: 500, marginBottom: 3 }}>Notes</div>
+          <div style={{ height: 10, borderBottom: `1px solid ${theme.border}` }} />
+        </div>
+      )}
+      
+      {/* Reflection Section */}
+      {config.showReflection && (
+        <div style={{ marginTop: 6, padding: 6, backgroundColor: theme.light, border: `1px solid ${theme.border}`, borderRadius: 3 }}>
+          <div style={{ fontSize: 8, fontWeight: 600, marginBottom: 4, color: theme.accent }}>Monthly Reflection</div>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 6, marginBottom: 2 }}>What went well?</div>
+              <div style={{ height: 8, borderBottom: `1px solid ${theme.border}` }} />
             </div>
-            
-            <div className="mt-2 text-[9px] text-center">
-              Done: ___/{daysInMonth} | Streak: ___
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 6, marginBottom: 2 }}>What to improve?</div>
+              <div style={{ height: 8, borderBottom: `1px solid ${theme.border}` }} />
             </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 6, marginBottom: 2 }}>Next month focus?</div>
+              <div style={{ height: 8, borderBottom: `1px solid ${theme.border}` }} />
+            </div>
+          </div>
+        </div>
+      )}
+      
+      <div style={{ marginTop: 6, textAlign: 'center', fontSize: 7, opacity: 0.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+        <CheckSquare size={10} style={{ color: theme.accent }} />
+        <span>dailyhabitos.online</span>
+      </div>
+    </div>
+  ))
+  MonthlyPreview.displayName = 'MonthlyPreview'
+
+  const YearlyPreview = memo(() => {
+    const habit = config.habits[config.selectedHabitIndex] || config.habits[0]
+    const isMinimal = config.theme === 'minimal'
+    
+    const GridCell = ({ day, isWknd }: { day: number; isWknd: boolean }) => {
+      const bg = config.showWeekends && isWknd ? theme.light : 'transparent'
+      if (config.gridStyle === 'circle') {
+        return (
+          <div style={{ aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}>
+            <div style={{ width: 12, height: 12, borderRadius: '50%', border: `0.5px solid ${theme.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 5 }}>{day}</div>
           </div>
         )
-      })}
-    </div>
-  )
-
-  const renderTemplate = () => {
-    switch (config.template) {
-      case 'weekly': return <WeeklyTemplate />
-      case 'yearly': return <YearlyTemplate />
-      case 'mini': return <MiniTemplate />
-      case 'graph': return <GraphTemplate />
-      default: return <MonthlyTemplate />
-    }
-  }
-
-  // Icon Picker Modal
-  const IconPicker = ({ habitId }: { habitId: string }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowIconPicker(null)}>
-      <div className="bg-card rounded-xl border border-border p-4 w-[480px] max-h-[70vh] overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold">Choose Icon</h3>
-          <button onClick={() => setShowIconPicker(null)} className="p-1 hover:bg-surface rounded">
-            <X size={18} />
-          </button>
+      }
+      if (config.gridStyle === 'dot') {
+        return (
+          <div style={{ aspectRatio: '1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: bg, gap: 1 }}>
+            <span style={{ fontSize: 5 }}>{day}</span>
+            <div style={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: theme.border }} />
+          </div>
+        )
+      }
+      return (
+        <div style={{ aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}>
+          <div style={{ width: 12, height: 12, border: `0.5px solid ${theme.border}`, borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 5 }}>{day}</div>
         </div>
+      )
+    }
+    
+    return (
+      <div style={{ width: 595, height: 842, backgroundColor: theme.bg, color: theme.text, padding: 24, fontFamily: 'system-ui', boxSizing: 'border-box', position: 'relative' }}>
+        {/* Instagram ID - Top Right */}
+        {config.instagramId && (
+          <div style={{ position: 'absolute', top: 24, right: 24, fontSize: 8, color: theme.accent, opacity: 0.7 }}>
+            @{config.instagramId.replace('@', '')}
+          </div>
+        )}
         
-        {/* Category Tabs */}
+        <div style={{ textAlign: 'center', marginBottom: 12, borderBottom: `1px solid ${theme.accent}`, paddingBottom: 8 }}>
+          <div style={{ fontSize: 28, fontWeight: 700, color: theme.accent }}>{config.customTitle || config.year}</div>
+          <div style={{ fontSize: 10, opacity: 0.6, marginTop: 2 }}>{habit?.name || 'Yearly Habit Tracker'}</div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          {MONTHS.map((monthName, monthIdx) => {
+            const days = getDaysInMonth(monthIdx, config.year)
+            const firstDay = new Date(config.year, monthIdx, 1).getDay()
+            return (
+              <div key={monthName} style={{ border: `0.5px solid ${theme.border}`, borderRadius: 4, overflow: 'hidden' }}>
+                <div style={{ backgroundColor: isMinimal ? theme.light : theme.accent, padding: 4, textAlign: 'center' }}>
+                  <span style={{ fontSize: 9, fontWeight: 600, color: isMinimal ? theme.text : theme.bg }}>{monthName}</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', backgroundColor: theme.light }}>
+                  {DAYS.map((d, i) => (
+                    <div key={i} style={{ fontSize: 5, textAlign: 'center', padding: 2, color: i === 0 || i === 6 ? theme.accent : theme.text, opacity: 0.6 }}>{d}</div>
+                  ))}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', padding: 2, gap: 1 }}>
+                  {Array.from({ length: firstDay }, (_, i) => <div key={`e${i}`} />)}
+                  {Array.from({ length: days }, (_, i) => {
+                    const d = new Date(config.year, monthIdx, i + 1)
+                    const isWknd = d.getDay() === 0 || d.getDay() === 6
+                    return <GridCell key={i} day={i + 1} isWknd={isWknd} />
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 12, fontSize: 8 }}>
+          <div style={{ padding: '4px 10px', backgroundColor: theme.light, border: `0.5px solid ${theme.border}`, borderRadius: 3 }}>Total: ____ / 365</div>
+          <div style={{ padding: '4px 10px', backgroundColor: theme.light, border: `0.5px solid ${theme.border}`, borderRadius: 3 }}>Best Streak: ____</div>
+          <div style={{ padding: '4px 10px', backgroundColor: theme.light, border: `0.5px solid ${theme.border}`, borderRadius: 3 }}>Rate: ____%</div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 8, fontSize: 7 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ width: 10, height: 10, border: `1px solid ${theme.border}`, borderRadius: 1 }} /> Not Done
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ width: 10, height: 10, backgroundColor: theme.accent, borderRadius: 1 }} /> Done
+          </div>
+        </div>
+        <div style={{ marginTop: 10, textAlign: 'center', fontSize: 7, opacity: 0.4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <CheckSquare size={10} style={{ color: theme.accent }} />
+          <span>dailyhabitos.online</span>
+        </div>
+      </div>
+    )
+  })
+  YearlyPreview.displayName = 'YearlyPreview'
+
+  const IconPickerModal = ({ habitId }: { habitId: string }) => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setIconPicker(null)}>
+      <div className="bg-card border border-border rounded-xl p-4 w-96 max-h-96 overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-3">
+          <span className="font-semibold">Choose Icon</span>
+          <button onClick={() => setIconPicker(null)} className="p-1 hover:bg-surface rounded"><X size={16} /></button>
+        </div>
         <div className="flex flex-wrap gap-1 mb-3">
-          {Object.keys(ICON_CATEGORIES).map(cat => (
-            <button
-              key={cat}
-              onClick={() => setIconCategory(cat)}
-              className={`px-2 py-1 text-xs rounded transition-colors ${
-                iconCategory === cat ? 'bg-primary text-white' : 'bg-surface hover:bg-surface-secondary'
-              }`}
-            >
-              {cat}
-            </button>
+          {Object.keys(ICONS).map(cat => (
+            <button key={cat} onClick={() => setIconTab(cat)} className={`px-2 py-1 text-xs rounded ${iconTab === cat ? 'bg-primary text-white' : 'bg-surface hover:bg-surface-secondary'}`}>{cat}</button>
           ))}
         </div>
-        
-        {/* Icons Grid */}
-        <div className="grid grid-cols-8 gap-2 max-h-[300px] overflow-y-auto p-1">
-          {ICON_CATEGORIES[iconCategory as keyof typeof ICON_CATEGORIES]?.map(item => {
+        <div className="grid grid-cols-7 gap-2 max-h-48 overflow-y-auto">
+          {ICONS[iconTab]?.map(item => {
             const IconComp = item.icon
             return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  updateHabit(habitId, { icon: item.id })
-                  setShowIconPicker(null)
-                }}
-                className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-surface transition-colors"
-                title={item.label}
-              >
-                <IconComp size={20} />
-                <span className="text-[9px] text-foreground-muted truncate w-full text-center">{item.label}</span>
+              <button key={item.id} onClick={() => { updateHabit(habitId, { icon: item.id }); setIconPicker(null) }} className="p-2 rounded hover:bg-surface">
+                <IconComp size={18} />
               </button>
             )
           })}
@@ -914,328 +769,404 @@ export default function PrintableHabitTrackerPage() {
     </div>
   )
 
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border bg-card sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Grid3X3 size={20} className="text-primary" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-foreground">Printable Habit Tracker</h1>
-              <p className="text-xs text-foreground-muted">Create custom A4 trackers • No login required</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={resetConfig} className="flex items-center gap-1.5 px-3 py-2 text-sm border border-border rounded-lg hover:bg-surface transition-colors">
-              <RotateCcw size={14} /> Reset
+    <div className="min-h-screen bg-surface">
+      {/* Top Bar */}
+      <div className="h-14 bg-card border-b border-border flex items-center justify-between px-4 sticky top-0 z-40">
+        <div className="flex items-center gap-3">
+          <FileText size={20} className="text-primary" />
+          <h1 className="font-semibold">Printable Habit Tracker</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-surface rounded-lg px-2 py-1">
+            <button onClick={() => setZoom(Math.max(50, zoom - 25))} className="p-1 hover:bg-card rounded" disabled={zoom <= 50}>
+              <ZoomOut size={16} className={zoom <= 50 ? 'opacity-30' : ''} />
             </button>
-            <button onClick={exportPNG} disabled={exporting} className="flex items-center gap-1.5 px-3 py-2 text-sm border border-border rounded-lg hover:bg-surface transition-colors disabled:opacity-50">
-              <Image size={14} /> PNG
-            </button>
-            <button onClick={exportPDF} disabled={exporting} className="flex items-center gap-1.5 px-4 py-2 text-sm bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
-              <Download size={14} /> {exporting ? 'Exporting...' : 'Download PDF'}
-            </button>
-            <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-2 text-sm border border-border rounded-lg hover:bg-surface transition-colors">
-              <Printer size={14} /> Print
+            <span className="text-sm w-12 text-center font-medium">{zoom}%</span>
+            <button onClick={() => setZoom(Math.min(200, zoom + 25))} className="p-1 hover:bg-card rounded" disabled={zoom >= 200}>
+              <ZoomIn size={16} className={zoom >= 200 ? 'opacity-30' : ''} />
             </button>
           </div>
+          <button onClick={() => setZoom(100)} className="text-xs px-2 py-1 hover:bg-surface rounded">Reset</button>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Panel */}
-          <div className="lg:col-span-4 xl:col-span-3 space-y-3">
-            {/* Template */}
-            <div className="bg-card rounded-xl border border-border overflow-hidden">
-              <button onClick={() => setActiveSection(activeSection === 'template' ? '' : 'template')} className="w-full flex items-center justify-between p-3 hover:bg-surface transition-colors">
-                <span className="flex items-center gap-2 font-medium text-sm">
-                  <Layout size={16} className="text-primary" /> Template
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${activeSection === 'template' ? 'rotate-180' : ''}`} />
-              </button>
-              {activeSection === 'template' && (
-                <div className="p-3 pt-0 space-y-3">
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: 'monthly', label: 'Monthly', icon: Grid3X3 },
-                      { id: 'weekly', label: 'Weekly', icon: CalendarDays },
-                      { id: 'graph', label: 'Graph', icon: BarChart3 },
-                      { id: 'yearly', label: 'Yearly', icon: CalendarRange },
-                      { id: 'mini', label: 'Mini 4x', icon: LayoutGrid },
-                    ].map(t => (
-                      <button
-                        key={t.id}
-                        onClick={() => updateConfig({ 
-                          template: t.id as TrackerConfig['template'],
-                          orientation: t.id === 'monthly' || t.id === 'graph' ? 'landscape' : 'portrait'
-                        })}
-                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border text-xs transition-colors ${
-                          config.template === t.id ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'
-                        }`}
-                      >
-                        <t.icon size={16} />
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-2">
-                    <select value={config.month} onChange={(e) => updateConfig({ month: parseInt(e.target.value) })} className="px-2 py-1.5 bg-background border border-border rounded-lg text-sm">
-                      {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
-                    </select>
-                    <select value={config.year} onChange={(e) => updateConfig({ year: parseInt(e.target.value) })} className="px-2 py-1.5 bg-background border border-border rounded-lg text-sm">
-                      {[2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
-                    </select>
-                  </div>
-                  
-                  {config.template === 'graph' && (
-                    <div className="flex gap-1">
-                      {['bar', 'line', 'area'].map(type => (
-                        <button key={type} onClick={() => updateConfig({ graphType: type as TrackerConfig['graphType'] })}
-                          className={`flex-1 py-1.5 text-xs rounded-lg border capitalize ${config.graphType === type ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
-                          {type}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+      <div className="flex">
+        {/* Left Sidebar - Template & Habits */}
+        <div className="w-72 border-r border-border bg-card h-[calc(100vh-56px)] overflow-y-auto sticky top-14">
+          <div className="p-4 space-y-4">
+            {/* Template Selection */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <Calendar size={14} /> Template
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => update({ template: 'monthly' })} className={`p-3 rounded-lg border text-xs font-medium transition-all ${config.template === 'monthly' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
+                  <Calendar size={20} className="mx-auto mb-1" />Monthly
+                </button>
+                <button onClick={() => update({ template: 'yearly' })} className={`p-3 rounded-lg border text-xs font-medium transition-all ${config.template === 'yearly' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
+                  <CalendarRange size={20} className="mx-auto mb-1" />Yearly
+                </button>
+              </div>
+            </div>
+
+            {/* Date Selection */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <Settings2 size={14} /> Date
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {config.template === 'monthly' && (
+                  <select value={config.month} onChange={e => update({ month: parseInt(e.target.value) })} className="p-2 rounded-lg border border-border bg-surface text-sm">
+                    {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
+                  </select>
+                )}
+                <select value={config.year} onChange={e => update({ year: parseInt(e.target.value) })} className={`p-2 rounded-lg border border-border bg-surface text-sm ${config.template === 'yearly' ? 'col-span-2' : ''}`}>
+                  {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - 2 + i).map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {/* Custom Title */}
+            <div>
+              <label className="text-xs text-muted mb-1 block">Custom Title</label>
+              <input type="text" value={config.customTitle} onChange={e => update({ customTitle: e.target.value })} placeholder={config.template === 'monthly' ? `${MONTHS[config.month]} ${config.year}` : `${config.year}`} className="w-full p-2 rounded-lg border border-border bg-surface text-sm" />
             </div>
 
             {/* Habits */}
-            <div className="bg-card rounded-xl border border-border overflow-hidden">
-              <button onClick={() => setActiveSection(activeSection === 'habits' ? '' : 'habits')} className="w-full flex items-center justify-between p-3 hover:bg-surface transition-colors">
-                <span className="flex items-center gap-2 font-medium text-sm">
-                  <Sparkles size={16} className="text-primary" /> Habits ({config.habits.length})
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${activeSection === 'habits' ? 'rotate-180' : ''}`} />
-              </button>
-              {activeSection === 'habits' && (
-                <div className="p-3 pt-0 space-y-2 max-h-[300px] overflow-y-auto">
-                  {config.habits.map((habit, idx) => {
-                    const IconComponent = getIconComponent(habit.icon)
-                    return (
-                      <div key={habit.id} className="flex items-center gap-1.5">
-                        <GripVertical size={12} className="text-foreground-muted cursor-grab flex-shrink-0" />
-                        <button
-                          onClick={() => setShowIconPicker(habit.id)}
-                          className="p-1.5 bg-surface rounded-lg hover:bg-surface-secondary transition-colors flex-shrink-0"
-                          title="Change icon"
-                        >
-                          <IconComponent size={16} className="text-primary" />
-                        </button>
-                        <input
-                          type="text"
-                          value={habit.name}
-                          onChange={(e) => updateHabit(habit.id, { name: e.target.value })}
-                          placeholder={`Habit ${idx + 1}`}
-                          className="flex-1 px-2 py-1.5 bg-background border border-border rounded-lg text-sm min-w-0"
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <span className="text-sm font-medium">Habits</span>
+                  <p className="text-xs text-muted mt-0.5">Click icon to customize</p>
+                </div>
+                <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full">{config.habits.length}/10</span>
+              </div>
+              
+              {/* Habit selector for yearly view */}
+              {config.template === 'yearly' && config.habits.length > 0 && (
+                <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-xl">
+                  <label className="text-xs font-medium text-primary mb-2 block">🎯 Track for the year</label>
+                  <select 
+                    value={config.selectedHabitIndex} 
+                    onChange={e => update({ selectedHabitIndex: parseInt(e.target.value) })}
+                    className="w-full p-2.5 rounded-lg border border-border bg-card text-sm font-medium"
+                  >
+                    {config.habits.map((h, i) => (
+                      <option key={h.id} value={i}>{h.name || `Habit ${i + 1}`}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              
+              <div className="space-y-2">
+                {config.habits.map((habit, idx) => {
+                  const Icon = getIcon(habit.icon)
+                  const isSelected = config.template === 'yearly' && config.selectedHabitIndex === idx
+                  return (
+                    <div 
+                      key={habit.id} 
+                      className={`flex items-center gap-3 p-3 rounded-xl group transition-all ${
+                        isSelected 
+                          ? 'bg-primary/10 border-2 border-primary/30 shadow-sm' 
+                          : 'bg-surface border border-transparent hover:border-border hover:shadow-sm'
+                      }`}
+                    >
+                      <button 
+                        onClick={() => setIconPicker(habit.id)} 
+                        className="w-10 h-10 flex items-center justify-center bg-card rounded-xl hover:bg-primary/10 transition-all border border-border hover:border-primary hover:scale-105 shrink-0"
+                        title="Change icon"
+                      >
+                        <Icon size={18} className="text-primary" />
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <input 
+                          type="text" 
+                          value={habit.name} 
+                          onChange={e => updateHabit(habit.id, { name: e.target.value })} 
+                          placeholder={`Habit ${idx + 1}`} 
+                          className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted"
                         />
-                        <button onClick={() => removeHabit(habit.id)} className="p-1.5 text-foreground-muted hover:text-red-500 transition-colors flex-shrink-0">
+                        {config.template === 'yearly' && isSelected && (
+                          <span className="text-xs text-primary">Selected for yearly tracker</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {config.template === 'yearly' && (
+                          <button 
+                            onClick={() => update({ selectedHabitIndex: idx })}
+                            className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all text-xs font-bold ${
+                              isSelected 
+                                ? 'bg-primary text-white' 
+                                : 'bg-card border border-border text-muted hover:border-primary hover:text-primary'
+                            }`}
+                            title="Use for yearly tracker"
+                          >
+                            {isSelected ? '✓' : idx + 1}
+                          </button>
+                        )}
+                        <button 
+                          onClick={() => removeHabit(habit.id)} 
+                          className="w-7 h-7 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-muted hover:text-red-500 rounded-lg transition-all"
+                          title="Remove habit"
+                        >
                           <X size={14} />
                         </button>
                       </div>
-                    )
-                  })}
-                  {config.habits.length < 15 && (
-                    <button onClick={addHabit} className="w-full flex items-center justify-center gap-1.5 p-2 border border-dashed border-border rounded-lg text-xs text-foreground-muted hover:text-foreground hover:border-foreground-muted transition-colors">
-                      <Plus size={14} /> Add Habit
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Design */}
-            <div className="bg-card rounded-xl border border-border overflow-hidden">
-              <button onClick={() => setActiveSection(activeSection === 'design' ? '' : 'design')} className="w-full flex items-center justify-between p-3 hover:bg-surface transition-colors">
-                <span className="flex items-center gap-2 font-medium text-sm">
-                  <Sliders size={16} className="text-primary" /> Design
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${activeSection === 'design' ? 'rotate-180' : ''}`} />
-              </button>
-              {activeSection === 'design' && (
-                <div className="p-3 pt-0 space-y-3">
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Grid Style</p>
-                    <div className="grid grid-cols-6 gap-1">
-                      {[
-                        { id: 'box', icon: Square },
-                        { id: 'circle', icon: Circle },
-                        { id: 'dot', icon: CircleDot },
-                        { id: 'line', icon: Minus },
-                        { id: 'checkbox', icon: CheckCircle2 },
-                        { id: 'star', icon: Star },
-                      ].map(s => (
-                        <button key={s.id} onClick={() => updateConfig({ gridStyle: s.id as TrackerConfig['gridStyle'] })}
-                          className={`flex items-center justify-center p-2 rounded-lg border ${config.gridStyle === s.id ? 'border-primary bg-primary/10' : 'border-border hover:bg-surface'}`}>
-                          <s.icon size={14} />
-                        </button>
-                      ))}
                     </div>
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Cell Size</p>
-                    <div className="flex gap-1">
-                      {['small', 'medium', 'large'].map(size => (
-                        <button key={size} onClick={() => updateConfig({ cellSize: size as TrackerConfig['cellSize'] })}
-                          className={`flex-1 py-1.5 text-xs rounded-lg border capitalize ${config.cellSize === size ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
-                          {size}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-1.5 text-sm">
-                    {[
-                      { key: 'showWeekends', label: 'Highlight weekends' },
-                      { key: 'showDayNames', label: 'Show day names' },
-                      { key: 'showLegend', label: 'Show legend' },
-                      { key: 'showNotes', label: 'Show notes' },
-                      { key: 'showTitle', label: 'Show title' },
-                    ].map(opt => (
-                      <label key={opt.key} className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={config[opt.key as keyof TrackerConfig] as boolean}
-                          onChange={(e) => updateConfig({ [opt.key]: e.target.checked })} className="rounded border-border" />
-                        <span className="text-xs">{opt.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Custom Title</p>
-                    <input type="text" value={config.customTitle} onChange={(e) => updateConfig({ customTitle: e.target.value })}
-                      placeholder="Leave empty for default" className="w-full px-2 py-1.5 bg-background border border-border rounded-lg text-sm" />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Theme */}
-            <div className="bg-card rounded-xl border border-border overflow-hidden">
-              <button onClick={() => setActiveSection(activeSection === 'theme' ? '' : 'theme')} className="w-full flex items-center justify-between p-3 hover:bg-surface transition-colors">
-                <span className="flex items-center gap-2 font-medium text-sm">
-                  <Palette size={16} className="text-primary" /> Theme
-                </span>
-                <ChevronDown size={16} className={`transition-transform ${activeSection === 'theme' ? 'rotate-180' : ''}`} />
-              </button>
-              {activeSection === 'theme' && (
-                <div className="p-3 pt-0 space-y-3">
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Color Theme</p>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {[
-                        { id: 'minimal', label: 'Minimal', colors: ['#fff', '#000'] },
-                        { id: 'pastel', label: 'Pastel', colors: ['#faf5ff', '#8b5cf6'] },
-                        { id: 'nature', label: 'Nature', colors: ['#f0fdf4', '#22c55e'] },
-                        { id: 'ocean', label: 'Ocean', colors: ['#eff6ff', '#3b82f6'] },
-                        { id: 'warm', label: 'Warm', colors: ['#fef3c7', '#f59e0b'] },
-                        { id: 'rose', label: 'Rose', colors: ['#ffe4e6', '#f43f5e'] },
-                        { id: 'mint', label: 'Mint', colors: ['#ccfbf1', '#14b8a6'] },
-                        { id: 'dark', label: 'Dark', colors: ['#1a1a1a', '#a855f7'] },
-                      ].map(t => (
-                        <button key={t.id} onClick={() => updateConfig({ theme: t.id as TrackerConfig['theme'] })}
-                          className={`flex flex-col items-center gap-1 p-2 rounded-lg border ${config.theme === t.id ? 'border-primary bg-primary/10' : 'border-border hover:bg-surface'}`}>
-                          <div className="flex gap-0.5">
-                            <div className="w-3 h-3 rounded-full border" style={{ backgroundColor: t.colors[0] }} />
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: t.colors[1] }} />
-                          </div>
-                          <span className="text-[10px]">{t.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Accent Color</p>
-                    <div className="flex gap-2">
-                      <input type="color" value={config.accentColor} onChange={(e) => updateConfig({ accentColor: e.target.value })}
-                        className="w-8 h-8 rounded cursor-pointer border border-border" />
-                      <input type="text" value={config.accentColor} onChange={(e) => updateConfig({ accentColor: e.target.value })}
-                        className="flex-1 px-2 py-1 bg-background border border-border rounded-lg text-xs font-mono" />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-foreground-muted mb-1.5">Font</p>
-                    <div className="grid grid-cols-2 gap-1">
-                      {Object.entries(FONTS).map(([id, f]) => (
-                        <button key={id} onClick={() => updateConfig({ fontFamily: id as TrackerConfig['fontFamily'] })}
-                          className={`py-1.5 text-xs rounded-lg border ${config.fontFamily === id ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
-                          {f.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                  )
+                })}
+              </div>
+              
+              {config.habits.length < 10 && (
+                <button 
+                  onClick={addHabit} 
+                  className="w-full mt-3 p-3 border-2 border-dashed border-border rounded-xl text-sm text-muted hover:text-primary hover:border-primary hover:bg-primary/5 transition-all flex items-center justify-center gap-2 font-medium"
+                >
+                  <Plus size={16} /> Add New Habit
+                </button>
               )}
             </div>
           </div>
+        </div>
 
-          {/* Preview Panel */}
-          <div className="lg:col-span-8 xl:col-span-9">
-            <div className="bg-card rounded-xl border border-border p-3">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                  <Eye size={14} />
-                  <span>A4 {config.orientation === 'landscape' ? '(297×210mm)' : '(210×297mm)'}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button onClick={() => setZoom(Math.max(25, zoom - 10))} className="p-1.5 hover:bg-surface rounded transition-colors">
-                    <ZoomOut size={14} />
-                  </button>
-                  <span className="text-xs w-10 text-center">{zoom}%</span>
-                  <button onClick={() => setZoom(Math.min(100, zoom + 10))} className="p-1.5 hover:bg-surface rounded transition-colors">
-                    <ZoomIn size={14} />
-                  </button>
-                </div>
+        {/* Center - Preview */}
+        <div className="flex-1 p-6 overflow-auto h-[calc(100vh-56px)]">
+          <div className="flex justify-center">
+            <div style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', transition: 'transform 0.2s ease' }} className="shadow-2xl rounded-lg overflow-hidden">
+              {config.template === 'monthly' ? <MonthlyPreview /> : <YearlyPreview />}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Sidebar - Style & Export */}
+        <div className="w-72 border-l border-border bg-card h-[calc(100vh-56px)] overflow-y-auto sticky top-14">
+          <div className="p-4 space-y-4">
+            {/* Theme */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <Palette size={14} /> Theme
               </div>
-              
-              <div className="overflow-auto bg-gray-100 dark:bg-gray-900 rounded-lg p-6 flex justify-center" style={{ maxHeight: '75vh' }}>
-                <div
-                  ref={previewRef}
-                  className="bg-white shadow-2xl"
-                  style={{
-                    width: config.orientation === 'landscape' ? '297mm' : '210mm',
-                    height: config.orientation === 'landscape' ? '210mm' : '297mm',
-                    transform: `scale(${zoom / 100})`,
-                    transformOrigin: 'top center',
-                    minWidth: config.orientation === 'landscape' ? '297mm' : '210mm',
-                  }}
-                >
-                  {renderTemplate()}
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(Object.keys(THEMES) as Array<keyof typeof THEMES>).map(t => (
+                  <button key={t} onClick={() => update({ theme: t })} className={`p-2 rounded-lg border text-xs capitalize transition-all ${config.theme === t ? 'ring-2 ring-primary ring-offset-1' : 'border-border hover:border-primary/50'}`} style={{ backgroundColor: THEMES[t].bg, color: THEMES[t].text }}>
+                    {t}
+                  </button>
+                ))}
               </div>
             </div>
-            
-            <div className="mt-3 p-3 bg-surface rounded-xl border border-border">
-              <div className="flex items-start gap-2">
-                <Lightbulb size={16} className="text-primary mt-0.5 flex-shrink-0" />
-                <div className="text-xs text-foreground-muted space-y-1">
-                  <p><strong>Tips:</strong> Monthly & Graph templates use landscape for better fit. Click any icon to change it from 100+ options!</p>
-                  <p>Print on A4 paper • Laminate for dry-erase reuse • Put somewhere visible for daily tracking</p>
+
+            {/* Grid Style */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <Settings2 size={14} /> Grid Style
+              </div>
+              <div className="flex gap-2">
+                {(['box', 'circle', 'dot'] as const).map(s => (
+                  <button key={s} onClick={() => update({ gridStyle: s })} className={`flex-1 p-2 rounded-lg border text-xs capitalize transition-all ${config.gridStyle === s ? 'border-primary bg-primary/10' : 'border-border hover:bg-surface'}`}>
+                    {s === 'box' && <Square size={16} className="mx-auto mb-1" />}
+                    {s === 'circle' && <Circle size={16} className="mx-auto mb-1" />}
+                    {s === 'dot' && <CircleDot size={16} className="mx-auto mb-1" />}
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Options */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <Settings2 size={14} /> Options
+              </div>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                  <input type="checkbox" checked={config.showWeekends} onChange={e => update({ showWeekends: e.target.checked })} className="rounded border-border" />
+                  Highlight Weekends
+                </label>
+                {config.template === 'monthly' && (
+                  <>
+                    <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                      <input type="checkbox" checked={config.showGraph} onChange={e => update({ showGraph: e.target.checked })} className="rounded border-border" />
+                      Progress Graph
+                    </label>
+                    <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                      <input type="checkbox" checked={config.showNotes} onChange={e => update({ showNotes: e.target.checked })} className="rounded border-border" />
+                      Notes Section
+                    </label>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Extra Features (Monthly only) */}
+            {config.template === 'monthly' && (
+              <div>
+                <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                  <Sparkles size={14} /> Extras
+                </div>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                    <input type="checkbox" checked={config.showQuote} onChange={e => update({ showQuote: e.target.checked })} className="rounded border-border" />
+                    Motivational Quote
+                  </label>
+                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                    <input type="checkbox" checked={config.showGoal} onChange={e => update({ showGoal: e.target.checked })} className="rounded border-border" />
+                    Monthly Goal
+                  </label>
+                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                    <input type="checkbox" checked={config.showReflection} onChange={e => update({ showReflection: e.target.checked })} className="rounded border-border" />
+                    Reflection Section
+                  </label>
+                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
+                    <input type="checkbox" checked={config.showMiniCalendar} onChange={e => update({ showMiniCalendar: e.target.checked })} className="rounded border-border" />
+                    Next Month Calendar
+                  </label>
                 </div>
               </div>
+            )}
+
+            {/* Personalization */}
+            <div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
+                <span>@</span> Personalize
+              </div>
+              <div>
+                <label className="text-xs text-muted mb-1 block">Instagram ID (optional)</label>
+                <input 
+                  type="text" 
+                  value={config.instagramId} 
+                  onChange={e => update({ instagramId: e.target.value })} 
+                  placeholder="your_username" 
+                  className="w-full p-2 rounded-lg border border-border bg-surface text-sm"
+                />
+                <p className="text-xs text-muted mt-1 opacity-60">Shows in top-right corner</p>
+              </div>
+            </div>
+
+            {/* Info */}
+            <div className="p-3 bg-surface rounded-lg border border-border">
+              <div className="flex items-center gap-2 text-sm font-medium mb-1">
+                <Info size={14} className="text-primary" /> Format
+              </div>
+              <p className="text-xs text-muted">
+                {config.template === 'monthly' ? 'A4 Landscape (297×210mm)' : 'A4 Portrait (210×297mm)'}
+              </p>
+            </div>
+
+            {/* Export Actions */}
+            <div className="pt-4 border-t border-border space-y-2">
+              <PDFDownloadLink
+                document={config.template === 'monthly' ? <MonthlyPDF config={config} /> : <YearlyPDF config={config} />}
+                fileName={`habit-tracker-${config.template}-${config.template === 'monthly' ? `${MONTHS[config.month].toLowerCase()}-` : ''}${config.year}.pdf`}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-medium"
+              >
+                {({ loading }) => loading ? 'Generating...' : <><Download size={16} /> Download PDF</>}
+              </PDFDownloadLink>
+              <button onClick={() => window.print()} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-lg hover:bg-surface transition-colors">
+                <Printer size={16} /> Print
+              </button>
+              <button onClick={() => setConfig({ ...config, habits: DEFAULT_HABITS, customTitle: '' })} className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-muted hover:text-foreground transition-colors">
+                <RotateCcw size={14} /> Reset
+              </button>
             </div>
           </div>
         </div>
       </div>
-      
+
       {/* Icon Picker Modal */}
-      {showIconPicker && <IconPicker habitId={showIconPicker} />}
-      
-      <style jsx global>{`
-        @media print {
-          body * { visibility: hidden; }
-          #preview-container, #preview-container * { visibility: visible; }
-          #preview-container { position: absolute; left: 0; top: 0; }
-        }
-      `}</style>
+      {iconPicker && <IconPickerModal habitId={iconPicker} />}
+
+      {/* SEO Content Section */}
+      <div className="bg-card border-t border-border">
+        <div className="max-w-5xl mx-auto px-6 py-12">
+          <h2 className="text-2xl font-bold mb-6">Free Printable Habit Tracker Templates</h2>
+          
+          <div className="grid md:grid-cols-2 gap-8 text-sm text-muted leading-relaxed">
+            <div>
+              <h3 className="font-semibold text-foreground mb-2">Daily & Monthly Habit Tracker Printable</h3>
+              <p className="mb-4">
+                Create your perfect daily habit tracker printable with our free generator. Whether you need a 30 day habit tracker free printable, 
+                monthly planner template, or a full 365 day habit tracker printable, customize everything to match your goals. 
+                Download as a high-quality habit tracker PDF editable for your bullet journal or daily planner. Our tool lets you 
+                design professional habit tracker paper with custom themes, icons, and progress graphs - all completely free.
+              </p>
+              
+              <h3 className="font-semibold text-foreground mb-2">Bullet Journal Habit Tracker Template Free</h3>
+              <p className="mb-4">
+                Our blank habit tracker printable works perfectly as a bullet journal habit tracker template free download. 
+                Choose from cute habit tracker printable designs, circular habit tracker printable layouts, or minimal styles. 
+                Each habit tracker paper template is optimized for A4 printing with clean lines and proper spacing. 
+                Perfect for those who love the tactile experience of pen and paper tracking alongside their bullet journal spreads.
+              </p>
+
+              <h3 className="font-semibold text-foreground mb-2">How to Use Your Printable Habit Tracker</h3>
+              <p>
+                Simply select your template (monthly or yearly), add up to 10 habits you want to track, choose a theme that 
+                matches your style, and download your free pdf habit tracker. Print it out, stick it on your wall or add to 
+                your planner, and start marking off each day you complete your habits. The built-in progress graph helps you 
+                visualize your consistency over time.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold text-foreground mb-2">30 Day Goal Tracker & Daily Planner PDF</h3>
+              <p className="mb-4">
+                Start your habit journey with our 30 day habit tracker printable or 30 day habit tracker pdf. 
+                Perfect as a daily task planner template, free daily planner, or daily planner pdf free download. 
+                Track progress with built-in graphs and customize your day planner sheets. Research shows it takes 
+                about 30 days to form a new habit, making our 30 day goal tracker printable the ideal starting point 
+                for building lasting positive changes in your life.
+              </p>
+              
+              <h3 className="font-semibold text-foreground mb-2">Weekly & Monthly Planner Templates</h3>
+              <p className="mb-4">
+                Beyond habit tracking, use our tool as a 7 day weekly planner printable pdf, monthly planner page, 
+                or monthly planner sheet. Works great as a printable monthly planner, monthly calendar template, 
+                or daily calendar printable. The landscape monthly view shows all 31 days at a glance, while the 
+                portrait yearly view gives you a complete 365 day overview for long-term habit tracking.
+              </p>
+
+              <h3 className="font-semibold text-foreground mb-2">Why Use a Printable Habit Tracker?</h3>
+              <p>
+                While digital apps are convenient, printable habit trackers offer unique benefits. The physical act of 
+                marking off completed habits creates a stronger sense of accomplishment. You can place your tracker 
+                somewhere visible as a constant reminder. There's no battery to die, no notifications to distract you, 
+                and the satisfaction of seeing a filled-in tracker is unmatched. Plus, our free habit tracker template 
+                printable requires no signup or subscription.
+              </p>
+            </div>
+          </div>
+          
+          <div className="mt-8 pt-6 border-t border-border">
+            <h3 className="font-semibold mb-3">Features of Our Free Habit Tracker Generator</h3>
+            <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div className="p-3 bg-surface rounded-lg">
+                <div className="font-medium mb-1">📅 Multiple Templates</div>
+                <p className="text-xs text-muted">Monthly landscape & yearly portrait A4 formats</p>
+              </div>
+              <div className="p-3 bg-surface rounded-lg">
+                <div className="font-medium mb-1">🎨 6 Color Themes</div>
+                <p className="text-xs text-muted">Minimal, pastel, nature, ocean, warm & dark modes</p>
+              </div>
+              <div className="p-3 bg-surface rounded-lg">
+                <div className="font-medium mb-1">📊 Progress Graph</div>
+                <p className="text-xs text-muted">Visual daily progress tracking with dot grid</p>
+              </div>
+              <div className="p-3 bg-surface rounded-lg">
+                <div className="font-medium mb-1">⬇️ Free PDF Download</div>
+                <p className="text-xs text-muted">High-quality vector PDF, no signup required</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="mt-10 pt-6 border-t border-border text-center text-xs text-muted">
+            <p className="mb-2">© {new Date().getFullYear()} DailyHabitos. Free printable habit tracker generator.</p>
+            <p>Made with ❤️ for habit builders worldwide. No signup required, 100% free forever.</p>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
