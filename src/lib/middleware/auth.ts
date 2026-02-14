@@ -33,27 +33,47 @@ export interface AuthResult {
  */
 export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   try {
-    // Create Supabase client with request cookies
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll()
+    // Check for Bearer token in Authorization header (for API testing tools like Postman)
+    const bearerToken = extractBearerToken(request)
+    
+    let supabase
+    if (bearerToken) {
+      // Use Bearer token authentication
+      const { createClient } = await import('@supabase/supabase-js')
+      supabase = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          global: {
+            headers: {
+              Authorization: `Bearer ${bearerToken}`
+            }
+          }
+        }
+      )
+    } else {
+      // Use cookie-based authentication (default for browser requests)
+      supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            getAll() {
+              return request.cookies.getAll()
+            },
+            setAll() {
+              // Read-only for validation
+            },
           },
-          setAll() {
-            // Read-only for validation
-          },
-        },
-      }
-    )
+        }
+      )
+    }
 
     // Get user from session - this is the only required call
     const {
       data: { user },
       error,
-    } = await supabase.auth.getUser()
+    } = await supabase.auth.getUser(bearerToken || undefined)
 
     if (error || !user) {
       return {
