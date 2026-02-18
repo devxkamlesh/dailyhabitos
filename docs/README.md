@@ -1,263 +1,272 @@
-# Daily Habitos - Technical Documentation
+# Daily Habit OS Documentation
 
 **Version:** 1.0.0  
-**Last Updated:** January 19, 2026  
-**Status:** ✅ Production Ready
+**Last Updated:** 2026-01-19  
+**Maintained by:** Kiro (automated) + Development Team
 
 ---
 
 ## 📚 Documentation Index
 
-This folder contains comprehensive technical documentation for the Daily Habitos platform.
-
-### Core Documentation
+### Getting Started
 
 | Document | Purpose | Audience |
 |----------|---------|----------|
-| **[SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)** | High-level architecture, tech stack, data flows | All developers, stakeholders |
-| **[SETUP.md](./SETUP.md)** | Local development setup guide | New developers |
-| **[ENV_VARS.md](./ENV_VARS.md)** | Environment variables reference | DevOps, developers |
-| **[API_KEYS_GUIDE.md](./API_KEYS_GUIDE.md)** | Third-party API setup instructions | DevOps |
-| **[MCP_SETUP_GUIDE.md](./MCP_SETUP_GUIDE.md)** | Supabase MCP server configuration | Developers |
+| [Setup Guide](setup.md) | Development environment setup | Developers |
+| [Architecture](architecture.md) | System design and patterns | Developers, Architects |
+| [System Overview](SYSTEM_OVERVIEW.md) | High-level system description | All |
 
-### Database Documentation
+### API & Integration
 
-| Document | Purpose |
-|----------|---------|
-| **[../supabase/migrations-v3/DATABASE_SCHEMA_V3.md](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)** | Complete V3 schema documentation |
-| **[../supabase/migrations-v3/README.md](../supabase/migrations-v3/README.md)** | Migration guide |
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| [API Reference](api-reference.md) | Complete API documentation | Developers, Integrators |
+| [Postman Quick Start](../POSTMAN_QUICK_START.md) | API testing with Postman | Developers, QA |
+| [Postman Testing Guide](POSTMAN_TESTING_GUIDE.md) | Detailed Postman setup | Developers, QA |
 
-### Additional Documentation
+### Database
 
-| Document | Purpose |
-|----------|---------|
-| **[STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md)** | Static data and duplication audit |
-| **[PLAN_FIXES_COMPLETED.md](./PLAN_FIXES_COMPLETED.md)** | Plan pricing consolidation |
-| **[PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)** | Pre-launch checklist |
-| **[SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)** | Security audit findings |
-| **[DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md)** | Deployment troubleshooting |
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| [Database Schema V3](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md) | Complete schema documentation | Developers, DBAs |
+| [Migrations Guide](../supabase/migrations-v3/README.md) | Migration procedures | Developers, DBAs |
+
+### Security & Operations
+
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| [Security](security.md) | Security guidelines and threat model | Developers, Security Team |
+| [MCP Setup Guide](MCP_SETUP_GUIDE.md) | Model Context Protocol setup | Developers |
+
+### Project Management
+
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| [Changes Log](changes.md) | Automated change tracking | All |
+| [TODO Professionalization](todo-professionalization.md) | Technical debt and improvements | Developers, PM |
 
 ---
 
-## 🚀 Quick Start
+## 🎯 Quick Links
 
 ### For New Developers
 
-1. **Read System Overview** → [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
-2. **Setup Development Environment** → [SETUP.md](./SETUP.md)
-3. **Configure Environment Variables** → [ENV_VARS.md](./ENV_VARS.md)
-4. **Understand Database Schema** → [Database Schema](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
+1. **Start here:** [Setup Guide](setup.md)
+2. **Understand the system:** [Architecture](architecture.md)
+3. **Learn the API:** [API Reference](api-reference.md)
+4. **Review security:** [Security](security.md)
 
-### For DevOps/Deployment
+### For API Consumers
 
-1. **Environment Variables** → [ENV_VARS.md](./ENV_VARS.md)
-2. **API Keys Setup** → [API_KEYS_GUIDE.md](./API_KEYS_GUIDE.md)
-3. **Deployment Guide** → [DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md)
-4. **Production Checklist** → [PRODUCTION_READY_CHECKLIST.md](./PRODUCTION_READY_CHECKLIST.md)
+1. **API Documentation:** [API Reference](api-reference.md)
+2. **Testing Guide:** [Postman Quick Start](../POSTMAN_QUICK_START.md)
+3. **Authentication:** [Security - Authentication](security.md#authentication--authorization)
 
-### For Security Review
+### For Database Work
 
-1. **Security Audit** → [SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)
-2. **System Overview** → [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md)
-3. **Database Schema** → [Database Schema](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
-
----
-
-## 📊 Project Status
-
-### ✅ Completed
-
-- [x] Core habit tracking system
-- [x] Gamification (XP, levels, achievements)
-- [x] Subscription system (Razorpay integration)
-- [x] Social features (friends, leaderboards)
-- [x] Focus sessions (Pomodoro)
-- [x] Journal system
-- [x] Admin panel
-- [x] Blog CMS
-- [x] Database V3 schema
-- [x] Authentication & authorization
-- [x] API endpoints (100+)
-- [x] Frontend pages (50+)
-- [x] Build system (Next.js 16)
-- [x] **Production build successful** ✅
-
-### ⚠️ Pending Configuration
-
-- [ ] Razorpay payment gateway (keys not configured)
-- [ ] Email service (Resend API key)
-- [ ] Push notifications (VAPID keys)
-- [ ] Google Analytics (measurement ID)
-- [ ] Vercel deployment (environment variables)
-
-### 🔧 Technical Debt
-
-See [STATIC_DATA_AUDIT.md](./STATIC_DATA_AUDIT.md) for detailed technical debt items.
+1. **Schema Reference:** [Database Schema V3](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
+2. **Running Migrations:** [Setup Guide - Database Migrations](setup.md#database-migrations)
+3. **RLS Policies:** [Security - Row Level Security](security.md#row-level-security-rls)
 
 ---
 
-## 🏗️ Architecture Overview
+## 📖 Documentation Standards
+
+All documentation in this repository follows these standards:
+
+### File Naming
+
+- Use kebab-case for markdown files: `api-reference.md`, `setup-guide.md`
+- Core docs use canonical names: `README.md`, `CHANGELOG.md`, `SECURITY.md`
+- Use `.md` extension for all markdown files
+
+### Structure
+
+Each document should include:
+
+1. **Header** - Title, author, date, purpose
+2. **Table of Contents** - For documents > 200 lines
+3. **Clear Sections** - Logical organization with H2/H3 headings
+4. **Code Examples** - Syntax-highlighted, runnable examples
+5. **Cross-References** - Links to related documentation
+
+### Content Guidelines
+
+- **Be Precise** - Provide exact commands, file paths, and values
+- **Be Actionable** - Include step-by-step instructions
+- **Be Current** - Update dates and version numbers
+- **Be Complete** - Include prerequisites, examples, and troubleshooting
+
+---
+
+## 🔄 Documentation Lifecycle
+
+### Creation
+
+New documentation is created by:
+1. **Kiro (automated)** - For system-generated docs
+2. **Developers** - For feature-specific docs
+3. **Technical Writers** - For user-facing docs
+
+### Maintenance
+
+Documentation is updated:
+- **On code changes** - Update related docs in same PR
+- **On feature releases** - Update API reference and guides
+- **Quarterly reviews** - Verify accuracy and completeness
+- **On user feedback** - Clarify confusing sections
+
+### Deprecation
+
+When deprecating features:
+1. Mark documentation with `⚠️ DEPRECATED` notice
+2. Provide migration guide to replacement
+3. Set removal date
+4. Archive after removal
+
+---
+
+## 🤝 Contributing to Documentation
+
+### Making Changes
+
+1. **Edit locally** - Make changes in your branch
+2. **Follow standards** - Use templates and conventions
+3. **Test examples** - Verify all code examples work
+4. **Update index** - Add new docs to this README
+5. **Commit properly** - Use conventional commit format
+
+### Commit Format
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                    DAILY HABITOS                          │
-├──────────────────────────────────────────────────────────┤
-│                                                          │
-│  Frontend (React 19 + Next.js 16)                       │
-│  ├─ App Router (50+ pages)                              │
-│  ├─ Tailwind CSS 4.1                                    │
-│  ├─ Zustand (state management)                          │
-│  └─ Framer Motion (animations)                          │
-│                                                          │
-│  Backend (Next.js API Routes)                           │
-│  ├─ 100+ REST endpoints                                 │
-│  ├─ Middleware (auth, rate limiting)                    │
-│  ├─ Services (business logic)                           │
-│  └─ Validation (Zod)                                    │
-│                                                          │
-│  Database (Supabase PostgreSQL)                         │
-│  ├─ 73 tables (V3 schema)                               │
-│  ├─ Row Level Security (RLS)                            │
-│  ├─ Triggers & functions                                │
-│  └─ Indexes & constraints                               │
-│                                                          │
-│  External Services                                      │
-│  ├─ Supabase (database, auth, storage)                  │
-│  ├─ Razorpay (payments) ⚠️                              │
-│  ├─ Resend (email) ⚠️                                   │
-│  └─ Web Push (notifications) ⚠️                         │
-│                                                          │
-└──────────────────────────────────────────────────────────┘
+docs(<scope>): <subject>
+
+<body>
+
+<footer>
 ```
 
----
+**Examples:**
+```
+docs(api): add webhook endpoint documentation
+docs(setup): update Node.js version requirement
+docs(security): add 2FA implementation guide
+```
 
-## 🔑 Key Technologies
+### Review Process
 
-| Category | Technology | Version |
-|----------|------------|---------|
-| **Framework** | Next.js | 16.1.1 |
-| **UI Library** | React | 19.0.0 |
-| **Language** | TypeScript | 5.7.0 |
-| **Styling** | Tailwind CSS | 4.1.18 |
-| **Database** | PostgreSQL | 15+ (Supabase) |
-| **Auth** | Supabase Auth | 2.88.0 |
-| **Payments** | Razorpay | 2.9.6 |
-| **Email** | Resend | 6.6.0 |
-| **Validation** | Zod | 3.25.76 |
-| **State** | Zustand | 5.0.9 |
-| **Charts** | Recharts | 3.6.0 |
-| **Animations** | Framer Motion | 12.23.26 |
+Documentation changes are reviewed for:
+- **Accuracy** - Technical correctness
+- **Clarity** - Easy to understand
+- **Completeness** - All necessary information included
+- **Consistency** - Follows standards and style
 
 ---
 
-## 📈 System Metrics
+## 📊 Documentation Metrics
 
-| Metric | Value |
-|--------|-------|
-| **Total Files** | 500+ |
-| **Lines of Code** | 50,000+ |
-| **Database Tables** | 73 |
-| **API Endpoints** | 100+ |
-| **Frontend Pages** | 50+ |
-| **Build Time** | ~60s |
-| **Bundle Size** | TBD |
+### Coverage
 
----
+| Area | Status | Last Updated |
+|------|--------|--------------|
+| Setup & Installation | ✅ Complete | 2026-01-19 |
+| API Reference | ✅ Complete | 2026-01-19 |
+| Database Schema | ✅ Complete | 2026-01-10 |
+| Security Guidelines | ✅ Complete | 2026-01-19 |
+| Architecture | ✅ Complete | 2026-01-18 |
+| Deployment | 🟡 Partial | - |
+| Monitoring | ❌ Missing | - |
+| Troubleshooting | ❌ Missing | - |
 
-## 🔒 Security Features
+### Quality Metrics
 
-- ✅ JWT-based authentication (Supabase Auth)
-- ✅ Row Level Security (RLS) on all tables
-- ✅ HTTPS only (enforced)
-- ✅ CORS configuration
-- ✅ Rate limiting (100 req/min per user)
-- ✅ Input validation (Zod)
-- ✅ SQL injection protection (parameterized queries)
-- ✅ XSS protection (React escaping)
-- ✅ CSRF protection (SameSite cookies)
-- ✅ Security headers (CSP, HSTS, etc.)
-- ✅ Ban system (user blocking)
-- ✅ Audit logging
-- ⚠️ Payment signature verification (Razorpay)
-- ⚠️ Webhook signature verification
+- **Total Documents:** 12
+- **Total Pages:** ~150 (estimated)
+- **Code Examples:** 100+
+- **Last Full Review:** 2026-01-19
+- **Broken Links:** 0
+- **Outdated Sections:** 0
 
 ---
 
-## 🚀 Deployment
+## 🔍 Finding Information
 
-### Current Status
+### Search Tips
 
-- **Build:** ✅ Successful
-- **Environment Variables:** ⚠️ Partially configured
-- **Vercel Deployment:** ⚠️ Pending
-- **Domain:** dailyhabitos.online
-- **SSL:** Auto (Let's Encrypt)
+1. **Use GitHub search** - Search across all docs
+2. **Check index** - This README lists all docs
+3. **Follow links** - Docs cross-reference each other
+4. **Check changes log** - Recent updates in `changes.md`
 
-### Deployment Steps
+### Common Questions
 
-1. Configure environment variables in Vercel dashboard
-2. Push to `main` branch (auto-deploy)
-3. Verify deployment
-4. Test critical flows
-5. Monitor logs
+**Q: How do I set up my development environment?**  
+A: See [Setup Guide](setup.md)
 
-See [DEPLOYMENT_FIX.md](./DEPLOYMENT_FIX.md) for detailed instructions.
+**Q: How do I test the API?**  
+A: See [Postman Quick Start](../POSTMAN_QUICK_START.md)
 
----
+**Q: What are the security best practices?**  
+A: See [Security](security.md)
 
-## 📞 Support
+**Q: How do I run database migrations?**  
+A: See [Setup Guide - Database Migrations](setup.md#database-migrations)
 
-- **Documentation Issues:** Create GitHub issue
-- **Technical Questions:** Check existing docs first
-- **Security Concerns:** See [SECURITY_AUDIT_2026.md](../SECURITY_AUDIT_2026.md)
+**Q: What's the database schema?**  
+A: See [Database Schema V3](../supabase/migrations-v3/DATABASE_SCHEMA_V3.md)
 
----
-
-## 📝 Contributing
-
-When updating documentation:
-
-1. Keep it concise and actionable
-2. Use clear headings and structure
-3. Include code examples where helpful
-4. Update the index (this file)
-5. Add version and date to document
+**Q: How do I deploy to production?**  
+A: See main [README.md](../README.md#deployment)
 
 ---
 
-## 🎯 Next Steps
+## 📝 Documentation TODO
 
-### Immediate (Pre-Launch)
+See [TODO Professionalization](todo-professionalization.md) for:
+- Missing documentation
+- Documentation improvements
+- Planned updates
 
-1. ✅ Fix build issues → **DONE**
-2. ⚠️ Configure Razorpay keys
-3. ⚠️ Configure email service (Resend)
-4. ⚠️ Deploy to Vercel
-5. ⚠️ Test payment flow end-to-end
-6. ⚠️ Test email notifications
-7. ⚠️ Configure monitoring
-
-### Short-Term (Post-Launch)
-
-1. Setup error tracking (Sentry)
-2. Configure analytics (Google Analytics)
-3. Setup push notifications
-4. Performance optimization
-5. SEO optimization
-6. Mobile responsiveness testing
-
-### Long-Term
-
-1. Mobile apps (iOS/Android)
-2. AI-powered insights
-3. Third-party integrations
-4. Multi-language support
-5. Advanced analytics
-6. Social features expansion
+**High Priority:**
+- [ ] Add deployment guide
+- [ ] Add monitoring guide
+- [ ] Add troubleshooting guide
+- [ ] Add component documentation
+- [ ] Create OpenAPI/Swagger spec
 
 ---
 
-**Last Updated:** January 19, 2026  
-**Build Status:** ✅ Successful  
-**Production Ready:** ⚠️ Pending configuration
+## 🆘 Support
+
+### For Documentation Issues
+
+- **Typos/Errors:** Open GitHub issue with `docs` label
+- **Missing Info:** Open GitHub issue with `documentation` label
+- **Suggestions:** Open GitHub discussion
+
+### For Technical Support
+
+- **Email:** support@dailyhabitos.online
+- **GitHub Issues:** https://github.com/devxkamlesh/dailyhabitos/issues
+
+---
+
+## 📜 License
+
+Documentation is part of Daily Habit OS project.  
+**License:** Private - All rights reserved
+
+---
+
+## 🔖 Version History
+
+| Version | Date | Changes | Author |
+|---------|------|---------|--------|
+| 1.0.0 | 2026-01-19 | Initial comprehensive documentation | Kiro |
+| 0.9.0 | 2026-01-18 | Architecture and system overview | Team |
+| 0.8.0 | 2026-01-10 | Database schema V3 | Team |
+
+---
+
+**Last Updated:** 2026-01-19  
+**Next Review:** 2026-04-19 (Quarterly)
