@@ -83,6 +83,27 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
       }
     }
 
+    // SECURITY: Validate JWT expiry explicitly
+    // Supabase validates this, but we add explicit check for defense in depth
+    if (bearerToken) {
+      try {
+        const payload = JSON.parse(Buffer.from(bearerToken.split('.')[1], 'base64').toString())
+        const exp = payload.exp
+        
+        if (exp && exp * 1000 < Date.now()) {
+          console.warn('Expired JWT token detected:', { userId: user.id, exp })
+          return {
+            success: false,
+            error: 'Token expired',
+            status: 401,
+          }
+        }
+      } catch (jwtError) {
+        // If we can't parse JWT, let Supabase handle it
+        console.error('JWT parsing error:', jwtError)
+      }
+    }
+
     // Return minimal context - skip extra DB calls for performance
     // Full user data can be fetched lazily when needed
     return {

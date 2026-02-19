@@ -127,7 +127,7 @@ export function SettingsPageClient({
     { id: 'profile' as const, label: 'Profile & Account', icon: User, description: 'Your personal information' },
     { id: 'appearance' as const, label: 'Appearance', icon: Palette, description: 'Theme, sounds & display' },
     { id: 'notifications' as const, label: 'Notifications', icon: Bell, description: 'Push, email & alerts' },
-    { id: 'security' as const, label: 'Security', icon: Shield, description: 'Password & sessions' },
+    { id: 'security' as const, label: 'Security', icon: Shield, description: 'Password & sessions', link: '/settings/security' },
     { id: 'data' as const, label: 'Data & Privacy', icon: Database, description: 'Export & delete account' },
   ]
 
@@ -224,6 +224,36 @@ export function SettingsPageClient({
             {menuItems.map((item) => {
               const Icon = item.icon
               const isActive = activeSection === item.id
+              
+              // If item has a link, render as Link component
+              if (item.link) {
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.link}
+                    className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all ${
+                      isActive
+                        ? 'bg-primary/10 border border-primary/20'
+                        : 'hover:bg-surface border border-transparent'
+                    }`}
+                  >
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                      isActive ? 'bg-primary text-white' : 'bg-surface text-foreground-muted'
+                    }`}>
+                      <Icon size={18} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-medium ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-foreground-muted truncate">{item.description}</p>
+                    </div>
+                    <ChevronRight size={16} className={`${isActive ? 'text-primary' : 'text-foreground-muted/50'}`} />
+                  </Link>
+                )
+              }
+              
+              // Otherwise render as button
               return (
                 <button
                   key={item.id}

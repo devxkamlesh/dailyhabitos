@@ -84,6 +84,29 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check if user has 2FA enabled
+    const { twoFactorService } = await import('@/lib/services/two-factor-service')
+    const has2FA = await twoFactorService.isEnabled(data.user.id)
+
+    if (has2FA) {
+      // User has 2FA enabled - require 2FA validation
+      // Return success but indicate 2FA is required
+      return NextResponse.json(
+        {
+          success: true,
+          requiresTwoFactor: true,
+          data: {
+            user: {
+              id: data.user.id,
+              email: data.user.email,
+            },
+            // Don't return full session yet - wait for 2FA validation
+          },
+        },
+        { headers: getRateLimitHeaders(rateLimitResult) }
+      )
+    }
+
     // Create successful response with cookies
     response = NextResponse.json(
       {

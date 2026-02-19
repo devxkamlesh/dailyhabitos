@@ -38,17 +38,48 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code')
   const type = searchParams.get('type')
   const next = searchParams.get('next') ?? '/dashboard'
+  const error = searchParams.get('error')
+  const errorDescription = searchParams.get('error_description')
+
+  // Handle errors from Supabase
+  if (error) {
+    console.error('Auth callback error:', error, errorDescription)
+    return NextResponse.redirect(`${origin}/login?error=${error}`)
+  }
+
+  // Handle password recovery flow - redirect to reset password page
+  // Recovery links use hash-based tokens, so we redirect to the page that will handle them
+  if (type === 'recovery') {
+    return NextResponse.redirect(`${origin}/reset-password?mode=update`)
+  }
 
   if (code) {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     
-    // Handle password recovery flow
-    if (type === 'recovery' && !error && data.user) {
-      return NextResponse.redirect(`${origin}/reset-password?mode=update`)
-    }
-    
     if (!error && data.user) {
+      // Check if user has 2FA enabled
+      try {
+        const serviceClient = createServiceClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        )
+
+        const { data: twoFactorData } = await serviceClient
+          .from('user_two_factor')
+          .select('is_enabled, is_verified')
+          .eq('user_id', data.user.id)
+          .single()
+
+        if (twoFactorData?.is_enabled && twoFactorData?.is_verified) {
+          // User has 2FA enabled, redirect to 2FA validation page
+          return NextResponse.redirect(`${origin}/auth/2fa-verify?next=${encodeURIComponent(next)}`)
+        }
+      } catch (twoFactorError) {
+        console.error('2FA check error:', twoFactorError)
+        // Continue without 2FA if check fails
+      }
+
       // Ensure profile exists (in case trigger didn't fire)
       try {
         const serviceClient = createServiceClient(

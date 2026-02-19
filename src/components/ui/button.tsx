@@ -10,9 +10,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = 'inline-flex items-center justify-center rounded-lg font-medium transition-colors';
     const variants = {
       primary: 'bg-primary text-white hover:bg-primary/90',
-      secondary: 'bg-gray-100 text-gray-900 hover:bg-gray-200',
-      outline: 'border border-gray-300 hover:bg-gray-50',
-      ghost: 'hover:bg-gray-100',
+      secondary: 'bg-surface text-foreground hover:bg-surface/80',
+      outline: 'border border-border hover:bg-surface',
+      ghost: 'hover:bg-surface',
     };
     const sizes = {
       sm: 'px-3 py-1.5 text-sm',

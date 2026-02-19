@@ -1,0 +1,290 @@
+{
+  "info": {
+    "name": "Daily Habit OS - Provider Status API",
+    "description": "Test collection for /api/auth/provider-status endpoint after OAuth password detection improvements",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "provider-status-api-tests",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Provider Status Tests",
+      "item": [
+        {
+          "name": "Get Provider Status - Authenticated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has data object\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test(\"Data has required fields\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('provider');",
+                  "    pm.expect(jsonData.data).to.have.property('providers');",
+                  "    pm.expect(jsonData.data).to.have.property('hasPassword');",
+                  "    pm.expect(jsonData.data).to.have.property('isOAuthOnly');",
+                  "});",
+                  "",
+                  "pm.test(\"Provider is valid type\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    var validProviders = ['email', 'google', 'github'];",
+                  "    pm.expect(validProviders).to.include(jsonData.data.provider);",
+                  "});",
+                  "",
+                  "pm.test(\"Providers is an array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.providers).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"hasPassword is boolean\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.hasPassword).to.be.a('boolean');",
+                  "});",
+                  "",
+                  "pm.test(\"isOAuthOnly is boolean\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.isOAuthOnly).to.be.a('boolean');",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/provider-status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "provider-status"]
+            },
+            "description": "Test authenticated request to provider status endpoint"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Provider Status - Unauthenticated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has error message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/provider-status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "provider-status"]
+            },
+            "description": "Test unauthenticated request returns 401"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Provider Status - OAuth User Logic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"OAuth user password detection logic\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    ",
+                  "    // If user has OAuth provider",
+                  "    if (jsonData.data.providers.includes('google') || jsonData.data.providers.includes('github')) {",
+                  "        ",
+                  "        // If user has email identity, they should have password",
+                  "        if (jsonData.data.providers.includes('email')) {",
+                  "            pm.expect(jsonData.data.hasPassword).to.be.true;",
+                  "            pm.expect(jsonData.data.isOAuthOnly).to.be.false;",
+                  "        }",
+                  "        ",
+                  "        // If user only has OAuth, they should be OAuth-only",
+                  "        if (!jsonData.data.providers.includes('email')) {",
+                  "            pm.expect(jsonData.data.isOAuthOnly).to.be.true;",
+                  "        }",
+                  "    }",
+                  "    ",
+                  "    // If user only has email provider, they have password",
+                  "    if (jsonData.data.providers.length === 1 && jsonData.data.providers[0] === 'email') {",
+                  "        pm.expect(jsonData.data.hasPassword).to.be.true;",
+                  "        pm.expect(jsonData.data.isOAuthOnly).to.be.false;",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Logical consistency check\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    ",
+                  "    // If isOAuthOnly is true, hasPassword should be false",
+                  "    if (jsonData.data.isOAuthOnly) {",
+                  "        pm.expect(jsonData.data.hasPassword).to.be.false;",
+                  "    }",
+                  "    ",
+                  "    // If hasPassword is true and has OAuth, isOAuthOnly should be false",
+                  "    if (jsonData.data.hasPassword && (jsonData.data.providers.includes('google') || jsonData.data.providers.includes('github'))) {",
+                  "        pm.expect(jsonData.data.isOAuthOnly).to.be.false;",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/provider-status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "provider-status"]
+            },
+            "description": "Test OAuth user password detection logic after recent changes"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Provider Status - Rate Limit Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Response has rate limit headers\", function () {",
+                  "    pm.response.to.have.header('X-RateLimit-Limit');",
+                  "    pm.response.to.have.header('X-RateLimit-Remaining');",
+                  "    pm.response.to.have.header('X-RateLimit-Reset');",
+                  "});",
+                  "",
+                  "pm.test(\"Rate limit is configured\", function () {",
+                  "    var limit = pm.response.headers.get('X-RateLimit-Limit');",
+                  "    pm.expect(parseInt(limit)).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/provider-status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "provider-status"]
+            },
+            "description": "Verify rate limiting headers are present"
+          },
+          "response": []
+        }
+      ],
+      "description": "Tests for the /api/auth/provider-status endpoint"
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "API Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API is healthy\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.status).to.equal('healthy');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Check if API server is running"
+          },
+          "response": []
+        }
+      ],
+      "description": "Health check endpoints"
+    }
+  ]
+}
