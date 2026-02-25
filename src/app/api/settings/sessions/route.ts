@@ -23,39 +23,25 @@ export async function GET() {
     // Get current session
     const { data: { session: currentSession } } = await supabase.auth.getSession()
 
-    // Create admin client with service role key
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
-
-    // Use Admin API to list sessions
-    const { data, error } = await adminClient.auth.admin.listUserSessions(user.id)
-
-    if (error) {
-      console.error('Error fetching sessions:', error)
-      return NextResponse.json(
-        { success: false, error: 'Failed to fetch sessions' },
-        { status: 500 }
-      )
+    if (!currentSession) {
+      return NextResponse.json({
+        success: true,
+        data: { sessions: [] }
+      })
     }
 
-    // Format sessions
-    const sessions = (data || []).map(session => ({
-      id: session.id,
+    // Format current session
+    // Note: Supabase doesn't provide a way to list all user sessions via API
+    // We can only access the current session
+    const sessions = [{
+      id: currentSession.access_token.substring(0, 8), // Use first 8 chars as ID
       user_id: user.id,
-      created_at: session.created_at,
-      updated_at: session.refreshed_at || session.created_at,
-      ip_address: session.ip,
-      user_agent: session.user_agent,
-      is_current: currentSession && session.id === currentSession.access_token
-    }))
+      created_at: new Date(currentSession.user.created_at || Date.now()).toISOString(),
+      updated_at: new Date().toISOString(),
+      ip_address: 'Current session',
+      user_agent: 'Current device',
+      is_current: true
+    }]
 
     return NextResponse.json({
       success: true,
