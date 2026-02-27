@@ -222,9 +222,6 @@ export async function POST(request: NextRequest) {
       throw error
     }
 
-    // TODO: Send verification email
-    // await sendVerificationEmail(normalizedEmail, verificationToken)
-
     // Send verification email via Resend
     try {
       const { Resend } = await import('resend')

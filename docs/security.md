@@ -1,8 +1,46 @@
+---
+title: Security Documentation
+description: Comprehensive security guidelines, threat model, authentication methods, and best practices for Daily Habit OS
+document_type: security_guide
+version: 2.0.0
+last_updated: 2026-01-20
+next_review: 2026-02-20
+owner: Security Team
+classification: internal
+compliance:
+  - PCI DSS (payment data)
+  - GDPR (user data)
+  - OWASP Top 10
+security_level: high
+threat_model: included
+authentication_methods:
+  - Supabase Auth (Cookie-based)
+  - Bearer Token (API)
+  - OAuth 2.0 (Google)
+  - Two-Factor Authentication (TOTP)
+encryption:
+  - TLS 1.3 (in transit)
+  - AES-256-GCM (2FA secrets)
+  - SHA-256 (backup codes)
+  - bcrypt (passwords via Supabase)
+related_docs:
+  - docs/SECURITY_AUDIT_CHECKLIST.md
+  - docs/2FA_IMPLEMENTATION.md
+  - docs/ENCRYPTION_KEY_SETUP.md
+tags:
+  - security
+  - authentication
+  - authorization
+  - encryption
+  - compliance
+---
+
 # Security Documentation
 
-**Author:** Kiro (automated)  
-**Date:** 2026-01-19  
-**Purpose:** Security guidelines, threat model, and best practices for Daily Habit OS
+**Version:** 2.0.0  
+**Last Updated:** 2026-01-20  
+**Owner:** Security Team  
+**Classification:** Internal
 
 ---
 

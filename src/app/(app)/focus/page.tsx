@@ -228,7 +228,11 @@ function FocusTimerContent() {
 
   const resetTimer = async () => {
     if (currentSessionId) {
-      try { await api.focus.cancelSession(currentSessionId) } catch {}
+      try { 
+        await api.focus.cancelSession(currentSessionId) 
+      } catch (error) {
+        console.error('Failed to cancel session:', error)
+      }
     }
     setTimerState('idle')
     setSecondsLeft(totalSeconds)
@@ -261,7 +265,13 @@ function FocusTimerContent() {
     setIsSubmitting(true)
 
     if (settings.notification_sound) {
-      try { const audio = new Audio('/sounds/timer-complete.mp3'); audio.volume = 0.5; audio.play().catch(() => {}) } catch {}
+      try { 
+        const audio = new Audio('/sounds/timer-complete.mp3')
+        audio.volume = 0.5
+        audio.play().catch((error) => console.error('Failed to play sound:', error))
+      } catch (error) {
+        console.error('Failed to load sound:', error)
+      }
     }
 
     const durationMinutes = Math.ceil(totalSeconds / 60)
@@ -297,11 +307,18 @@ function FocusTimerContent() {
           setSelectedHabit(prev => prev ? { ...prev, is_completed: true, time_spent_today: prev.target_minutes } : null)
           setHabits(prev => prev.map(h => h.id === selectedHabit.id ? { ...h, is_completed: true, time_spent_today: h.target_minutes } : h))
         } else setError(res.error || 'Habit completion failed')
-      } catch { setError('Failed to complete habit') }
+      } catch (error) { 
+        console.error('Failed to complete habit:', error)
+        setError('Failed to complete habit') 
+      }
     } else {
       const xpForSession = Math.floor(durationMinutes / 2)
       result = { xp: xpForSession, coins: coinsForSession, streak: 0 }
-      try { await api.focus.awardFreeSessionRewards(durationMinutes, xpForSession, coinsForSession) } catch {}
+      try { 
+        await api.focus.awardFreeSessionRewards(durationMinutes, xpForSession, coinsForSession) 
+      } catch (error) {
+        console.error('Failed to award free session rewards:', error)
+      }
       success = true
     }
 

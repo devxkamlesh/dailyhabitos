@@ -92,7 +92,9 @@ export function PublicProfileView({ profile, stats, plan = 'free', currentUserId
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {}
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error)
+    }
   }
 
   const handleAddFriend = async () => {

@@ -1,8 +1,64 @@
+---
+title: API Reference
+description: Complete REST API documentation for Daily Habit OS with authentication, endpoints, request/response examples, and error codes
+document_type: api_reference
+version: 3.0.0
+last_updated: 2026-01-20
+api_version: v1
+base_url:
+  development: http://localhost:3000/api
+  production: https://dailyhabitos.online/api
+authentication:
+  - Cookie-based (Supabase Auth)
+  - Bearer Token (JWT)
+  - API Keys (Admin only)
+rate_limiting:
+  default: 60 requests/minute
+  auth: 20 requests/minute
+  admin: 100 requests/minute
+  public: 30 requests/minute
+response_format: JSON
+error_format: RFC 7807 Problem Details
+http_methods:
+  - GET
+  - POST
+  - PUT
+  - PATCH
+  - DELETE
+status_codes:
+  - 200 OK
+  - 201 Created
+  - 400 Bad Request
+  - 401 Unauthorized
+  - 403 Forbidden
+  - 404 Not Found
+  - 429 Too Many Requests
+  - 500 Internal Server Error
+endpoint_categories:
+  - Authentication
+  - Habits
+  - Rewards
+  - Social
+  - Billing
+  - Admin
+  - Analytics
+related_docs:
+  - docs/POSTMAN_TESTING_GUIDE.md
+  - ../POSTMAN_QUICK_START.md
+  - docs/security.md
+tags:
+  - api
+  - rest
+  - endpoints
+  - authentication
+  - documentation
+---
+
 # API Reference
 
-**Author:** Kiro (automated)  
-**Date:** 2026-01-19  
-**Purpose:** Complete API documentation for Daily Habit OS backend endpoints
+**Version:** 3.0.0  
+**Last Updated:** 2026-01-20  
+**API Version:** v1
 
 ---
 

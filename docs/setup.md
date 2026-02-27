@@ -1,8 +1,61 @@
-# Setup Guide
+---
+title: Development Setup Guide
+description: Complete step-by-step guide for setting up Daily Habit OS development environment with all required tools and configurations
+document_type: setup_guide
+version: 2.0.0
+last_updated: 2026-01-20
+audience:
+  - New Developers
+  - Contributors
+  - DevOps Engineers
+estimated_time: 15-30 minutes
+difficulty: beginner
+prerequisites:
+  - Node.js 20.x or higher
+  - npm 10.x or higher
+  - Git
+  - Supabase account
+  - Code editor (VS Code recommended)
+required_accounts:
+  - Supabase (database + auth)
+  - Razorpay (payments - optional for dev)
+  - Vercel (deployment - optional for dev)
+  - Sentry (monitoring - optional for dev)
+environment_variables:
+  required:
+    - NEXT_PUBLIC_SUPABASE_URL
+    - NEXT_PUBLIC_SUPABASE_ANON_KEY
+    - SUPABASE_SERVICE_ROLE_KEY
+  optional:
+    - RAZORPAY_KEY_ID
+    - RAZORPAY_KEY_SECRET
+    - RAZORPAY_WEBHOOK_SECRET
+    - TWO_FACTOR_ENCRYPTION_KEY
+    - SENTRY_DSN
+development_tools:
+  - Next.js Dev Server
+  - Supabase CLI
+  - Postman (API testing)
+  - VS Code Extensions (ESLint, Prettier, Tailwind)
+related_docs:
+  - docs/architecture.md
+  - docs/api-reference.md
+  - docs/POSTMAN_TESTING_GUIDE.md
+  - docs/ENCRYPTION_KEY_SETUP.md
+tags:
+  - setup
+  - development
+  - environment
+  - configuration
+  - getting-started
+---
 
-**Author:** Kiro (automated)  
-**Date:** 2026-01-19  
-**Purpose:** Complete development environment setup instructions for Daily Habit OS
+# Development Setup Guide
+
+**Version:** 2.0.0  
+**Last Updated:** 2026-01-20  
+**Estimated Time:** 15-30 minutes  
+**Difficulty:** Beginner
 
 ---
 
