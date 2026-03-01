@@ -1628,14 +1628,57 @@ export const api = {
     },
 
     /**
-     * Get unlocked icons
+     * Get unlocked icons with locked preview
      */
     async getIcons(): Promise<ApiResponse<{
-      default: string[]
-      unlocked: string[]
-      all: string[]
+      default: Array<{ name: string; icon: string; source: string }>
+      unlocked: Array<{ name: string; icon: string; source: string; source_name: string; unlocked_at: string }>
+      locked: Array<{ name: string; icon: string; pack_name: string; pack_id: string; price: number }>
     }>> {
       return fetchApi('/inventory/icons')
+    },
+  },
+
+  // ============================================
+  // SHOP
+  // ============================================
+  shop: {
+    /**
+     * Get all shop items with purchase status
+     */
+    async getItems(): Promise<ApiResponse<{
+      items: Array<{
+        id: string
+        type: string
+        key: string
+        name: string
+        description: string
+        price: { coins: number; gems: number }
+        preview: { icon: string; icons: string[]; icon_count: number }
+        is_owned: boolean
+        purchased_at: string | null
+        sort_order: number
+      }>
+      user_balance: { coins: number; gems: number }
+    }>> {
+      return fetchApi('/shop/items')
+    },
+
+    /**
+     * Purchase a shop item
+     */
+    async purchase(itemId: string): Promise<ApiResponse<{
+      purchase_id: string
+      item: { id: string; name: string; type: string }
+      coins_spent: number
+      gems_spent: number
+      new_balance: { coins: number; gems: number }
+      unlocked_count: number
+    }>> {
+      return fetchApi('/shop/purchase', {
+        method: 'POST',
+        body: JSON.stringify({ item_id: itemId }),
+      })
     },
   },
 

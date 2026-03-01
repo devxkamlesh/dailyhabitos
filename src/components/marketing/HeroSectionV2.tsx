@@ -22,8 +22,8 @@ import {
 export function HeroSectionV2() {
   return (
     <main className="overflow-hidden">
-      {/* Google One Tap Popup */}
-      <GoogleOneTap />
+      {/* Google One Tap Popup - Temporarily disabled until OAuth origins are configured */}
+      {/* <GoogleOneTap /> */}
       
       {/* Hero Section */}
       <section className="relative flex flex-col items-center justify-center px-4 pt-16 md:pt-24 pb-8">

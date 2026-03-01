@@ -1,64 +1,40 @@
-/**
- * Unlocked Icons API Route
- * GET /api/inventory/icons - Get user's unlocked icons
- */
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
 
-export const dynamic = 'force-dynamic'
+export async function GET() {
+  const supabase = await createClient()
 
-import { NextRequest, NextResponse } from 'next/server'
-import { validateAuth } from '@/lib/middleware/auth'
-import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { shopService } from '@/lib/services/shop-service'
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-// Default icons available to all users
-const DEFAULT_ICONS = [
-  'check', 'star', 'heart', 'flame', 'target', 'book', 'coffee', 'sun', 'moon',
-  'bell', 'calendar', 'clock', 'flag', 'home', 'user', 'settings', 'search',
-  'plus', 'minus', 'x', 'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down',
-]
+  if (!user) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+  }
 
-export async function GET(request: NextRequest) {
   try {
-    // Rate limiting
-    const rateLimitResult = await rateLimit(request, 'api')
-    if (!rateLimitResult.allowed) {
+    // Call database function to get icon inventory
+    const { data, error } = await supabase.rpc('get_user_icon_inventory', {
+      p_user_id: user.id,
+    })
+
+    if (error) {
+      console.error('Error fetching icon inventory:', error)
       return NextResponse.json(
-        { success: false, error: 'Too many requests' },
-        { status: 429, headers: getRateLimitHeaders(rateLimitResult) }
+        { success: false, error: 'Failed to fetch icon inventory' },
+        { status: 500 }
       )
     }
 
-    // Authentication
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json(
-        { success: false, error: authResult.error },
-        { status: authResult.status || 401 }
-      )
-    }
-
-    const { userId } = authResult.context!
-
-    const result = await shopService.getUnlockedIcons(userId)
-
-    // Combine default icons with unlocked icons
-    const allIcons = [...DEFAULT_ICONS, ...(result.data || [])]
-    const uniqueIcons = Array.from(new Set(allIcons))
-
-    return NextResponse.json(
-      { 
-        success: true, 
-        data: {
-          default: DEFAULT_ICONS,
-          unlocked: result.data || [],
-          all: uniqueIcons,
-        }
-      },
-      { headers: getRateLimitHeaders(rateLimitResult) }
-    )
+    return NextResponse.json({
+      success: true,
+      data: data || { default: [], unlocked: [], locked: [] },
+    })
   } catch (error) {
-    console.error('Unlocked icons GET error:', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    console.error('Icon inventory error:', error)
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500 }
+    )
   }
 }
-

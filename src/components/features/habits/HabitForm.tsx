@@ -372,12 +372,12 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
             <div>
               <p className="mb-2 text-xs text-foreground-muted">Default Icons</p>
               <div className="flex flex-wrap gap-2">
-                {icons.default.map((iconName) => {
-                  const IconComponent = getIconComponent(iconName)
+                {icons.default.map((iconData) => {
+                  const IconComponent = getIconComponent(iconData.icon)
                   if (!IconComponent) return null
                   return (
-                    <button key={iconName} type="button" onClick={() => setIcon(iconName)} title={iconName}
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconName ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
+                    <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={iconData.name}
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
                       <IconComponent size={16} />
                     </button>
                   )
@@ -388,13 +388,38 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
               <div>
                 <p className="mb-2 flex items-center gap-1 text-xs text-primary"><Star size={12} />Unlocked Icons</p>
                 <div className="flex flex-wrap gap-2">
-                  {icons.unlocked.map((iconName) => {
-                    const IconComponent = getIconComponent(iconName)
+                  {icons.unlocked.map((iconData) => {
+                    const IconComponent = getIconComponent(iconData.icon)
                     if (!IconComponent) return null
                     return (
-                      <button key={iconName} type="button" onClick={() => setIcon(iconName)} title={iconName}
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconName ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50'}`}>
+                      <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={`${iconData.name} (${iconData.source_name})`}
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50'}`}>
                         <IconComponent size={16} />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {icons.locked.length > 0 && (
+              <div>
+                <p className="mb-2 flex items-center gap-1 text-xs text-foreground-muted"><ShoppingCart size={12} />Available in Shop</p>
+                <div className="flex flex-wrap gap-2">
+                  {icons.locked.slice(0, 10).map((iconData) => {
+                    const IconComponent = getIconComponent(iconData.icon)
+                    if (!IconComponent) return null
+                    return (
+                      <button
+                        key={iconData.icon}
+                        type="button"
+                        onClick={() => window.open('/shop', '_blank')}
+                        title={`${iconData.name} - ${iconData.pack_name} (${iconData.price} coins)`}
+                        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background text-foreground-muted opacity-50 transition-all hover:opacity-75 hover:border-primary/30"
+                      >
+                        <IconComponent size={16} />
+                        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40">
+                          <ShoppingCart size={10} className="text-white" />
+                        </div>
                       </button>
                     )
                   })}

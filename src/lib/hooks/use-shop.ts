@@ -1,100 +1,127 @@
-/**
- * useShop Hook
- * Following HABITOS_MASTER_ARCHITECTURE.md - API/Data Fetching Layer
- */
-
-'use client'
-
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api/client'
-import type { ShopCategory } from '@/types/database'
 
-interface ShopItem {
+export interface ShopItem {
   id: string
+  type: 'icon_pack' | 'theme' | 'avatar_frame' | 'badge'
+  key: string
   name: string
-  description: string | null
-  category: string
-  type: string
-  price_coins: number
-  rarity: string
-  preview_url: string | null
-  config: Record<string, unknown>
-  is_limited: boolean
-  available_until: string | null
-  is_featured: boolean
-  is_owned?: boolean
+  description: string
+  price: {
+    coins: number
+    gems: number
+  }
+  preview: {
+    icon: string
+    icons: string[]
+    icon_count: number
+  }
+  is_owned: boolean
+  purchased_at: string | null
+  sort_order: number
 }
 
-interface UseShopReturn {
+export interface UserBalance {
+  coins: number
+  gems: number
+}
+
+export interface ShopData {
   items: ShopItem[]
-  loading: boolean
-  error: string | null
-  purchase: (itemId: string, quantity?: number) => Promise<{
-    success: boolean
-    coins_spent?: number
-    new_balance?: number
-    error?: string
-  }>
-  refetch: () => Promise<void>
+  user_balance: UserBalance
 }
 
-export function useShop(filters?: {
-  category?: ShopCategory
-  rarity?: string
-  featured?: boolean
-  limited?: boolean
-}): UseShopReturn {
+export interface PurchaseResult {
+  purchase_id: string
+  item: {
+    id: string
+    name: string
+    type: string
+  }
+  coins_spent: number
+  gems_spent: number
+  new_balance: {
+    coins: number
+    gems: number
+  }
+  unlocked_count: number
+}
+
+export function useShop() {
   const [items, setItems] = useState<ShopItem[]>([])
+  const [balance, setBalance] = useState<UserBalance>({ coins: 0, gems: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchData = useCallback(async () => {
+  const fetchShopItems = useCallback(async () => {
     setLoading(true)
     setError(null)
 
-    const response = await api.shop.getItems(filters)
+    try {
+      const response = await fetch('/api/shop/items')
+      const result = await response.json()
 
-    if (response.success && response.data) {
-      setItems(response.data)
-    } else {
-      setError(response.error || 'Failed to fetch shop items')
+      if (result.success && result.data) {
+        setItems(result.data.items || [])
+        setBalance(result.data.user_balance || { coins: 0, gems: 0 })
+      } else {
+        setError(result.error || 'Failed to load shop items')
+      }
+    } catch (err) {
+      console.error('Error fetching shop items:', err)
+      setError('Failed to load shop items')
+    } finally {
+      setLoading(false)
     }
-
-    setLoading(false)
-  }, [filters?.category, filters?.rarity, filters?.featured, filters?.limited])
+  }, [])
 
   useEffect(() => {
-    fetchData()
-  }, [fetchData])
+    fetchShopItems()
+  }, [fetchShopItems])
 
-  const purchase = useCallback(
-    async (itemId: string, quantity?: number) => {
-      const response = await api.shop.purchase(itemId, quantity)
+  const purchaseItem = useCallback(
+    async (itemId: string): Promise<{ success: boolean; data?: PurchaseResult; error?: string }> => {
+      try {
+        const response = await fetch('/api/shop/purchase', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item_id: itemId }),
+        })
 
-      if (response.success && response.data) {
-        // Mark item as owned
-        setItems((prev) =>
-          prev.map((item) =>
-            item.id === itemId ? { ...item, is_owned: true } : item
+        const result = await response.json()
+
+        if (result.success && result.data) {
+          // Update local state
+          setItems((prev) =>
+            prev.map((item) =>
+              item.id === itemId
+                ? { ...item, is_owned: true, purchased_at: new Date().toISOString() }
+                : item
+            )
           )
-        )
-        return {
-          success: true,
-          coins_spent: response.data.coins_spent,
-          new_balance: response.data.new_balance,
+          setBalance(result.data.new_balance)
+          return { success: true, data: result.data }
+        } else {
+          return { success: false, error: result.error || 'Purchase failed' }
         }
+      } catch (err) {
+        console.error('Error purchasing item:', err)
+        return { success: false, error: 'Failed to complete purchase' }
       }
-
-      return { success: false, error: response.error }
     },
     []
   )
 
+  const refetch = useCallback(() => {
+    fetchShopItems()
+  }, [fetchShopItems])
+
   return {
     items,
+    balance,
     loading,
     error,
-    purchase,
-    refetch: fetchData,
+    purchaseItem,
+    refetch,
   }
 }

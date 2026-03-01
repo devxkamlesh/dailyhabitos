@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "SENTRY_SETUP.md",
+                "file": "features/shop-icon-pack-flow.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "SENTRY_SETUP"
+              "title": "shop-icon-pack-flow"
             }
           }
         ]
@@ -185,6 +185,9 @@
   },
   "active": "c4735c8ed43aed35",
   "lastOpenFiles": [
+    "features/shop-icon-pack-implementation.md",
+    "ux-evaluation.md",
+    "features/shop-icon-pack-flow.md",
     "POSTMAN_TESTING_GUIDE.md",
     "PHASE_2_PROGRESS.md",
     "OPS_RUNBOOK.md",
@@ -208,7 +211,6 @@
     "low-level/frontend-internals.md",
     "low-level/backend-internals.md",
     "low-level/request-lifecycle.md",
-    "low-level/performance-design.md",
-    "low-level/authentication-flow.md"
+    "low-level/performance-design.md"
   ]
 }

@@ -74,17 +74,17 @@ export default function InventoryPage() {
           <span className="text-sm font-normal text-foreground-muted">({icons.default.length})</span>
         </h2>
         <div className="grid gap-3 grid-cols-6 sm:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12">
-          {icons.default.map((iconName) => {
-            const IconComponent = getIconComponent(iconName)
+          {icons.default.map((iconData) => {
+            const IconComponent = getIconComponent(iconData.icon)
             if (!IconComponent) return null
             return (
               <button
-                key={iconName}
-                onClick={() => handleCopyIcon(iconName)}
-                title={iconName}
+                key={iconData.icon}
+                onClick={() => handleCopyIcon(iconData.icon)}
+                title={iconData.name}
                 className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface text-foreground-muted hover:border-primary hover:text-primary hover:bg-primary/5 transition-all"
               >
-                {copiedIcon === iconName ? (
+                {copiedIcon === iconData.icon ? (
                   <Check size={20} className="text-accent-success" />
                 ) : (
                   <IconComponent size={20} />
@@ -105,17 +105,17 @@ export default function InventoryPage() {
             <span className="text-sm font-normal text-foreground-muted">({icons.unlocked.length})</span>
           </h2>
           <div className="grid gap-3 grid-cols-6 sm:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12">
-            {icons.unlocked.map((iconName) => {
-              const IconComponent = getIconComponent(iconName)
+            {icons.unlocked.map((iconData) => {
+              const IconComponent = getIconComponent(iconData.icon)
               if (!IconComponent) return null
               return (
                 <button
-                  key={iconName}
-                  onClick={() => handleCopyIcon(iconName)}
-                  title={iconName}
+                  key={iconData.icon}
+                  onClick={() => handleCopyIcon(iconData.icon)}
+                  title={`${iconData.name} (${iconData.source_name})`}
                   className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/30 bg-card text-primary hover:border-primary hover:bg-primary/10 transition-all"
                 >
-                  {copiedIcon === iconName ? (
+                  {copiedIcon === iconData.icon ? (
                     <Check size={20} className="text-accent-success" />
                   ) : (
                     <IconComponent size={20} />

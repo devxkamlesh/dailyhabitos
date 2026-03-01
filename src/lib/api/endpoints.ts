@@ -21,4 +21,11 @@ export const endpoints = {
   ads: {
     impression: '/ads/impression',
   },
+  shop: {
+    getItems: '/api/shop/items',
+    purchase: '/api/shop/purchase',
+  },
+  inventory: {
+    getIcons: '/api/inventory/icons',
+  },
 } as const;

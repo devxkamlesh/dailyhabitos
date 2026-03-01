@@ -28,9 +28,9 @@ interface UseInventoryReturn {
   inventory: InventoryItem[]
   equippedItems: InventoryItem[]
   icons: {
-    default: string[]
-    unlocked: string[]
-    all: string[]
+    default: Array<{ name: string; icon: string; source: string }>
+    unlocked: Array<{ name: string; icon: string; source: string; source_name: string; unlocked_at: string }>
+    locked: Array<{ name: string; icon: string; pack_name: string; pack_id: string; price: number }>
   }
   loading: boolean
   error: string | null
@@ -41,10 +41,14 @@ interface UseInventoryReturn {
 
 export function useInventory(): UseInventoryReturn {
   const [inventory, setInventory] = useState<InventoryItem[]>([])
-  const [icons, setIcons] = useState<{ default: string[]; unlocked: string[]; all: string[] }>({
+  const [icons, setIcons] = useState<{
+    default: Array<{ name: string; icon: string; source: string }>
+    unlocked: Array<{ name: string; icon: string; source: string; source_name: string; unlocked_at: string }>
+    locked: Array<{ name: string; icon: string; pack_name: string; pack_id: string; price: number }>
+  }>({
     default: [],
     unlocked: [],
-    all: [],
+    locked: [],
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

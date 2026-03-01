@@ -1,21 +1,56 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { ShoppingCart, Coins, Sparkles, Clock } from 'lucide-react'
-import { api } from '@/lib/api/client'
+import { useState } from 'react'
+import { ShoppingCart, Coins, Sparkles, Package, Lock } from 'lucide-react'
+import { useShop } from '@/lib/hooks/use-shop'
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { IconPackCard } from '@/components/features/shop/IconPackCard'
+import { IconPackModal } from '@/components/features/shop/IconPackModal'
+import { PurchaseSuccessModal } from '@/components/features/shop/PurchaseSuccessModal'
+import type { ShopItem, PurchaseResult } from '@/lib/hooks/use-shop'
 
 export default function ShopPage() {
-  const [coins, setCoins] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const { items, balance, loading, purchaseItem, refetch } = useShop()
+  const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null)
+  const [purchaseResult, setPurchaseResult] = useState<PurchaseResult | null>(null)
+  const [purchasing, setPurchasing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    api.rewards.get().then(res => {
-      if (res.success && res.data) {
-        setCoins(res.data.coins || 0)
-      }
-      setLoading(false)
-    })
-  }, [])
+  // Debug logging
+  console.log('Shop Debug:', { items, balance, loading })
+
+  const handlePurchase = async (itemId: string) => {
+    setPurchasing(true)
+    setError(null)
+
+    const result = await purchaseItem(itemId)
+
+    if (result.success && result.data) {
+      setPurchaseResult(result.data)
+      setSelectedItem(null)
+    } else {
+      setError(result.error || 'Purchase failed')
+    }
+
+    setPurchasing(false)
+  }
+
+  const handleClosePurchaseSuccess = () => {
+    setPurchaseResult(null)
+    refetch()
+  }
+
+  const iconPacks = items.filter((item) => item.type === 'icon_pack')
+  const ownedPacks = iconPacks.filter((item) => item.is_owned)
+  const availablePacks = iconPacks.filter((item) => !item.is_owned)
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    )
+  }
 
   return (
     <div className="animate-fade-in space-y-6">
@@ -31,42 +66,83 @@ export default function ShopPage() {
         <div className="flex items-center gap-2 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-2">
           <Coins size={18} className="text-accent-warning" />
           <span className="font-semibold text-accent-warning">
-            {loading ? '...' : coins.toLocaleString()}
+            {balance.coins.toLocaleString()}
           </span>
         </div>
       </div>
 
-      {/* Coming Soon */}
-      <div className="rounded-2xl border border-border bg-card py-24 text-center">
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
-          <Sparkles size={40} className="text-primary" />
+      {/* Available Icon Packs */}
+      {availablePacks.length > 0 && (
+        <div>
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+            <Sparkles size={20} className="text-primary" />
+            Icon Packs
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {availablePacks.map((item) => (
+              <IconPackCard
+                key={item.id}
+                item={item}
+                onSelect={() => setSelectedItem(item)}
+                userCoins={balance.coins}
+              />
+            ))}
+          </div>
         </div>
-        <h2 className="text-2xl font-bold text-foreground mb-2">Shop Coming Soon!</h2>
-        <p className="text-foreground-muted max-w-md mx-auto mb-6">
-          We're working on amazing items, power-ups, and customizations for you. 
-          Keep earning coins and stay tuned!
-        </p>
-        <div className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2 text-sm text-foreground-muted">
-          <Clock size={16} />
-          Expected: Q2 2026
-        </div>
-      </div>
+      )}
 
-      {/* Your Coins Info */}
-      <div className="rounded-2xl border border-border bg-card p-6">
-        <h3 className="font-semibold text-foreground mb-4">Your Balance</h3>
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-accent-warning/10">
-            <Coins size={28} className="text-accent-warning" />
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-foreground">
-              {loading ? '...' : coins.toLocaleString()}
-            </p>
-            <p className="text-sm text-foreground-muted">Coins available</p>
+      {/* Owned Packs */}
+      {ownedPacks.length > 0 && (
+        <div>
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+            <Package size={20} className="text-accent-success" />
+            Your Icon Packs
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ownedPacks.map((item) => (
+              <IconPackCard
+                key={item.id}
+                item={item}
+                onSelect={() => setSelectedItem(item)}
+                userCoins={balance.coins}
+              />
+            ))}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Empty State */}
+      {availablePacks.length === 0 && ownedPacks.length === 0 && (
+        <div className="rounded-2xl border border-border bg-card py-24 text-center">
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+            <Lock size={40} className="text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">No Items Available</h2>
+          <p className="text-foreground-muted max-w-md mx-auto">
+            Check back soon for new icon packs and items!
+          </p>
+        </div>
+      )}
+
+      {/* Icon Pack Modal */}
+      {selectedItem && (
+        <IconPackModal
+          item={selectedItem}
+          userCoins={balance.coins}
+          onClose={() => setSelectedItem(null)}
+          onPurchase={handlePurchase}
+          purchasing={purchasing}
+          error={error}
+        />
+      )}
+
+      {/* Purchase Success Modal */}
+      {purchaseResult && (
+        <PurchaseSuccessModal
+          result={purchaseResult}
+          onClose={handleClosePurchaseSuccess}
+        />
+      )}
     </div>
   )
 }
