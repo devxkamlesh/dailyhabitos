@@ -14,7 +14,15 @@ interface HabitFormProps {
   onCancel: () => void
 }
 
-function getIconComponent(iconName: string) {
+function getIconComponent(iconName: string | any) {
+  // Handle if iconName is an object (defensive programming)
+  if (typeof iconName !== 'string') {
+    console.warn('getIconComponent received non-string:', iconName)
+    return null
+  }
+  
+  if (!iconName) return null
+  
   const pascalCase = iconName.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('')
   return (LucideIcons as any)[pascalCase] || null
 }
@@ -46,6 +54,13 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { icons, loading: iconsLoading } = useInventory()
+
+  // Ensure icons structure is always valid
+  const safeIcons = {
+    default: Array.isArray(icons?.default) ? icons.default : [],
+    unlocked: Array.isArray(icons?.unlocked) ? icons.unlocked : [],
+    locked: Array.isArray(icons?.locked) ? icons.locked : [],
+  }
 
   const isEditing = !!habit
   const actualUnit = targetUnit === 'other' ? customUnit : targetUnit
@@ -366,13 +381,13 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
 
       {/* Icon */}
       <div>
-        <label className="mb-3 block text-sm font-medium">Icon {icons.unlocked.length > 0 && <span className="ml-2 text-xs text-primary">+{icons.unlocked.length} unlocked</span>}</label>
+        <label className="mb-3 block text-sm font-medium">Icon {safeIcons.unlocked.length > 0 && <span className="ml-2 text-xs text-primary">+{safeIcons.unlocked.length} unlocked</span>}</label>
         {iconsLoading ? <div className="text-sm text-foreground-muted">Loading icons...</div> : (
           <div className="space-y-4">
             <div>
               <p className="mb-2 text-xs text-foreground-muted">Default Icons</p>
               <div className="flex flex-wrap gap-2">
-                {icons.default.map((iconData) => {
+                {safeIcons.default.map((iconData) => {
                   const IconComponent = getIconComponent(iconData.icon)
                   if (!IconComponent) return null
                   return (
@@ -384,11 +399,11 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
                 })}
               </div>
             </div>
-            {icons.unlocked.length > 0 && (
+            {safeIcons.unlocked.length > 0 && (
               <div>
                 <p className="mb-2 flex items-center gap-1 text-xs text-primary"><Star size={12} />Unlocked Icons</p>
                 <div className="flex flex-wrap gap-2">
-                  {icons.unlocked.map((iconData) => {
+                  {safeIcons.unlocked.map((iconData) => {
                     const IconComponent = getIconComponent(iconData.icon)
                     if (!IconComponent) return null
                     return (
@@ -401,11 +416,11 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
                 </div>
               </div>
             )}
-            {icons.locked.length > 0 && (
+            {safeIcons.locked.length > 0 && (
               <div>
                 <p className="mb-2 flex items-center gap-1 text-xs text-foreground-muted"><ShoppingCart size={12} />Available in Shop</p>
                 <div className="flex flex-wrap gap-2">
-                  {icons.locked.slice(0, 10).map((iconData) => {
+                  {safeIcons.locked.slice(0, 10).map((iconData) => {
                     const IconComponent = getIconComponent(iconData.icon)
                     if (!IconComponent) return null
                     return (
