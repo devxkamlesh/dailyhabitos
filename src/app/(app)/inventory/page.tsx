@@ -6,7 +6,15 @@ import * as LucideIcons from 'lucide-react'
 import { useInventory } from '@/lib/hooks/use-inventory'
 import Link from 'next/link'
 
-function getIconComponent(iconName: string) {
+function getIconComponent(iconName: string | any) {
+  // Handle if iconName is an object (defensive programming)
+  if (typeof iconName !== 'string') {
+    console.warn('getIconComponent received non-string:', iconName)
+    return null
+  }
+  
+  if (!iconName) return null
+  
   const pascalCase = iconName.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('')
   return (LucideIcons as any)[pascalCase] || null
 }

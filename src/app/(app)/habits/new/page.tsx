@@ -11,7 +11,15 @@ import { useInventory } from '@/lib/hooks/use-inventory'
 import { api } from '@/lib/api/client'
 import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, timePresets } from '@/components/features/habits/habitFormConfig'
 
-function getIconComponent(iconName: string) {
+function getIconComponent(iconName: string | any) {
+  // Handle if iconName is an object (defensive programming)
+  if (typeof iconName !== 'string') {
+    console.warn('getIconComponent received non-string:', iconName)
+    return null
+  }
+  
+  if (!iconName) return null
+  
   const pascalCase = iconName.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('')
   return (LucideIcons as any)[pascalCase] || null
 }
@@ -483,12 +491,12 @@ export default function NewHabitPage() {
                   <div>
                     <p className="mb-2 text-xs text-foreground-muted">Default Icons</p>
                     <div className="flex flex-wrap gap-2">
-                      {icons.default.map((iconName) => {
-                        const IconComponent = getIconComponent(iconName)
+                      {icons.default.map((iconData) => {
+                        const IconComponent = getIconComponent(iconData.icon)
                         if (!IconComponent) return null
                         return (
-                          <button key={iconName} type="button" onClick={() => setIcon(iconName)} title={iconName}
-                            className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconName ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
+                          <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={iconData.name}
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
                             <IconComponent size={16} />
                           </button>
                         )
@@ -499,12 +507,12 @@ export default function NewHabitPage() {
                     <div>
                       <p className="mb-2 flex items-center gap-1 text-xs text-primary"><Star size={12} />Unlocked Icons</p>
                       <div className="flex flex-wrap gap-2">
-                        {icons.unlocked.map((iconName) => {
-                          const IconComponent = getIconComponent(iconName)
+                        {icons.unlocked.map((iconData) => {
+                          const IconComponent = getIconComponent(iconData.icon)
                           if (!IconComponent) return null
                           return (
-                            <button key={iconName} type="button" onClick={() => setIcon(iconName)} title={iconName}
-                              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconName ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50'}`}>
+                            <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={`${iconData.name} (${iconData.source_name})`}
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50'}`}>
                               <IconComponent size={16} />
                             </button>
                           )
