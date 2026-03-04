@@ -26,9 +26,12 @@ export async function GET() {
       )
     }
 
+    // The RPC function returns the data directly as a JSONB object
+    const shopData = data || { items: [], user_balance: { coins: 0, gems: 0 } }
+
     return NextResponse.json({
       success: true,
-      data: data || { items: [], user_balance: { coins: 0, gems: 0 } },
+      data: shopData,
     })
   } catch (error) {
     console.error('Shop items error:', error)

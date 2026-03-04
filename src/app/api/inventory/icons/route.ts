@@ -26,9 +26,12 @@ export async function GET() {
       )
     }
 
+    // The RPC function returns the data directly as a JSONB object
+    const iconData = data || { default: [], unlocked: [], locked: [] }
+
     return NextResponse.json({
       success: true,
-      data: data || { default: [], unlocked: [], locked: [] },
+      data: iconData,
     })
   } catch (error) {
     console.error('Icon inventory error:', error)
