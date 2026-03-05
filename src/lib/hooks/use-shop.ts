@@ -61,10 +61,15 @@ export function useShop() {
       const response = await fetch('/api/shop/items')
       const result = await response.json()
 
+      console.log('Shop API Response:', result)
+
       if (result.success && result.data) {
+        console.log('Shop Items:', result.data.items)
+        console.log('User Balance:', result.data.user_balance)
         setItems(result.data.items || [])
         setBalance(result.data.user_balance || { coins: 0, gems: 0 })
       } else {
+        console.error('Shop API Error:', result.error)
         setError(result.error || 'Failed to load shop items')
       }
     } catch (err) {

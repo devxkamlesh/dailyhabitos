@@ -40,7 +40,7 @@ export default function ShopPage() {
     refetch()
   }
 
-  const iconPacks = items.filter((item) => item.type === 'icon_pack')
+  const iconPacks = items.filter((item) => item.key.endsWith('_pack'))
   const ownedPacks = iconPacks.filter((item) => item.is_owned)
   const availablePacks = iconPacks.filter((item) => !item.is_owned)
 
