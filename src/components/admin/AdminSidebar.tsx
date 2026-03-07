@@ -43,7 +43,6 @@ const adminNavSections: NavSection[] = [
     icon: Users,
     color: 'text-green-400',
     items: [
-      { href: '/admin/user-hub', label: 'User Hub', icon: Users },
       { href: '/admin/users', label: 'All Users', icon: Users },
       { href: '/admin/admins', label: 'Admin Roles', icon: Shield },
       { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
@@ -63,7 +62,6 @@ const adminNavSections: NavSection[] = [
       { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
       { href: '/admin/shop', label: 'Shop Items', icon: ShoppingBag },
       { href: '/admin/streaks', label: 'Streak Config', icon: Flame },
-      { href: '/admin/levels', label: 'Level Config', icon: TrendingUp },
     ],
   },
   {
@@ -74,8 +72,6 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/admin/notifications', label: 'Push Notifications', icon: Bell },
-      { href: '/admin/send-notification', label: 'Send Notification', icon: Send },
-      { href: '/admin/send-email', label: 'Send Email', icon: Mail },
       { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
       { href: '/admin/features', label: 'Feature Requests', icon: Flag },
       { href: '/admin/emails', label: 'Email Templates', icon: Mail },
@@ -89,8 +85,6 @@ const adminNavSections: NavSection[] = [
     color: 'text-orange-400',
     items: [
       { href: '/admin/contacts', label: 'Contact Messages', icon: MessageSquare },
-      { href: '/admin/reports-content', label: 'Content Reports', icon: AlertTriangle },
-      { href: '/admin/feedback', label: 'User Feedback', icon: MessageSquare },
       { href: '/admin/banned', label: 'Banned Users', icon: Lock },
     ],
   },
@@ -112,7 +106,6 @@ const adminNavSections: NavSection[] = [
     icon: Server,
     color: 'text-cyan-400',
     items: [
-      { href: '/admin/apis', label: 'API Dashboard', icon: Activity },
       { href: '/admin/feature-flags', label: 'Feature Flags', icon: Flag },
       { href: '/admin/settings', label: 'System Config', icon: Settings },
       { href: '/admin/tracking', label: 'Tracking Codes', icon: Code },
@@ -120,7 +113,6 @@ const adminNavSections: NavSection[] = [
       { href: '/admin/api-logs', label: 'API Logs', icon: FileCode },
       { href: '/admin/cron-jobs', label: 'Cron Jobs', icon: Clock },
       { href: '/admin/health', label: 'System Health', icon: Server },
-      { href: '/admin/docs', label: 'Documentation', icon: Book },
     ],
   },
   {
@@ -131,7 +123,6 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin/audit-logs', label: 'Audit Logs', icon: FileText },
       { href: '/admin/sessions', label: 'Active Sessions', icon: Globe },
-      { href: '/admin/user-analytics', label: 'User Analytics', icon: TrendingUp },
       { href: '/admin/security', label: 'Security Settings', icon: Lock },
     ],
   },
@@ -140,7 +131,6 @@ const adminNavSections: NavSection[] = [
 const quickAccessItems = [
   { href: '/admin', label: 'Dashboard', icon: Home },
   { href: '/admin/users', label: 'Users', icon: Users },
-  { href: '/admin/docs', label: 'Docs', icon: Book },
 ]
 
 function NavSectionComponent({ 
