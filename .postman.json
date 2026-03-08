@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "DailyHabitos API",
+    "description": "API collection for DailyHabitos habit tracking application",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "dailyhabitos-api-collection",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supabase_url",
+      "value": "https://zkkvrlelruhxvzluduhk.supabase.co",
+      "type": "string"
+    },
+    {
+      "key": "supabase_anon_key",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpra3ZybGVscnVoeHZ6bHVkdWhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU5OTUyNzIsImV4cCI6MjA4MTU3MTI3Mn0.tyK_51VTQNY8yRbQaVSH8_7xn8Jybe5boujBbLRcEpg",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Templates API",
+      "item": [
+        {
+          "name": "Get All Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/templates",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates"]
+            },
+            "description": "Fetch all habit templates ordered by usage count"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Popular Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/templates?popular=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates"],
+              "query": [
+                {
+                  "key": "popular",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Fetch top 6 most popular habit templates"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Templates by Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/templates?category=health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "health",
+                  "description": "Options: health, fitness, mindfulness, learning, work, morning, evening, night, social, creative, finance"
+                }
+              ]
+            },
+            "description": "Fetch templates filtered by category"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Popular Templates by Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/templates?category=fitness&popular=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "fitness"
+                },
+                {
+                  "key": "popular",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Fetch top 6 popular templates in a specific category"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

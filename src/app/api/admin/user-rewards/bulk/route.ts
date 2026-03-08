@@ -1,29 +1,39 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@supabase/supabase-js'
+import { createClient as createServerClient } from '@/lib/supabase/server'
+
+function getServiceClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+}
 
 export async function POST(request: Request) {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  // Check if user is admin
-  const { data: profile } = await supabase
-    .from('user')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  }
-
   try {
+    // Auth check
+    const authClient = await createServerClient()
+    const { data: { user } } = await authClient.auth.getUser()
+    
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const supabase = getServiceClient()
+
+    // Admin role check
+    const { data: role } = await supabase
+      .from('user_admin_role')
+      .select('role_key')
+      .eq('user_id', user.id)
+      .or('expires_at.is.null,expires_at.gt.now()')
+      .single()
+    
+    if (!role || !['super_admin', 'admin'].includes(role.role_key)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const body = await request.json()
     const { type, amount, reason, filter } = body
 
@@ -44,8 +54,17 @@ export async function POST(request: Request) {
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
       query = query.gte('last_login', sevenDaysAgo.toISOString())
     } else if (filter === 'premium') {
-      // Users with active subscriptions
-      query = query.not('subscription_plan', 'is', null)
+      // Users with active subscriptions - join with user_subscription
+      const { data: premiumUsers } = await supabase
+        .from('user_subscription')
+        .select('user_id')
+        .eq('status', 'active')
+      
+      const premiumUserIds = premiumUsers?.map(s => s.user_id) || []
+      if (premiumUserIds.length === 0) {
+        return NextResponse.json({ error: 'No premium users found' }, { status: 400 })
+      }
+      query = query.in('id', premiumUserIds)
     }
 
     const { data: users, error: usersError } = await query
@@ -56,7 +75,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No users match the filter' }, { status: 400 })
     }
 
-    // Update all users' balances
     const userIds = users.map(u => u.id)
 
     // Get current balances

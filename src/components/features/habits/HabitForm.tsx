@@ -5,13 +5,16 @@ import type { HabitWithStatus, HabitCategory, HabitType, HabitFrequency } from '
 import type { CreateHabitRequest, UpdateHabitRequest } from '@/types/api'
 import { useInventory } from '@/lib/hooks/use-inventory'
 import * as LucideIcons from 'lucide-react'
-import { X, Plus, Zap, CheckCircle2, Star, ShoppingCart, Clock, Calendar } from 'lucide-react'
+import { X, Plus, Zap, CheckCircle2, Star, ShoppingCart, Calendar, Copy, AlertTriangle } from 'lucide-react'
 import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, timePresets } from './habitFormConfig'
+import { TypeChangeWarningModal } from './TypeChangeWarningModal'
+import { TimeWindowSection } from './TimeWindowSection'
 
 interface HabitFormProps {
   habit?: HabitWithStatus | null
   onSubmit: (data: CreateHabitRequest | UpdateHabitRequest) => Promise<boolean>
   onCancel: () => void
+  onDuplicate?: (habit: HabitWithStatus) => void
 }
 
 function getIconComponent(iconName: string | any) {
@@ -27,11 +30,14 @@ function getIconComponent(iconName: string | any) {
   return (LucideIcons as any)[pascalCase] || null
 }
 
-export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
+export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormProps) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState<HabitCategory>('general')
   const [type, setType] = useState<HabitType>('boolean')
+  const [originalType, setOriginalType] = useState<HabitType>('boolean')
+  const [showTypeWarning, setShowTypeWarning] = useState(false)
+  const [pendingType, setPendingType] = useState<HabitType | null>(null)
   const [targetValue, setTargetValue] = useState<number>(1)
   const [targetUnit, setTargetUnit] = useState('')
   const [customUnit, setCustomUnit] = useState('')
@@ -72,6 +78,7 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
       setDescription(habit.description || '')
       setCategory(habit.category)
       setType(habit.type)
+      setOriginalType(habit.type)
       setTargetValue(habit.target_value || 1)
       const isPredefined = predefinedUnits.some(u => u.value === habit.target_unit && u.value !== 'other')
       if (isPredefined) setTargetUnit(habit.target_unit || '')
@@ -154,8 +161,47 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
     setReminderTime(time)
   }
 
+  const handleTypeChange = (newType: HabitType) => {
+    if (isEditing && newType !== originalType) {
+      // Show warning modal
+      setPendingType(newType)
+      setShowTypeWarning(true)
+    } else {
+      setType(newType)
+    }
+  }
+
+  const confirmTypeChange = () => {
+    if (pendingType) {
+      setType(pendingType)
+      setPendingType(null)
+    }
+    setShowTypeWarning(false)
+  }
+
+  const cancelTypeChange = () => {
+    setPendingType(null)
+    setShowTypeWarning(false)
+  }
+
+  const handleDuplicate = () => {
+    if (habit && onDuplicate) {
+      onDuplicate(habit)
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <>
+      <TypeChangeWarningModal
+        isOpen={showTypeWarning}
+        onConfirm={confirmTypeChange}
+        onCancel={cancelTypeChange}
+        fromType={originalType}
+        toType={pendingType || originalType}
+        habitName={name}
+        totalCompletions={habit?.total_completions || 0}
+      />
+      <form onSubmit={handleSubmit} className="space-y-6">
       {error && <div className="rounded-xl bg-accent-error/10 p-4 text-sm text-accent-error">{error}</div>}
 
       {/* Name & Description */}
@@ -190,11 +236,27 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
 
       {/* Tracking Type */}
       <div>
-        <label className="mb-3 block text-sm font-medium">Tracking Type *</label>
+        <div className="mb-3 flex items-center justify-between">
+          <label className="text-sm font-medium">Tracking Type *</label>
+          {isEditing && type !== originalType && (
+            <div className="flex items-center gap-1.5 text-xs text-accent-warning">
+              <AlertTriangle size={14} />
+              <span>Type will be changed</span>
+            </div>
+          )}
+        </div>
+        {isEditing && (
+          <div className="mb-3 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-foreground-muted">
+            <p className="flex items-center gap-2">
+              <AlertTriangle size={14} className="text-blue-400" />
+              <span>You can now change the tracking type. Your progress history will be preserved.</span>
+            </p>
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           {habitTypes.map((t) => (
-            <label key={t.value} className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all ${type === t.value ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary/50'} ${isEditing ? 'cursor-not-allowed opacity-60' : ''}`}>
-              <input type="radio" checked={type === t.value} onChange={() => !isEditing && setType(t.value)} disabled={isEditing} className="h-4 w-4 accent-primary" />
+            <label key={t.value} className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all ${type === t.value ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary/50'}`}>
+              <input type="radio" checked={type === t.value} onChange={() => handleTypeChange(t.value)} className="h-4 w-4 accent-primary" />
               <div className="flex-1"><div className="font-medium">{t.label}</div><div className="text-sm text-foreground-muted">{t.desc}</div></div>
             </label>
           ))}
@@ -243,83 +305,15 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
       )}
 
       {/* Time Window */}
-      <div>
-        <label className="mb-3 flex items-center gap-2 text-sm font-medium"><Clock size={16} />Time Window</label>
-        
-        {/* Anytime Toggle - Only show for numeric type */}
-        {type === 'numeric' && (
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStartTime('')
-                setEndTime('')
-                setReminderTime('')
-              }}
-              className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-all ${
-                !startTime && !endTime
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-border bg-background text-foreground-muted hover:border-primary/50'
-              }`}
-            >
-              <Star size={16} /> Anytime
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!startTime) setStartTime('09:00')
-              }}
-              className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-all ${
-                startTime
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-background text-foreground-muted hover:border-primary/50'
-              }`}
-            >
-              <Clock size={16} /> Scheduled
-            </button>
-          </div>
-        )}
-
-        {/* Time inputs - show for boolean always, for numeric only when scheduled */}
-        {(type === 'boolean' || startTime || endTime) && (
-          <>
-            <div className="mb-3 flex flex-wrap gap-2">
-              {timePresets.map((preset) => (
-                <button key={preset.time} type="button" onClick={() => applyTimePreset(preset.time)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${startTime === preset.time ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <label className="mb-1.5 block text-xs text-foreground-muted">Start Time</label>
-                <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs text-foreground-muted">End Time</label>
-                <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs text-foreground-muted">Reminder Time</label>
-                <input type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Reminder only for anytime numeric habits */}
-        {type === 'numeric' && !startTime && !endTime && (
-          <div className="p-4 bg-surface/50 rounded-xl">
-            <label className="mb-1.5 block text-xs text-foreground-muted">Daily Reminder (Optional)</label>
-            <input type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-          </div>
-        )}
-      </div>
+      <TimeWindowSection
+        startTime={startTime}
+        endTime={endTime}
+        reminderTime={reminderTime}
+        onStartTimeChange={setStartTime}
+        onEndTimeChange={setEndTime}
+        onReminderTimeChange={setReminderTime}
+        timePresets={timePresets}
+      />
 
       {/* Habit Duration (for challenges) */}
       <div>
@@ -466,12 +460,25 @@ export function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
       </div>
 
       {/* Actions */}
-      <div className="flex gap-4 border-t border-border pt-6">
-        <button type="button" onClick={onCancel} className="flex-1 rounded-xl border-2 border-border bg-background py-3 font-medium text-foreground transition hover:border-foreground-muted hover:bg-surface">Cancel</button>
-        <button type="submit" disabled={submitting || !name.trim()} className="flex-1 rounded-xl bg-primary py-3 font-semibold text-white shadow-lg shadow-primary/20 transition hover:opacity-90 disabled:opacity-50">
-          {submitting ? 'Saving...' : isEditing ? 'Update Habit' : 'Create Habit'}
-        </button>
+      <div className="border-t border-border pt-6">
+        {isEditing && onDuplicate && (
+          <button
+            type="button"
+            onClick={handleDuplicate}
+            className="mb-3 w-full flex items-center justify-center gap-2 rounded-xl border-2 border-primary bg-primary/5 py-3 font-medium text-primary transition hover:bg-primary/10"
+          >
+            <Copy size={18} />
+            Duplicate Habit
+          </button>
+        )}
+        <div className="flex gap-4">
+          <button type="button" onClick={onCancel} className="flex-1 rounded-xl border-2 border-border bg-background py-3 font-medium text-foreground transition hover:border-foreground-muted hover:bg-surface">Cancel</button>
+          <button type="submit" disabled={submitting || !name.trim()} className="flex-1 rounded-xl bg-primary py-3 font-semibold text-white shadow-lg shadow-primary/20 transition hover:opacity-90 disabled:opacity-50">
+            {submitting ? 'Saving...' : isEditing ? 'Update Habit' : 'Create Habit'}
+          </button>
+        </div>
       </div>
     </form>
+    </>
   )
 }

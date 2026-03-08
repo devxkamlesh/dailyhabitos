@@ -1841,4 +1841,92 @@ export const api = {
       return fetchApi('/features/sidebar')
     },
   },
+
+  // ============================================
+  // TEMPLATES
+  // ============================================
+  templates: {
+    /**
+     * Get all habit templates
+     */
+    async getAll(options?: {
+      category?: string
+      popular?: boolean
+    }): Promise<ApiResponse<Array<{
+      id: string
+      name: string
+      description: string
+      category: string
+      type: 'boolean' | 'numeric'
+      target_value: number | null
+      target_unit: string | null
+      icon: string
+      frequency: string
+      xp_reward: number
+      is_time_based: boolean
+      start_time: string | null
+      end_time: string | null
+      usage_count: number
+      is_active: boolean
+    }>>> {
+      const params = new URLSearchParams()
+      if (options?.category) params.set('category', options.category)
+      if (options?.popular) params.set('popular', 'true')
+      return fetchApi(`/templates?${params}`)
+    },
+
+    /**
+     * Create habit from template
+     */
+    async use(templateId: string, customizations?: {
+      name?: string
+      description?: string
+      category?: string
+      target_value?: number
+      target_unit?: string
+      icon?: string
+      frequency?: string
+      start_time?: string
+      end_time?: string
+    }): Promise<ApiResponse<HabitResponse>> {
+      return fetchApi(`/templates/${templateId}/use`, {
+        method: 'POST',
+        body: JSON.stringify({ customizations }),
+      })
+    },
+  },
+
+  // ============================================
+  // ONBOARDING
+  // ============================================
+  onboarding: {
+    /**
+     * Get onboarding status
+     */
+    async getStatus(): Promise<ApiResponse<{
+      onboarding_completed: boolean
+      tutorial_completed: boolean
+      onboarding_completed_at: string | null
+      tutorial_completed_at: string | null
+      onboarding_version: string | null
+    }>> {
+      return fetchApi('/onboarding/status')
+    },
+
+    /**
+     * Complete onboarding or tutorial
+     */
+    async complete(type: 'onboarding' | 'tutorial'): Promise<ApiResponse<{
+      onboarding_completed: boolean
+      tutorial_completed: boolean
+      onboarding_completed_at: string | null
+      tutorial_completed_at: string | null
+      onboarding_version: string | null
+    }>> {
+      return fetchApi('/onboarding/status', {
+        method: 'POST',
+        body: JSON.stringify({ type }),
+      })
+    },
+  },
 }

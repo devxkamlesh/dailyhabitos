@@ -11,6 +11,7 @@ import {
   type HabitFilter,
   type CategoryFilter,
 } from '@/components/features/habits'
+import { HabitsEmptyState } from './HabitsEmptyState'
 import { Modal } from '@/components/ui/modal'
 import type { HabitWithStatus } from '@/types/database'
 import type { CreateHabitRequest, UpdateHabitRequest } from '@/types/api'
@@ -147,6 +148,39 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
     return false
   }
 
+  const handleDuplicate = async (habit: HabitWithStatus) => {
+    // Create a copy of the habit with a new name
+    const duplicateData: CreateHabitRequest = {
+      name: `${habit.name} (Copy)`,
+      description: habit.description || undefined,
+      category: habit.category,
+      type: habit.type,
+      target_value: habit.target_value || undefined,
+      target_unit: habit.target_unit || undefined,
+      frequency: habit.frequency,
+      days_of_week: habit.days_of_week,
+      start_time: habit.start_time || undefined,
+      end_time: habit.end_time || undefined,
+      reminder_time: habit.reminder_time || undefined,
+      start_date: habit.start_date || undefined,
+      end_date: habit.end_date || undefined,
+      color: habit.color || undefined,
+      icon: habit.icon || undefined,
+      xp_reward: habit.xp_reward,
+      tags: habit.tags || undefined,
+    }
+
+    const response = await api.habits.create(duplicateData)
+    if (response.success) {
+      await refreshHabits()
+      setShowEditForm(false)
+      setEditingHabit(null)
+      return true
+    }
+    setError(response.error || 'Failed to duplicate habit')
+    return false
+  }
+
   const handleToggle = async (id: string) => {
     const response = await api.habits.toggle(id)
     if (response.success) {
@@ -178,6 +212,19 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
         damping: 15,
       },
     },
+  }
+
+  // Show empty state if no habits
+  if (habits.length === 0) {
+    return (
+      <motion.div 
+        className="space-y-6 pb-8"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+      >
+        <HabitsEmptyState />
+      </motion.div>
+    )
   }
 
   return (
@@ -367,6 +414,7 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
           habit={editingHabit} 
           onSubmit={handleSubmit} 
           onCancel={() => { setShowEditForm(false); setEditingHabit(null) }} 
+          onDuplicate={handleDuplicate}
         />
       </Modal>
     </motion.div>
