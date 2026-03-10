@@ -26,11 +26,17 @@ CREATE TABLE IF NOT EXISTS habit_template (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(100) NOT NULL,
   description TEXT,
-  category habit_category NOT NULL DEFAULT 'general',
-  type habit_type NOT NULL DEFAULT 'boolean',
+  category VARCHAR(50) NOT NULL DEFAULT 'general' CHECK (
+    category IN (
+      'morning', 'afternoon', 'evening', 'night',
+      'health', 'fitness', 'work', 'learning',
+      'mindfulness', 'social', 'finance', 'creative', 'general'
+    )
+  ),
+  type VARCHAR(20) NOT NULL DEFAULT 'boolean' CHECK (type IN ('boolean', 'numeric')),
   target_value INTEGER,
   target_unit VARCHAR(50),
-  frequency habit_frequency NOT NULL DEFAULT 'daily',
+  frequency VARCHAR(20) DEFAULT 'daily' CHECK (frequency IN ('daily', 'weekdays', 'weekends', 'custom')),
   days_of_week INTEGER[],
   start_time TIME,
   end_time TIME,
