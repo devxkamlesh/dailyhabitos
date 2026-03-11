@@ -99,7 +99,7 @@ USING (
   EXISTS (
     SELECT 1 FROM user_admin_role
     WHERE user_admin_role.user_id = auth.uid()
-    AND user_admin_role.role IN ('super_admin', 'admin')
+    AND user_admin_role.role_key IN ('super_admin', 'admin')
   )
 );
 
