@@ -162,12 +162,12 @@ INSERT INTO habit_template (name, description, category, type, target_value, tar
 ('No Phone First Hour', 'Start day without distractions', 'work', 'boolean', NULL, NULL, 'weekdays', '#ef4444', 'smartphone', ARRAY['productivity', 'focus'], TRUE, FALSE),
 ('Deep Work Session', 'Focused work time', 'work', 'numeric', 90, 'minutes', 'weekdays', '#6366f1', 'zap', ARRAY['productivity', 'work'], TRUE, TRUE),
 ('Inbox Zero', 'Clear email inbox', 'work', 'boolean', NULL, NULL, 'weekdays', '#3b82f6', 'mail', ARRAY['productivity', 'email'], TRUE, FALSE),
-('Review Goals', 'Check progress on goals', 'work', 'boolean', NULL, NULL, 'weekly', '#eab308', 'target', ARRAY['productivity', 'goals'], TRUE, FALSE),
+('Review Goals', 'Check progress on goals', 'work', 'boolean', NULL, NULL, 'custom', '#eab308', 'target', ARRAY['productivity', 'goals'], TRUE, FALSE),
 
 -- Social & Relationships
-('Call Family', 'Stay connected with loved ones', 'social', 'boolean', NULL, NULL, 'weekly', '#ec4899', 'phone', ARRAY['social', 'family'], TRUE, FALSE),
+('Call Family', 'Stay connected with loved ones', 'social', 'boolean', NULL, NULL, 'custom', '#ec4899', 'phone', ARRAY['social', 'family'], TRUE, FALSE),
 ('Quality Time with Partner', 'Nurture relationship', 'social', 'numeric', 30, 'minutes', 'daily', '#ef4444', 'heart', ARRAY['social', 'relationship'], TRUE, FALSE),
-('Meet Friends', 'Social connection', 'social', 'boolean', NULL, NULL, 'weekly', '#f97316', 'users', ARRAY['social', 'friends'], TRUE, FALSE),
+('Meet Friends', 'Social connection', 'social', 'boolean', NULL, NULL, 'custom', '#f97316', 'users', ARRAY['social', 'friends'], TRUE, FALSE),
 
 -- Creative
 ('Creative Writing', 'Express yourself through writing', 'creative', 'numeric', 30, 'minutes', 'daily', '#ec4899', 'pen-tool', ARRAY['creative', 'writing'], TRUE, FALSE),
@@ -177,7 +177,7 @@ INSERT INTO habit_template (name, description, category, type, target_value, tar
 -- Finance
 ('Track Expenses', 'Monitor spending', 'finance', 'boolean', NULL, NULL, 'daily', '#22c55e', 'dollar-sign', ARRAY['finance', 'budgeting'], TRUE, FALSE),
 ('Save Money', 'Add to savings', 'finance', 'boolean', NULL, NULL, 'daily', '#eab308', 'piggy-bank', ARRAY['finance', 'saving'], TRUE, FALSE),
-('Review Budget', 'Check financial health', 'finance', 'boolean', NULL, NULL, 'weekly', '#6366f1', 'trending-up', ARRAY['finance', 'budgeting'], TRUE, FALSE);
+('Review Budget', 'Check financial health', 'finance', 'boolean', NULL, NULL, 'custom', '#6366f1', 'trending-up', ARRAY['finance', 'budgeting'], TRUE, FALSE);
 
 -- Add comments
 COMMENT ON TABLE habit_template IS 'Pre-configured habit templates for quick start';
