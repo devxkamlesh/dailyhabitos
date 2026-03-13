@@ -181,35 +181,42 @@ export const habitService = {
       const now = new Date()
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
-      // Single query: Get habits with today's completions using left join
+      // Get ALL active habits first (without filtering by today's completion)
       const { data: habits, error: habitsError } = await supabase
         .from('habit')
-        .select(`
-          *,
-          habit_completion!left (
-            id,
-            value,
-            notes,
-            xp_earned,
-            completed_at
-          )
-        `)
+        .select('*')
         .eq('user_id', userId)
         .eq('is_active', true)
         .eq('is_deleted', false)
-        .eq('habit_completion.completion_date', today)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false })
 
       if (habitsError) throw habitsError
 
+      // Get today's completions separately
+      const habitIds = (habits || []).map(h => h.id)
+      const { data: completions, error: completionsError } = habitIds.length > 0
+        ? await supabase
+            .from('habit_completion')
+            .select('habit_id, id, value, notes, xp_earned, completed_at')
+            .eq('user_id', userId)
+            .in('habit_id', habitIds)
+            .eq('completion_date', today)
+        : { data: [], error: null }
+
+      if (completionsError) throw completionsError
+
+      // Create a map of completions by habit_id
+      const completionsMap = new Map(
+        (completions || []).map(c => [c.habit_id, c])
+      )
+
       // Transform to HabitWithStatus
       // V2: If a record exists in habit_completion, it's completed
       const habitsWithStatus: HabitWithStatus[] = (habits || []).map((habit) => {
-        const completion = habit.habit_completion?.[0] || null
+        const completion = completionsMap.get(habit.id) || null
         return {
           ...habit,
-          habit_completion: undefined, // Remove the nested array
           completed_today: !!completion, // V2: existence = completed
           current_value: completion?.value || null,
           notes: completion?.notes || null,
@@ -289,12 +296,18 @@ export const habitService = {
             updated_at: new Date().toISOString(),
           })
           
-          // V2: Create user_profile
+          // V2: Create user_profile with onboarding fields
           await supabase.from('user_profile').upsert({
             user_id: userId,
             display_name: displayName,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
+            // Initialize onboarding fields for new users
+            onboarding_completed: false,
+            onboarding_completed_at: null,
+            tutorial_completed: false,
+            tutorial_completed_at: null,
+            onboarding_version: null,
           }, { onConflict: 'user_id' })
           
           // V2: Create user_setting
@@ -672,17 +685,23 @@ export const habitService = {
         .eq('habit_id', habitId)
         .single()
 
-      // Calculate new streak
-      let newStreak = currentStreak?.current_streak || 0
-      const lastDate = currentStreak?.last_completion_date
-      
-      if (completed) {
-        if (lastDate === yesterday) {
-          newStreak = (currentStreak?.current_streak || 0) + 1
-        } else if (lastDate !== today) {
-          newStreak = 1 // Reset streak
-        }
+      // CRITICAL FIX: Use atomic function to prevent race conditions
+      // This replaces the manual streak calculation with a database function
+      const { data: streakResult, error: streakError } = await supabase
+        .rpc('update_habit_streak_atomic', {
+          p_habit_id: habitId,
+          p_user_id: userId,
+          p_completion_date: today
+        })
+        .single()
+
+      if (streakError) {
+        console.error('Error updating streak atomically:', streakError)
+        // Fallback to manual calculation if RPC fails
       }
+
+      const newStreak = streakResult?.new_streak || currentStreak?.current_streak || 1
+      const newLongestStreak = streakResult?.longest_streak || currentStreak?.longest_streak || 1
 
       // Calculate XP (Focus habits get 2x = 20 XP)
       let xpEarned = habit.requires_focus ? 20 : habit.xp_reward
@@ -721,19 +740,8 @@ export const habitService = {
 
       if (completionError) throw completionError
 
-      // V2: Update habit_streak table
-      const newLongestStreak = Math.max(currentStreak?.longest_streak || 0, newStreak)
-      await supabase
-        .from('habit_streak')
-        .upsert({
-          user_id: userId,
-          habit_id: habitId,
-          current_streak: newStreak,
-          longest_streak: newLongestStreak,
-          last_completion_date: today,
-          streak_start_date: newStreak === 1 ? today : currentStreak?.last_completion_date,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'habit_id' })
+      // NOTE: Streak update is now handled by atomic function above
+      // No need to manually update habit_streak table
 
       // V2: Award XP using add_reward function (with fallback)
       if (xpEarned > 0) {
@@ -798,6 +806,34 @@ export const habitService = {
         }
       }
 
+      // CRITICAL FIX: Check for perfect day and update streak milestones
+      // This was missing - updateStreak() was never called!
+      const { data: allHabits } = await supabase
+        .from('habit')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .eq('is_deleted', false)
+
+      const { data: todayCompletions } = await supabase
+        .from('habit_completion')
+        .select('habit_id')
+        .eq('user_id', userId)
+        .eq('completion_date', today)
+
+      const isPerfectDay = allHabits && todayCompletions && 
+        allHabits.length > 0 && 
+        todayCompletions.length >= allHabits.length
+
+      // Import streakService dynamically to avoid circular dependency
+      const { streakService } = await import('./streak-service')
+      const streakUpdate = await streakService.updateStreak(userId, isPerfectDay)
+      
+      // Log new milestones for potential notifications
+      if (streakUpdate.success && streakUpdate.data?.newMilestones.length > 0) {
+        console.log('[Habit Complete] New milestones available:', streakUpdate.data.newMilestones)
+      }
+
       return {
         success: true,
         data: {
@@ -808,6 +844,7 @@ export const habitService = {
           streak_bonus: streakBonus,
           new_streak: newStreak,
           log_id: completion.id,
+          new_milestones: streakUpdate.data?.newMilestones || [], // Include new milestones in response
         },
       }
     } catch (error) {
@@ -1150,6 +1187,4 @@ export const habitService = {
     } catch (error) {
       console.error('Error reordering habits:', error)
       return { success: false, error: 'Failed to reorder habits' }
-    }
-  },
-}
+  

@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
             created_at: new Date().toISOString(),
           })
 
-          // Create user_profile with all fields
+          // Create user_profile with all fields including onboarding
           await serviceClient.from('user_profile').insert({
             user_id: data.user.id,
             username: username,
@@ -125,6 +125,12 @@ export async function GET(request: NextRequest) {
             privacy_level: 'public',
             show_on_leaderboard: true,
             is_public: true,
+            // Initialize onboarding fields for new users
+            onboarding_completed: false,
+            onboarding_completed_at: null,
+            tutorial_completed: false,
+            tutorial_completed_at: null,
+            onboarding_version: null,
           })
 
           // Create reward_balance

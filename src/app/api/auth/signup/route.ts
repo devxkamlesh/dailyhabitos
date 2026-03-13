@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       console.error('User creation error:', userError)
     }
 
-    // Create user_profile with all fields
+    // Create user_profile with all fields including onboarding
     const { error: profileError } = await serviceClient.from('user_profile').upsert({
       user_id: data.user.id,
       username: username,
@@ -133,6 +133,12 @@ export async function POST(request: NextRequest) {
       privacy_level: 'public',
       show_on_leaderboard: true,
       is_public: true,
+      // Initialize onboarding fields for new users
+      onboarding_completed: false,
+      onboarding_completed_at: null,
+      tutorial_completed: false,
+      tutorial_completed_at: null,
+      onboarding_version: null,
     }, { onConflict: 'user_id' })
 
     if (profileError) {

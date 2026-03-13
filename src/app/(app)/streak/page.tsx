@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { motion } from 'framer-motion'
+import { StreakPageSkeleton } from '@/components/features/streak/StreakPageSkeleton'
+import { SuccessAnimation } from '@/components/ui/success-animation'
 import {
-  Flame, Trophy, Gift, Calendar, Target, Zap, Check, Lock,
+  Flame, Trophy, Gift, Calendar, Target, Zap, Check, Lock, TrendingUp, Award, Star,
 } from 'lucide-react'
 
 interface StreakData {
@@ -35,6 +37,8 @@ export default function StreakPage() {
   const [streakData, setStreakData] = useState<StreakData | null>(null)
   const [milestones, setMilestones] = useState<StreakMilestone[]>([])
   const [claimingMilestone, setClaimingMilestone] = useState<number | null>(null)
+  const [showSuccess, setShowSuccess] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     async function fetchData() {
@@ -97,6 +101,11 @@ export default function StreakPage() {
       })
       if (res.ok) {
         setMilestones((prev) => prev.map((m) => (m.days === days ? { ...m, claimed: true } : m)))
+        const milestone = milestones.find(m => m.days === days)
+        if (milestone) {
+          setSuccessMessage(`${milestone.reward} unlocked! +${milestone.xp} XP`)
+          setShowSuccess(true)
+        }
       }
     } catch (error) {
       console.error('Failed to claim milestone:', error)
@@ -111,7 +120,7 @@ export default function StreakPage() {
     const daysFromToday = 6 - i
     const isCompleted = streakData && streakData.currentStreak > 0 && daysFromToday < streakData.currentStreak
     return {
-      day: date.toLocaleDateString('en', { weekday: 'short' }).charAt(0),
+      day: date.toLocaleDateString('en', { weekday: 'short' }),
       date: date.getDate(),
       isToday: i === 6,
       completed: isCompleted,
@@ -119,182 +128,340 @@ export default function StreakPage() {
   })
 
   if (loading) {
-    return <div className="flex h-64 items-center justify-center"><LoadingSpinner /></div>
+    return <StreakPageSkeleton />
   }
 
   const currentStreak = streakData?.currentStreak || 0
   const longestStreak = streakData?.longestStreak || 0
+  const nextMilestone = milestones.find(m => !m.claimed && currentStreak < m.days)
+  const progressToNext = nextMilestone ? (currentStreak / nextMilestone.days) * 100 : 100
 
   return (
-    <div className="animate-fade-in space-y-6 pb-8">
+    <>
+      <SuccessAnimation 
+        show={showSuccess} 
+        type="trophy" 
+        message={successMessage}
+        onComplete={() => setShowSuccess(false)}
+        duration={2000}
+      />
+      <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex items-center justify-between"
+      >
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Streaks</h1>
-          <p className="text-foreground-muted">Keep the momentum going</p>
+          <h1 className="text-3xl font-bold text-foreground">Streak Tracker</h1>
+          <p className="text-sm text-foreground-muted">Keep the fire burning</p>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-2">
-          <Flame size={18} className="text-accent-warning" />
-          <span className="font-semibold text-accent-warning">{currentStreak} days</span>
-        </div>
-      </div>
+        <motion.div 
+          whileHover={{ scale: 1.05 }}
+          className="flex items-center gap-2 rounded-full border border-accent-warning/30 bg-gradient-to-r from-accent-warning/10 to-accent-warning/5 px-4 py-2"
+        >
+          <Flame size={20} className="text-accent-warning" />
+          <span className="text-xl font-bold text-accent-warning">{currentStreak}</span>
+          <span className="text-sm text-foreground-muted">days</span>
+        </motion.div>
+      </motion.div>
 
-      {/* Current Streak Card */}
-      <div className="rounded-2xl border border-border bg-card p-8 text-center">
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-accent-warning/10">
-          <Flame size={40} className="text-accent-warning" />
-        </div>
-        <p className="text-6xl font-bold text-foreground">{currentStreak}</p>
-        <p className="mt-1 text-lg text-foreground-muted">day streak</p>
-        {currentStreak > 0 && (
-          <p className="mt-3 text-sm text-foreground-muted">
-            {currentStreak >= longestStreak && longestStreak > 0
-              ? "🔥 This is your best streak!"
-              : "Keep going! Don't break the chain!"}
-          </p>
-        )}
-        {currentStreak === 0 && (
-          <p className="mt-3 text-sm text-foreground-muted">Complete a habit today to start your streak!</p>
-        )}
-
-        {/* Week View */}
-        <div className="mt-8 flex justify-center gap-2">
-          {last7Days.map((day, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5">
-              <span className="text-xs text-foreground-muted">{day.day}</span>
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl transition-all ${
-                day.isToday
-                  ? 'bg-primary text-white'
-                  : day.completed
-                    ? 'bg-accent-warning/20 text-accent-warning'
-                    : 'bg-surface text-foreground-muted'
-              }`}>
-                {day.completed && !day.isToday ? (
-                  <Flame size={16} />
-                ) : day.isToday ? (
-                  <Target size={16} />
-                ) : (
-                  <span className="text-xs">{day.date}</span>
-                )}
-              </div>
+      {/* Hero Streak Card */}
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.1 }}
+        className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-accent-warning/5 p-6"
+      >
+        <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-accent-warning/5 blur-3xl" />
+        
+        <div className="relative grid gap-6 lg:grid-cols-2">
+          {/* Left: Current Streak */}
+          <div className="flex items-center gap-4 lg:gap-6">
+            <motion.div 
+              whileHover={{ scale: 1.1, rotate: 5 }}
+              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-warning/20 to-accent-warning/10"
+            >
+              <Flame size={48} className="text-accent-warning" />
+            </motion.div>
+            <div>
+              <p className="text-5xl font-bold text-foreground">{currentStreak}</p>
+              <p className="text-sm text-foreground-muted">day streak</p>
+              {currentStreak > 0 && (
+                <motion.div 
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 }}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-accent-success/30 bg-accent-success/10 px-3 py-1"
+                >
+                  {currentStreak >= longestStreak && longestStreak > 0 ? (
+                    <>
+                      <Star size={14} className="text-accent-success" />
+                      <span className="text-xs font-medium text-accent-success">Personal Best!</span>
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp size={14} className="text-primary" />
+                      <span className="text-xs font-medium text-primary">Keep going!</span>
+                    </>
+                  )}
+                </motion.div>
+              )}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-warning/10">
-            <Trophy size={20} className="text-accent-warning" />
+          {/* Right: Week View */}
+          <div>
+            <h3 className="mb-3 text-xs font-semibold text-foreground-muted">THIS WEEK</h3>
+            <div className="grid grid-cols-7 gap-2">
+              {last7Days.map((day, i) => (
+                <motion.div 
+                  key={i} 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 + i * 0.05 }}
+                  className="flex flex-col items-center gap-1.5"
+                >
+                  <span className="text-xs font-medium text-foreground-muted">{day.day.slice(0, 3)}</span>
+                  <motion.div 
+                    whileHover={{ scale: 1.1 }}
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl transition-all ${
+                      day.isToday
+                        ? 'bg-gradient-to-br from-accent-warning to-accent-warning/80 text-white shadow-md'
+                        : day.completed
+                          ? 'bg-gradient-to-br from-accent-warning/20 to-accent-warning/10 text-accent-warning'
+                          : 'bg-surface text-foreground-muted'
+                    }`}
+                  >
+                    {day.completed || day.isToday ? (
+                      <Flame size={20} />
+                    ) : (
+                      <span className="text-xs font-medium">{day.date}</span>
+                    )}
+                  </motion.div>
+                </motion.div>
+              ))}
+            </div>
           </div>
-          <p className="text-2xl font-semibold text-foreground">{longestStreak}</p>
+        </div>
+      </motion.div>
+
+      {/* Stats Grid + Next Milestone Combined */}
+      <div className="grid gap-4 lg:grid-cols-4">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          whileHover={{ scale: 1.02 }}
+          className="rounded-xl border border-border bg-gradient-to-br from-card to-surface p-5"
+        >
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-accent-warning/10">
+            <Trophy size={24} className="text-accent-warning" />
+          </div>
+          <p className="text-3xl font-bold text-foreground">{longestStreak}</p>
           <p className="text-sm text-foreground-muted">Best Streak</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-purple/10">
-            <Calendar size={20} className="text-accent-purple" />
+        </motion.div>
+
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          whileHover={{ scale: 1.02 }}
+          className="rounded-xl border border-border bg-gradient-to-br from-card to-surface p-5"
+        >
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-accent-purple/10">
+            <Calendar size={24} className="text-accent-purple" />
           </div>
-          <p className="text-2xl font-semibold text-foreground">{streakData?.perfectDays || 0}</p>
+          <p className="text-3xl font-bold text-foreground">{streakData?.perfectDays || 0}</p>
           <p className="text-sm text-foreground-muted">Perfect Days</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-success/10">
-            <Zap size={20} className="text-accent-success" />
+        </motion.div>
+
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          whileHover={{ scale: 1.02 }}
+          className="rounded-xl border border-border bg-gradient-to-br from-card to-surface p-5"
+        >
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+            <Award size={24} className="text-primary" />
           </div>
-          <p className="text-2xl font-semibold text-foreground">
-            {currentStreak > 0 ? Math.round((currentStreak / Math.max(longestStreak, 1)) * 100) : 0}%
+          <p className="text-3xl font-bold text-foreground">
+            {milestones.filter(m => m.claimed).length}/{milestones.length}
           </p>
-          <p className="text-sm text-foreground-muted">Of Best Streak</p>
-        </div>
+          <p className="text-sm text-foreground-muted">Milestones</p>
+        </motion.div>
+
+        {/* Next Milestone */}
+        {nextMilestone && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            whileHover={{ scale: 1.02 }}
+            className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-5"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold text-foreground-muted">NEXT MILESTONE</p>
+              <p className="text-2xl font-bold text-primary">{nextMilestone.days - currentStreak}d</p>
+            </div>
+            <div className="mb-3 h-2 overflow-hidden rounded-full bg-surface">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${progressToNext}%` }}
+                transition={{ delay: 0.5, duration: 0.8 }}
+                className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
+              />
+            </div>
+            <p className="text-sm text-foreground-muted">{nextMilestone.reward}</p>
+          </motion.div>
+        )}
       </div>
 
       {/* Milestones */}
-      <div className="rounded-2xl border border-border bg-card p-6">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="font-semibold text-foreground">Milestones</h2>
-            <p className="text-sm text-foreground-muted">Earn rewards for maintaining your streak</p>
-          </div>
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="rounded-xl border border-border bg-card p-6"
+      >
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Milestone Rewards</h2>
+          <p className="text-sm text-foreground-muted">Earn XP and coins for maintaining your streak</p>
         </div>
 
         <div className="space-y-3">
-          {milestones.map((milestone) => {
+          {milestones.map((milestone, index) => {
             const isReached = currentStreak >= milestone.days
             const canClaim = isReached && !milestone.claimed
             const progress = Math.min(100, (currentStreak / milestone.days) * 100)
 
             return (
-              <div key={milestone.days}
+              <motion.div 
+                key={milestone.days}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.5 + index * 0.05 }}
+                whileHover={{ scale: 1.01 }}
                 className={`relative overflow-hidden rounded-xl border p-4 transition-all ${
-                  milestone.claimed ? 'border-accent-success/30 bg-accent-success/5'
-                  : canClaim ? 'border-accent-warning/50 bg-accent-warning/5'
-                  : 'border-border bg-surface'
-                }`}>
+                  milestone.claimed 
+                    ? 'border-accent-success/30 bg-gradient-to-r from-accent-success/5 to-transparent'
+                    : canClaim 
+                    ? 'border-accent-warning/50 bg-gradient-to-r from-accent-warning/5 to-transparent'
+                    : 'border-border bg-surface'
+                }`}
+              >
                 {!milestone.claimed && !isReached && (
-                  <div className="absolute inset-y-0 left-0 bg-accent-warning/10 transition-all" style={{ width: `${progress}%` }} />
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ delay: 0.6 + index * 0.05, duration: 0.5 }}
+                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary/10 to-transparent" 
+                  />
                 )}
 
-                <div className="relative flex items-center justify-between">
+                <div className="relative flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                      milestone.claimed ? 'bg-accent-success/20' : isReached ? 'bg-accent-warning/20' : 'bg-card'
-                    }`}>
-                      {milestone.claimed ? <Check size={20} className="text-accent-success" />
-                        : isReached ? <Gift size={20} className="text-accent-warning" />
-                        : <Lock size={20} className="text-foreground-muted" />}
-                    </div>
+                    <motion.div 
+                      whileHover={{ scale: 1.1, rotate: 5 }}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                        milestone.claimed 
+                          ? 'bg-accent-success/20' 
+                          : isReached 
+                          ? 'bg-accent-warning/20' 
+                          : 'bg-card'
+                      }`}
+                    >
+                      {milestone.claimed ? (
+                        <Check size={20} className="text-accent-success" />
+                      ) : isReached ? (
+                        <Gift size={20} className="text-accent-warning" />
+                      ) : (
+                        <Lock size={20} className="text-foreground-muted" />
+                      )}
+                    </motion.div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-foreground">{milestone.days} Days</span>
-                        <span className="text-sm text-foreground-muted">• {milestone.reward}</span>
+                        <span className="text-lg font-bold text-foreground">{milestone.days}d</span>
+                        <span className="text-sm text-foreground-muted">{milestone.reward}</span>
                       </div>
-                      <div className="mt-1 flex gap-2">
-                        <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">+{milestone.xp} XP</span>
-                        <span className="rounded-md bg-accent-warning/10 px-2 py-0.5 text-xs font-medium text-accent-warning">+{milestone.coins} Coins</span>
+                      <div className="mt-1.5 flex gap-2">
+                        <span className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
+                          <Zap size={12} />
+                          {milestone.xp}
+                        </span>
+                        <span className="flex items-center gap-1 rounded bg-accent-warning/10 px-2 py-1 text-xs font-semibold text-accent-warning">
+                          <Trophy size={12} />
+                          {milestone.coins}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center">
                     {!milestone.claimed && !isReached && (
-                      <span className="text-sm text-foreground-muted">{milestone.days - currentStreak} days left</span>
+                      <span className="text-sm font-medium text-foreground-muted">{milestone.days - currentStreak}d</span>
                     )}
                     {canClaim && (
-                      <button onClick={() => handleClaimMilestone(milestone.days)} disabled={claimingMilestone === milestone.days}
-                        className="rounded-lg bg-accent-warning px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50">
+                      <motion.button 
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleClaimMilestone(milestone.days)} 
+                        disabled={claimingMilestone === milestone.days}
+                        className="rounded-lg bg-gradient-to-r from-accent-warning to-accent-warning/80 px-5 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
                         {claimingMilestone === milestone.days ? 'Claiming...' : 'Claim'}
-                      </button>
+                      </motion.button>
                     )}
-                    {milestone.claimed && <span className="text-sm font-medium text-accent-success">Claimed!</span>}
+                    {milestone.claimed && (
+                      <div className="flex items-center gap-1.5 rounded bg-accent-success/10 px-3 py-1.5">
+                        <Check size={14} className="text-accent-success" />
+                        <span className="text-sm font-semibold text-accent-success">Claimed</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )
           })}
         </div>
-      </div>
+      </motion.div>
 
       {/* Tips */}
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <h3 className="mb-4 font-medium text-foreground">Streak Tips</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-xl bg-surface p-4">
-            <Zap size={18} className="mt-0.5 text-primary" />
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className="rounded-xl border border-border bg-gradient-to-br from-primary/5 to-transparent p-5"
+      >
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
+          <Zap size={20} className="text-primary" />
+          Streak Tips
+        </h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          <motion.div 
+            whileHover={{ scale: 1.02 }}
+            className="flex items-start gap-3 rounded-lg border border-border bg-card p-4"
+          >
+            <Target size={20} className="mt-0.5 shrink-0 text-primary" />
             <div>
-              <p className="text-sm font-medium text-foreground">Complete at least 1 habit daily</p>
-              <p className="text-xs text-foreground-muted">Any habit completion counts toward your streak</p>
+              <p className="text-sm font-semibold text-foreground">Complete 1 habit daily</p>
+              <p className="text-xs text-foreground-muted">Any habit counts</p>
             </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-xl bg-surface p-4">
-            <Trophy size={18} className="mt-0.5 text-accent-warning" />
+          </motion.div>
+          <motion.div 
+            whileHover={{ scale: 1.02 }}
+            className="flex items-start gap-3 rounded-lg border border-border bg-card p-4"
+          >
+            <Trophy size={20} className="mt-0.5 shrink-0 text-accent-warning" />
             <div>
-              <p className="text-sm font-medium text-foreground">Claim milestone rewards</p>
-              <p className="text-xs text-foreground-muted">Earn XP and coins for reaching streak goals</p>
+              <p className="text-sm font-semibold text-foreground">Claim rewards</p>
+              <p className="text-xs text-foreground-muted">Don't forget XP & coins</p>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
     </div>
+    </>
   )
 }

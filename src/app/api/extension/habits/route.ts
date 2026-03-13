@@ -30,27 +30,44 @@ export async function GET(request: NextRequest) {
     const now = new Date()
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
-    // Get habits with today's completions
-    const { data: habits, error } = await supabase
+    // Get ALL active habits first
+    const { data: habits, error: habitsError } = await supabase
       .from('habit')
-      .select(`
-        id, name, icon, category, type, target_value,
-        habit_completion!left (id, value)
-      `)
+      .select('id, name, icon, category, type, target_value')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .eq('is_deleted', false)
-      .eq('habit_completion.completion_date', today)
       .order('sort_order', { ascending: true })
 
-    if (error) {
-      console.error('Error fetching habits:', error)
+    if (habitsError) {
+      console.error('Error fetching habits:', habitsError)
       return NextResponse.json({ error: 'Failed to fetch habits' }, { status: 500 })
     }
 
+    // Get today's completions separately
+    const habitIds = (habits || []).map(h => h.id)
+    const { data: completions, error: completionsError } = habitIds.length > 0
+      ? await supabase
+          .from('habit_completion')
+          .select('habit_id, id, value')
+          .eq('user_id', user.id)
+          .in('habit_id', habitIds)
+          .eq('completion_date', today)
+      : { data: [], error: null }
+
+    if (completionsError) {
+      console.error('Error fetching completions:', completionsError)
+      return NextResponse.json({ error: 'Failed to fetch completions' }, { status: 500 })
+    }
+
+    // Create a map of completions by habit_id
+    const completionsMap = new Map(
+      (completions || []).map((c: any) => [c.habit_id, c])
+    )
+
     // Format habits for extension
     const formattedHabits = (habits || []).map((habit: any) => {
-      const completion = habit.habit_completion?.[0]
+      const completion = completionsMap.get(habit.id)
       const isCompleted = habit.type === 'numeric'
         ? (completion?.value || 0) >= (habit.target_value || 1)
         : !!completion

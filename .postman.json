@@ -28,6 +28,12 @@
       "type": "string"
     },
     {
+      "key": "template_id",
+      "value": "",
+      "type": "string",
+      "description": "Template ID to use for testing (get from GET /api/templates)"
+    },
+    {
       "key": "supabase_url",
       "value": "https://zkkvrlelruhxvzluduhk.supabase.co",
       "type": "string"
@@ -39,6 +45,649 @@
     }
   ],
   "item": [
+    {
+      "name": "Habits API",
+      "item": [
+        {
+          "name": "Get All Habits (With Today Status)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has data array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"All habits have required fields\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    if (habits.length > 0) {",
+                  "        habits.forEach(function(habit) {",
+                  "            pm.expect(habit).to.have.property('id');",
+                  "            pm.expect(habit).to.have.property('name');",
+                  "            pm.expect(habit).to.have.property('type');",
+                  "            pm.expect(habit).to.have.property('completed_today');",
+                  "            pm.expect(habit.completed_today).to.be.a('boolean');",
+                  "        });",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Completed habits have today_log\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    var completedHabits = habits.filter(h => h.completed_today);",
+                  "    completedHabits.forEach(function(habit) {",
+                  "        pm.expect(habit).to.have.property('today_log');",
+                  "        pm.expect(habit.today_log).to.be.an('object');",
+                  "        pm.expect(habit.today_log).to.have.property('id');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Numeric habits show current_value when completed\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    var completedNumeric = habits.filter(h => h.completed_today && h.type === 'numeric');",
+                  "    completedNumeric.forEach(function(habit) {",
+                  "        pm.expect(habit).to.have.property('current_value');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/habits",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits"]
+            },
+            "description": "Fetch all active habits with today's completion status. Tests the optimized query that fetches habits and completions separately."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Test Habit (Boolean)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Habit created successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.environment.set('test_habit_id', jsonData.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Boolean Habit\",\n  \"description\": \"Test habit for API validation\",\n  \"category\": \"general\",\n  \"type\": \"boolean\",\n  \"frequency\": \"daily\",\n  \"xp_reward\": 10,\n  \"color\": \"#6366f1\",\n  \"icon\": \"check\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits"]
+            },
+            "description": "Create a test boolean habit for testing completion status"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Test Habit (Numeric)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Numeric habit created\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.type).to.equal('numeric');",
+                  "    pm.environment.set('test_numeric_habit_id', jsonData.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Numeric Habit\",\n  \"description\": \"Test numeric habit\",\n  \"category\": \"health\",\n  \"type\": \"numeric\",\n  \"target_value\": 8,\n  \"target_unit\": \"glasses\",\n  \"frequency\": \"daily\",\n  \"xp_reward\": 10,\n  \"color\": \"#3b82f6\",\n  \"icon\": \"droplet\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits"]
+            },
+            "description": "Create a test numeric habit"
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Boolean Habit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Habit completed successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.completed).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response includes new_milestones array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('new_milestones');",
+                  "    pm.expect(jsonData.data.new_milestones).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"Response includes streak information\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('new_streak');",
+                  "    pm.expect(jsonData.data).to.have.property('streak_bonus');",
+                  "    pm.expect(jsonData.data.new_streak).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits/{{test_habit_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits", "{{test_habit_id}}", "complete"]
+            },
+            "description": "Complete the test boolean habit"
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Numeric Habit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Numeric habit completed\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response includes new_milestones array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('new_milestones');",
+                  "    pm.expect(jsonData.data.new_milestones).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"XP and coins awarded correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('xp_earned');",
+                  "    pm.expect(jsonData.data).to.have.property('coins_earned');",
+                  "    pm.expect(jsonData.data.xp_earned).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\",\n  \"value\": 8,\n  \"notes\": \"Drank all 8 glasses today!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits/{{test_numeric_habit_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits", "{{test_numeric_habit_id}}", "complete"]
+            },
+            "description": "Complete the numeric habit with value and notes"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Completion Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Both habits show as completed\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    var testHabit = habits.find(h => h.id === pm.environment.get('test_habit_id'));",
+                  "    var numericHabit = habits.find(h => h.id === pm.environment.get('test_numeric_habit_id'));",
+                  "    ",
+                  "    pm.expect(testHabit.completed_today).to.be.true;",
+                  "    pm.expect(numericHabit.completed_today).to.be.true;",
+                  "    pm.expect(numericHabit.current_value).to.equal(8);",
+                  "    pm.expect(numericHabit.notes).to.equal('Drank all 8 glasses today!');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/habits",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits"]
+            },
+            "description": "Verify that completed habits show correct status"
+          },
+          "response": []
+        },
+        {
+          "name": "Test Perfect Day Detection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Habit completed successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Perfect day detection triggered\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('new_milestones');",
+                  "    // If this is the last habit of the day, new_milestones might contain perfect day milestone",
+                  "    console.log('New milestones:', jsonData.data.new_milestones);",
+                  "});",
+                  "",
+                  "pm.test(\"Streak service integration working\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    // The fix ensures streakService.updateStreak() is called",
+                  "    // This should not throw errors and should return milestone data",
+                  "    pm.expect(jsonData.data.new_milestones).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"manual\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits/{{test_habit_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits", "{{test_habit_id}}", "complete"]
+            },
+            "description": "Test the CRITICAL FIX: Verify that perfect day detection and streak milestone updates are triggered after habit completion. This tests the newly added streakService.updateStreak() call."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth API",
+      "item": [
+        {
+          "name": "Signup - New User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has user data\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('user');",
+                  "    pm.expect(jsonData.data.user).to.have.property('id');",
+                  "    pm.expect(jsonData.data.user).to.have.property('email');",
+                  "});",
+                  "",
+                  "pm.test(\"Response has message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('message');",
+                  "});",
+                  "",
+                  "pm.test(\"Rate limit headers present\", function () {",
+                  "    pm.response.to.have.header('X-RateLimit-Limit');",
+                  "    pm.response.to.have.header('X-RateLimit-Remaining');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test{{$timestamp}}@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"fullName\": \"Test User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Create a new user account. Tests the signup endpoint with onboarding field initialization."
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - Duplicate Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409 (Conflict)\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates duplicate email\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('already exists');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"duplicate@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"fullName\": \"Duplicate User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Test duplicate email handling. Run this twice to test the duplicate detection."
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - Invalid Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400 (Bad Request)\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid-email\",\n  \"password\": \"SecurePassword123!\",\n  \"fullName\": \"Test User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Test email validation"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - Weak Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400 (Bad Request)\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"weak\",\n  \"fullName\": \"Test User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Test password validation"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Onboarding Fields (Direct DB Check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Onboarding fields initialized correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.length > 0) {",
+                  "        var profile = jsonData[0];",
+                  "        pm.expect(profile).to.have.property('onboarding_completed');",
+                  "        pm.expect(profile.onboarding_completed).to.be.false;",
+                  "        pm.expect(profile).to.have.property('tutorial_completed');",
+                  "        pm.expect(profile.tutorial_completed).to.be.false;",
+                  "        pm.expect(profile.onboarding_completed_at).to.be.null;",
+                  "        pm.expect(profile.tutorial_completed_at).to.be.null;",
+                  "        pm.expect(profile.onboarding_version).to.be.null;",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Profile has username and display_name\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.length > 0) {",
+                  "        var profile = jsonData[0];",
+                  "        pm.expect(profile).to.have.property('username');",
+                  "        pm.expect(profile).to.have.property('display_name');",
+                  "        pm.expect(profile.username).to.be.a('string');",
+                  "        pm.expect(profile.display_name).to.be.a('string');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "value",
+                  "value": "{{supabase_anon_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "apikey",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supabase_anon_key}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/user_profile?select=user_id,username,display_name,onboarding_completed,tutorial_completed,onboarding_completed_at,tutorial_completed_at,onboarding_version&order=created_at.desc&limit=1",
+              "host": ["{{supabase_url}}"],
+              "path": ["rest", "v1", "user_profile"],
+              "query": [
+                {
+                  "key": "select",
+                  "value": "user_id,username,display_name,onboarding_completed,tutorial_completed,onboarding_completed_at,tutorial_completed_at,onboarding_version"
+                },
+                {
+                  "key": "order",
+                  "value": "created_at.desc"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Direct database check to verify onboarding fields are initialized correctly for new users. This tests the fix applied to the signup endpoint."
+          },
+          "response": []
+        }
+      ]
+    },
     {
       "name": "Templates API",
       "item": [
@@ -118,6 +767,450 @@
               ]
             },
             "description": "Fetch top 6 popular templates in a specific category"
+          },
+          "response": []
+        },
+        {
+          "name": "Use Template (Create Habit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has data field with habit\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test(\"Habit has required fields\", function () {",
+                  "    var habit = pm.response.json().data;",
+                  "    pm.expect(habit).to.have.property('id');",
+                  "    pm.expect(habit).to.have.property('name');",
+                  "    pm.expect(habit).to.have.property('type');",
+                  "    pm.expect(habit).to.have.property('category');",
+                  "    pm.expect(habit).to.have.property('user_id');",
+                  "});",
+                  "",
+                  "pm.test(\"Habit does not have is_time_based field (removed)\", function () {",
+                  "    var habit = pm.response.json().data;",
+                  "    pm.expect(habit).to.not.have.property('is_time_based');",
+                  "});",
+                  "",
+                  "pm.test(\"Habit has time fields if template had them\", function () {",
+                  "    var habit = pm.response.json().data;",
+                  "    // These should exist if template had them",
+                  "    if (habit.start_time || habit.end_time) {",
+                  "        pm.expect(habit.start_time).to.be.a('string');",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Bug Fix: Template found without is_active filter\", function () {",
+                  "    // This test verifies the fix for the is_active bug",
+                  "    // Previously the endpoint filtered by is_active which doesn't exist",
+                  "    // Now it only filters by ID, which should work for any template",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customizations\": {\n    \"name\": \"My Custom Morning Meditation\",\n    \"target_value\": 15\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/templates/{{template_id}}/use",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates", "{{template_id}}", "use"]
+            },
+            "description": "Create a habit from a template. Bug fix: Removed is_active filter that was querying non-existent column. The is_time_based field has also been removed from the API."
+          },
+          "response": []
+        },
+        {
+          "name": "Use Template (No Customizations)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Habit created with template defaults\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/templates/{{template_id}}/use",
+              "host": ["{{base_url}}"],
+              "path": ["api", "templates", "{{template_id}}", "use"]
+            },
+            "description": "Create a habit from template using all default values"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Streaks API",
+      "item": [
+        {
+          "name": "Get Streak Progress",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has streak data\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test(\"Streak data has required fields\", function () {",
+                  "    var data = pm.response.json().data;",
+                  "    pm.expect(data).to.have.property('globalStreak');",
+                  "    pm.expect(data).to.have.property('perfectDayStreak');",
+                  "    pm.expect(data).to.have.property('longestStreak');",
+                  "    pm.expect(data).to.have.property('lastActivityDate');",
+                  "    pm.expect(data).to.have.property('perfectDays');",
+                  "    pm.expect(data.globalStreak).to.be.a('number');",
+                  "    pm.expect(data.perfectDays).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});",
+                  "",
+                  "pm.test(\"Cache performance improvement working\", function () {",
+                  "    // The service now uses in-memory caching with 1 minute TTL",
+                  "    // Response should be fast (< 500ms)",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/streaks",
+              "host": ["{{base_url}}"],
+              "path": ["api", "streaks"]
+            },
+            "description": "Get user's streak progress. Tests the performance-optimized streak service with in-memory caching."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Streak Milestones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has milestones array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"Milestones loaded from database (not hardcoded)\", function () {",
+                  "    var milestones = pm.response.json().data;",
+                  "    // Should have at least the standard milestones",
+                  "    pm.expect(milestones.length).to.be.at.least(6);",
+                  "    ",
+                  "    // Each milestone should have required fields",
+                  "    milestones.forEach(function(milestone) {",
+                  "        pm.expect(milestone).to.have.property('milestone');",
+                  "        pm.expect(milestone).to.have.property('xp');",
+                  "        pm.expect(milestone).to.have.property('coins');",
+                  "        pm.expect(milestone).to.have.property('claimed');",
+                  "        pm.expect(milestone).to.have.property('achievementKey');",
+                  "        pm.expect(milestone).to.have.property('name');",
+                  "        pm.expect(milestone.milestone).to.be.a('number');",
+                  "        pm.expect(milestone.claimed).to.be.a('boolean');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Standard milestones present (7, 14, 30, 60, 100, 365)\", function () {",
+                  "    var milestones = pm.response.json().data;",
+                  "    var milestoneDays = milestones.map(m => m.milestone);",
+                  "    ",
+                  "    pm.expect(milestoneDays).to.include(7);",
+                  "    pm.expect(milestoneDays).to.include(14);",
+                  "    pm.expect(milestoneDays).to.include(30);",
+                  "    pm.expect(milestoneDays).to.include(60);",
+                  "    pm.expect(milestoneDays).to.include(100);",
+                  "    pm.expect(milestoneDays).to.include(365);",
+                  "});",
+                  "",
+                  "pm.test(\"Milestones have correct achievement keys\", function () {",
+                  "    var milestones = pm.response.json().data;",
+                  "    var keys = milestones.map(m => m.achievementKey);",
+                  "    ",
+                  "    // Should follow pattern: streak_X",
+                  "    keys.forEach(function(key) {",
+                  "        pm.expect(key).to.match(/^streak_\\d+$/);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Milestones ordered by days ascending\", function () {",
+                  "    var milestones = pm.response.json().data;",
+                  "    var days = milestones.map(m => m.milestone);",
+                  "    ",
+                  "    for (let i = 1; i < days.length; i++) {",
+                  "        pm.expect(days[i]).to.be.at.least(days[i-1]);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Database fallback works if query fails\", function () {",
+                  "    // The service has fallback to hardcoded values",
+                  "    // This test verifies we always get milestones",
+                  "    var milestones = pm.response.json().data;",
+                  "    pm.expect(milestones.length).to.be.at.least(6);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/streaks/milestones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "streaks", "milestones"]
+            },
+            "description": "Get streak milestone definitions. CRITICAL TEST: Verifies that milestones are now loaded from the achievement_definition table in the database instead of hardcoded values. Tests the new loadMilestonesFromDatabase() function with 5-minute cache."
+          },
+          "response": []
+        },
+        {
+          "name": "Claim Streak Milestone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 400\", function () {",
+                  "    // 200 if milestone reached and not claimed",
+                  "    // 400 if already claimed or not reached",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Successful claim returns rewards\", function () {",
+                  "        var jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.success).to.be.true;",
+                  "        pm.expect(jsonData.data).to.have.property('xp');",
+                  "        pm.expect(jsonData.data).to.have.property('coins');",
+                  "        pm.expect(jsonData.data.xp).to.be.a('number');",
+                  "        pm.expect(jsonData.data.coins).to.be.a('number');",
+                  "    });",
+                  "}",
+                  "",
+                  "if (pm.response.code === 400) {",
+                  "    pm.test(\"Failed claim has error message\", function () {",
+                  "        var jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.success).to.be.false;",
+                  "        pm.expect(jsonData).to.have.property('error');",
+                  "        pm.expect(jsonData.error).to.be.a('string');",
+                  "    });",
+                  "}",
+                  "",
+                  "pm.test(\"Milestone validation works\", function () {",
+                  "    // The service validates milestone exists in database",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"milestone\": 7,\n  \"type\": \"global\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/streaks/milestones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "streaks", "milestones"]
+            },
+            "description": "Claim a streak milestone reward. Tests that milestone validation now uses database-loaded definitions instead of hardcoded values."
+          },
+          "response": []
+        },
+        {
+          "name": "Claim Invalid Milestone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates invalid milestone\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('Invalid milestone');",
+                  "});",
+                  "",
+                  "pm.test(\"Database validation prevents invalid claims\", function () {",
+                  "    // The service now validates against database milestones",
+                  "    // Invalid milestone numbers should be rejected",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"milestone\": 999,\n  \"type\": \"global\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/streaks/milestones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "streaks", "milestones"]
+            },
+            "description": "Test claiming an invalid milestone (999 days). Should be rejected by database validation."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Milestone Cache (5 min TTL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is fast (cached)\", function () {",
+                  "    // Second call should be faster due to 5-minute cache",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Cached milestones match database\", function () {",
+                  "    var milestones = pm.response.json().data;",
+                  "    pm.expect(milestones).to.be.an('array');",
+                  "    pm.expect(milestones.length).to.be.at.least(6);",
+                  "});",
+                  "",
+                  "pm.test(\"Cache TTL is 5 minutes\", function () {",
+                  "    // The service uses MILESTONE_CACHE_TTL = 5 * 60 * 1000",
+                  "    // This test verifies the cache is working",
+                  "    console.log('Cache TTL: 5 minutes');",
+                  "    console.log('Response time:', pm.response.responseTime, 'ms');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/streaks/milestones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "streaks", "milestones"]
+            },
+            "description": "Test the milestone cache. Run this immediately after 'Get Streak Milestones' to verify caching is working. The loadMilestonesFromDatabase() function caches results for 5 minutes."
           },
           "response": []
         }

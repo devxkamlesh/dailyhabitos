@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { HabitsPageClient } from '@/components/features/habits'
-import HabitsLoading from './loading'
+import { HabitsPageSkeleton } from '@/components/features/habits/HabitsPageSkeleton'
 
 // Server-side data fetching
 async function getHabitsData() {
@@ -27,26 +27,32 @@ async function getHabitsData() {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   // V2: Fetch habits and streak in parallel
-  const [habitsResult, streakResult] = await Promise.all([
+  const [habitsResult, streakResult, completionsResult] = await Promise.all([
+    // Get ALL active habits first (without filtering by today's completion)
     supabase
       .from('habit')
-      .select(`
-        *,
-        habit_completion!left (
-          id, value, notes, xp_earned, completed_at
-        )
-      `)
+      .select('*')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .eq('is_deleted', false)
-      .eq('habit_completion.completion_date', today)
       .order('sort_order', { ascending: true }),
     // V2: Get all streaks and find max (handles no records case)
     supabase
       .from('habit_streak')
       .select('current_streak, longest_streak')
+      .eq('user_id', user.id),
+    // Get today's completions separately
+    supabase
+      .from('habit_completion')
+      .select('habit_id, id, value, notes, xp_earned, completed_at')
       .eq('user_id', user.id)
+      .eq('completion_date', today)
   ])
+
+  // Create a map of today's completions by habit_id
+  const completionsMap = new Map(
+    (completionsResult.data || []).map((c: any) => [c.habit_id, c])
+  )
 
   // V2: Calculate max streak from all habit streaks
   const streaks = streakResult.data || []
@@ -55,7 +61,7 @@ async function getHabitsData() {
 
   // Transform habits data with consistent completion logic
   const transformedHabits = (habitsResult.data || []).map((habit: any) => {
-    const log = habit.habit_completion?.[0]
+    const log = completionsMap.get(habit.id)
     const currentValue = log?.value || 0
     const targetValue = habit.target_value || 1
     
@@ -68,7 +74,6 @@ async function getHabitsData() {
     
     return {
       ...habit,
-      habit_completion: undefined,
       completed_today: completedToday,
       current_value: currentValue,
     }
@@ -93,7 +98,7 @@ export default async function HabitsPage() {
   }
 
   return (
-    <Suspense fallback={<HabitsLoading />}>
+    <Suspense fallback={<HabitsPageSkeleton />}>
       <HabitsPageClient 
         initialHabits={data.habits} 
         globalStreak={data.globalStreak}

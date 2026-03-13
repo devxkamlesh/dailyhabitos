@@ -88,17 +88,62 @@ export interface ServiceResult<T> {
 }
 
 // ============================================
-// STREAK MILESTONES CONFIG (maps to achievement_definition)
+// STREAK MILESTONES CONFIG (now loaded from database)
 // ============================================
 
-const STREAK_MILESTONES = [7, 14, 30, 60, 100, 365]
-const MILESTONE_ACHIEVEMENT_MAP: Record<number, { key: string; name: string; xp: number; coins: number }> = {
-  7: { key: 'streak_7', name: 'Week Warrior', xp: 50, coins: 25 },
-  14: { key: 'streak_14', name: 'Fortnight Fighter', xp: 100, coins: 50 },
-  30: { key: 'streak_30', name: 'Monthly Master', xp: 200, coins: 100 },
-  60: { key: 'streak_60', name: 'Discipline Warrior', xp: 400, coins: 200 },
-  100: { key: 'streak_100', name: 'Century Champion', xp: 750, coins: 400 },
-  365: { key: 'streak_365', name: 'Year Legend', xp: 2000, coins: 1000 },
+// Cache for milestone definitions loaded from database
+let milestoneCacheTimestamp = 0
+let cachedMilestones: Array<{
+  key: string
+  name: string
+  xp: number
+  coins: number
+  days: number
+}> = []
+
+const MILESTONE_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+
+async function loadMilestonesFromDatabase() {
+  const now = Date.now()
+  
+  // Return cached if still valid
+  if (cachedMilestones.length > 0 && now - milestoneCacheTimestamp < MILESTONE_CACHE_TTL) {
+    return cachedMilestones
+  }
+  
+  try {
+    const supabase = getServiceClient()
+    const { data, error } = await supabase
+      .from('achievement_definition')
+      .select('key, name, xp_reward, coin_reward, requirement_value')
+      .eq('category', 'streak')
+      .eq('requirement_type', 'streak_days')
+      .order('requirement_value', { ascending: true })
+    
+    if (error) throw error
+    
+    cachedMilestones = (data || []).map(d => ({
+      key: d.key,
+      name: d.name,
+      xp: d.xp_reward,
+      coins: d.coin_reward,
+      days: d.requirement_value,
+    }))
+    
+    milestoneCacheTimestamp = now
+    return cachedMilestones
+  } catch (error) {
+    console.error('Error loading milestones from database:', error)
+    // Fallback to hardcoded values if database fails
+    return [
+      { key: 'streak_7', name: 'Week Warrior', xp: 50, coins: 25, days: 7 },
+      { key: 'streak_14', name: 'Fortnight Fighter', xp: 100, coins: 50, days: 14 },
+      { key: 'streak_30', name: 'Monthly Master', xp: 200, coins: 100, days: 30 },
+      { key: 'streak_60', name: 'Discipline Warrior', xp: 400, coins: 200, days: 60 },
+      { key: 'streak_100', name: 'Century Champion', xp: 750, coins: 400, days: 100 },
+      { key: 'streak_365', name: 'Year Legend', xp: 2000, coins: 1000, days: 365 },
+    ]
+  }
 }
 
 // ============================================
@@ -191,41 +236,15 @@ export const streakService = {
         }
       }
 
-      // Calculate perfect days from habit_completion
-      let perfectDays = 0
-      const { data: habits } = await supabase
-        .from('habit')
-        .select('id')
+      // PERFORMANCE FIX: Get pre-calculated perfect days from user_profile
+      // This replaces the expensive O(n*m) calculation
+      const { data: profileData } = await supabase
+        .from('user_profile')
+        .select('perfect_days_count')
         .eq('user_id', userId)
-        .eq('is_active', true)
-        .eq('is_deleted', false)
+        .single()
 
-      if (habits && habits.length > 0) {
-        const habitIds = habits.map(h => h.id)
-        const { data: allCompletions } = await supabase
-          .from('habit_completion')
-          .select('completion_date, habit_id')
-          .eq('user_id', userId)
-          .in('habit_id', habitIds)
-
-        if (allCompletions && allCompletions.length > 0) {
-          // Group by date
-          const dateMap = new Map<string, Set<string>>()
-          allCompletions.forEach(c => {
-            if (!dateMap.has(c.completion_date)) {
-              dateMap.set(c.completion_date, new Set())
-            }
-            dateMap.get(c.completion_date)!.add(c.habit_id)
-          })
-
-          // Count perfect days (all habits completed)
-          dateMap.forEach((completedHabits) => {
-            if (completedHabits.size >= habitIds.length) {
-              perfectDays++
-            }
-          })
-        }
-      }
+      const perfectDays = profileData?.perfect_days_count || 0
 
       const progressData: StreakProgress = {
         globalStreak,
@@ -251,10 +270,14 @@ export const streakService = {
   /**
    * Get streak milestones with claim status
    * V2: Uses user_achievement table to track claimed milestones
+   * IMPROVEMENT: Loads milestones from database instead of hardcoded
    */
   async getStreakMilestones(userId: string): Promise<ServiceResult<StreakMilestoneReward[]>> {
     try {
       const supabase = getServiceClient()
+
+      // Load milestones from database
+      const milestoneDefinitions = await loadMilestonesFromDatabase()
 
       // Get user's earned streak achievements from user_achievement
       const { data: earnedAchievements, error } = await supabase
@@ -268,17 +291,14 @@ export const streakService = {
 
       const earnedKeys = new Set(earnedAchievements?.map(a => a.achievement_key) || [])
 
-      const milestones: StreakMilestoneReward[] = STREAK_MILESTONES.map((days) => {
-        const achievement = MILESTONE_ACHIEVEMENT_MAP[days]
-        return {
-          milestone: days,
-          xp: achievement.xp,
-          coins: achievement.coins,
-          claimed: earnedKeys.has(achievement.key),
-          achievementKey: achievement.key,
-          name: achievement.name,
-        }
-      })
+      const milestones: StreakMilestoneReward[] = milestoneDefinitions.map((def) => ({
+        milestone: def.days,
+        xp: def.xp,
+        coins: def.coins,
+        claimed: earnedKeys.has(def.key),
+        achievementKey: def.key,
+        name: def.name,
+      }))
 
       return { success: true, data: milestones }
     } catch (error) {
@@ -290,17 +310,17 @@ export const streakService = {
   /**
    * Claim a streak milestone reward
    * V2: Uses user_achievement table and award_achievement RPC
+   * IMPROVEMENT: Validates against database milestones
    */
   async claimMilestone(
     userId: string,
     milestoneDays: number,
     _type: string = 'global'
   ): Promise<ServiceResult<{ xp: number; coins: number }>> {
-    if (!STREAK_MILESTONES.includes(milestoneDays)) {
-      return { success: false, error: 'Invalid milestone' }
-    }
-
-    const achievement = MILESTONE_ACHIEVEMENT_MAP[milestoneDays]
+    // Load milestones from database
+    const milestoneDefinitions = await loadMilestonesFromDatabase()
+    const achievement = milestoneDefinitions.find(m => m.days === milestoneDays)
+    
     if (!achievement) {
       return { success: false, error: 'Invalid milestone' }
     }
@@ -387,6 +407,7 @@ export const streakService = {
   /**
    * Check and update streak (called after habit completion)
    * V2: Uses habit_streak table and user_achievement for milestones
+   * IMPROVEMENT: Checks milestones from database
    */
   async updateStreak(userId: string, isPerfectDay: boolean): Promise<ServiceResult<{
     globalStreak: number
@@ -407,6 +428,9 @@ export const streakService = {
 
       const globalStreak = Math.max(...(streaks?.map(s => s.current_streak) || [0]), 0)
 
+      // Load milestones from database
+      const milestoneDefinitions = await loadMilestonesFromDatabase()
+
       // Check for new milestones using user_achievement
       const { data: earnedAchievements } = await supabase
         .from('user_achievement')
@@ -415,10 +439,9 @@ export const streakService = {
 
       const earnedKeys = new Set(earnedAchievements?.map(a => a.achievement_key) || [])
 
-      const newMilestones = STREAK_MILESTONES.filter((m) => {
-        const achievement = MILESTONE_ACHIEVEMENT_MAP[m]
-        return m <= globalStreak && !earnedKeys.has(achievement.key)
-      })
+      const newMilestones = milestoneDefinitions
+        .filter(m => m.days <= globalStreak && !earnedKeys.has(m.key))
+        .map(m => m.days)
 
       return {
         success: true,
@@ -433,8 +456,4 @@ export const streakService = {
       return { success: false, error: 'Failed to update streak' }
     }
   },
-
-  // Export milestone config
-  STREAK_MILESTONES,
-  MILESTONE_ACHIEVEMENT_MAP,
 }

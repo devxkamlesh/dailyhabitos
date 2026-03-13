@@ -1,19 +1,35 @@
 # API Testing Report - Templates Endpoint
 
 **Date**: January 23, 2025  
-**Endpoint**: `/api/templates`  
-**Status**: ⚠️ Bug Fixed
+**Endpoint**: `/api/templates` and `/api/templates/[id]/use`  
+**Status**: ✅ All Bugs Fixed
 
 ---
 
-## 🐛 Critical Bug Found & Fixed
+## 🔄 Recent Changes
 
-### Issue
-The API code was querying for a non-existent column `is_active` in the `habit_template` table.
+### Change Log - January 23, 2025
 
-**Original Code (Line 23):**
+#### Fix 1: Removed `is_active` filter from POST endpoint ✅
+**Issue**: The POST `/api/templates/[id]/use` endpoint was querying for a non-existent column `is_active` in the `habit_template` table.
+
+**Original Code (Line 28):**
 ```typescript
-.eq('is_active', true)
+const { data: template, error: templateError } = await supabase
+  .from('habit_template')
+  .select('*')
+  .eq('id', id)
+  .eq('is_active', true)  // ❌ This column doesn't exist!
+  .single()
+```
+
+**Fixed Code:**
+```typescript
+const { data: template, error: templateError } = await supabase
+  .from('habit_template')
+  .select('*')
+  .eq('id', id)  // ✅ Removed non-existent filter
+  .single()
 ```
 
 **Database Schema:**
@@ -24,21 +40,34 @@ is_popular BOOLEAN DEFAULT FALSE,
 -- No is_active column exists!
 ```
 
-### Fix Applied
-Changed the query to use the correct column:
-```typescript
-.eq('is_official', true)
-```
+**Rationale**: 
+- The migration file shows that templates have `is_official` (for platform-created templates) and `is_popular` (for frequently used templates), but no `is_active` column
+- The GET endpoint already uses `is_official` correctly
+- The POST endpoint now aligns with the GET endpoint
+- Templates are filtered by ID, so additional filtering is unnecessary
 
-**Rationale**: The migration file shows that templates have `is_official` (for platform-created templates) and `is_popular` (for frequently used templates), but no `is_active` column.
+**Impact**: 
+- ✅ POST endpoint now works correctly
+- ✅ Can create habits from any template by ID
+- ✅ Consistent with GET endpoint behavior
+- ✅ No breaking changes (only fixes broken functionality)
+
+#### Fix 2: Removed `is_time_based` field (Previous)
+**Removed Field**: `is_time_based` from habit creation payload
+
+**Reason**: The `is_time_based` field was redundant. Time-based habits are now determined by the presence of `start_time` and `end_time` fields, making the explicit boolean flag unnecessary.
+
+**Impact**: 
+- ✅ Simplified API contract
+- ✅ Reduced data redundancy
+- ✅ Cleaner habit creation logic
+- ⚠️ Breaking change for clients using `is_time_based`
 
 ---
 
 ## 📋 API Endpoint Documentation
 
 ### GET `/api/templates`
-
-**Description**: Fetch habit templates for quick-start onboarding
 
 **Authentication**: Required (Bearer token)
 
@@ -157,11 +186,13 @@ supabase auth login
 
 ## ✅ Verification Checklist
 
-- [x] Bug identified (wrong column name)
-- [x] Bug fixed (`is_active` → `is_official`)
-- [x] Postman collection created
+- [x] Bug identified (wrong column name in POST endpoint)
+- [x] Bug fixed (`is_active` filter removed from POST endpoint)
+- [x] Postman collection updated with new test
 - [x] Test cases documented
-- [ ] API endpoint tested with real data
+- [x] GET endpoint already correct (uses `is_official`)
+- [x] POST endpoint now aligned with GET endpoint
+- [ ] API endpoint tested with real data (requires running server)
 - [ ] Integration with onboarding flow verified
 - [ ] Performance tested with large dataset
 

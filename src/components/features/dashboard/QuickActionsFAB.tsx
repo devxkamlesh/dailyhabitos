@@ -14,8 +14,8 @@ interface QuickAction {
 
 const quickActions: QuickAction[] = [
   { icon: Target, label: 'New Habit', href: '/habits/new', color: 'text-primary', bgColor: 'bg-primary/10' },
+  { icon: Timer, label: 'Start 25min Focus', href: '/focus?mode=free&duration=25', color: 'text-accent-warning', bgColor: 'bg-accent-warning/10' },
   { icon: CheckSquare, label: 'Tasks', href: '/tasks', color: 'text-accent-success', bgColor: 'bg-accent-success/10' },
-  { icon: Timer, label: 'Focus Mode', href: '/focus', color: 'text-accent-warning', bgColor: 'bg-accent-warning/10' },
   { icon: BookOpen, label: 'Journal', href: '/journal', color: 'text-accent-purple', bgColor: 'bg-accent-purple/10' },
 ]
 
@@ -23,7 +23,7 @@ export const QuickActionsFAB = memo(function QuickActionsFAB() {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-6 right-6 z-50 lg:bottom-6 bottom-20">
       {/* Action buttons - expand upward */}
       <div className={`absolute bottom-16 right-0 flex flex-col gap-2 transition-all duration-300 ${
         isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'

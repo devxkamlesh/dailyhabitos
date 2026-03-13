@@ -34,15 +34,32 @@ async function getDashboardData() {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29)
   const startDate30Days = `${thirtyDaysAgo.getFullYear()}-${String(thirtyDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(thirtyDaysAgo.getDate()).padStart(2, '0')}`
 
+  // Fetch ALL active habits first (without filtering by today's completion)
   const habitsResult = await supabase
     .from('habit')
-    .select(`*, habit_completion!left (id, value, notes, xp_earned, completed_at)`)
-    .eq('user_id', user.id).eq('is_active', true).eq('is_deleted', false)
-    .eq('habit_completion.completion_date', today)
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .eq('is_deleted', false)
     .order('sort_order', { ascending: true })
 
   const activeHabitsMap = new Map((habitsResult.data || []).map((h: any) => [h.id, { type: h.type, target_value: h.target_value || 1 }]))
   const activeHabitIds = Array.from(activeHabitsMap.keys())
+
+  // Fetch today's completions separately
+  const todayCompletionsResult = activeHabitIds.length > 0
+    ? await supabase
+        .from('habit_completion')
+        .select('habit_id, value, notes, xp_earned, completed_at')
+        .eq('user_id', user.id)
+        .in('habit_id', activeHabitIds)
+        .eq('completion_date', today)
+    : { data: [] }
+
+  // Create a map of today's completions by habit_id
+  const todayCompletionsMap = new Map(
+    (todayCompletionsResult.data || []).map((c: any) => [c.habit_id, c])
+  )
 
   const [rewardsResult, logsResult, subscriptionResult, profileResult] = await Promise.all([
     supabase.from('reward_balance').select('xp, total_xp, coins, gems, level').eq('user_id', user.id).single(),
@@ -60,10 +77,10 @@ async function getDashboardData() {
   }
 
   const habits = (habitsResult.data || []).map((habit: any) => {
-    const log = habit.habit_completion?.[0]
+    const log = todayCompletionsMap.get(habit.id)
     const currentValue = log?.value || 0
     const completedToday = habit.type === 'numeric' ? currentValue >= (habit.target_value || 1) : !!log
-    return { ...habit, habit_completion: undefined, completed_today: completedToday, current_value: currentValue, requires_focus: habit.requires_focus || false }
+    return { ...habit, completed_today: completedToday, current_value: currentValue, requires_focus: habit.requires_focus || false }
   })
 
   const todayCompletedCount = habits.filter((h: any) => h.completed_today).length

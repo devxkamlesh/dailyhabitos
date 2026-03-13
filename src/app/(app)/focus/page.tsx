@@ -4,12 +4,13 @@ import { useState, useEffect, useRef, Suspense, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { api } from '@/lib/api/client'
+import * as LucideIcons from 'lucide-react'
 import {
   Target, Play, Pause, RotateCcw, CheckCircle2, Zap, ArrowLeft,
-  Timer, Settings, Clock, Flame, X, ChevronDown, History, Coins,
-  AlertCircle, Volume2, VolumeX, Maximize2, Minimize2,
+  Timer, Settings, Clock, Flame, X, History, Coins,
+  AlertCircle, Volume2, VolumeX, Maximize2, Minimize2, Sparkles,
 } from 'lucide-react'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { FocusPageSkeleton } from '@/components/features/focus/FocusPageSkeleton'
 import FocusLoading from './loading'
 import type { HabitWithStatus } from '@/types/database'
 
@@ -38,17 +39,27 @@ interface FocusStats {
   total_xp_today: number
 }
 
-const DEFAULT_FOCUS_OPTIONS = [
-  { minutes: 25, label: '25 min', coins: 1, xp: 12 },
-  { minutes: 45, label: '45 min', coins: 1, xp: 22 },
-  { minutes: 60, label: '60 min', coins: 2, xp: 30 },
-  { minutes: 90, label: '90 min', coins: 3, xp: 45 },
+const QUICK_DURATIONS = [
+  { minutes: 15, label: '15m' },
+  { minutes: 25, label: '25m' },
+  { minutes: 45, label: '45m' },
+  { minutes: 60, label: '60m' },
 ]
 
 function getCoinsForDuration(minutes: number): number {
   if (minutes >= 90) return 3
   if (minutes >= 60) return 2
   return 1
+}
+
+// Helper function to get Lucide icon component from string name
+function getIconComponent(iconName: string | null): typeof Target | null {
+  if (!iconName) return null
+  const pascalCase = iconName
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('')
+  return (LucideIcons as any)[pascalCase] || null
 }
 
 function FocusTimerContent() {
@@ -71,7 +82,6 @@ function FocusTimerContent() {
 
   const [showHabitPicker, setShowHabitPicker] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [showDurationPicker, setShowDurationPicker] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -81,9 +91,56 @@ function FocusTimerContent() {
   const [completionResult, setCompletionResult] = useState<{ xp: number; coins: number; streak: number } | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
+  // Load preferences from localStorage
+  useEffect(() => {
+    try {
+      const savedMode = localStorage.getItem('focus_mode_preference')
+      const savedDuration = localStorage.getItem('focus_duration_preference')
+      
+      if (savedDuration) {
+        const duration = parseInt(savedDuration)
+        if (duration > 0 && duration <= 120) {
+          setSelectedDuration(duration)
+        }
+      }
+      
+      const modeParam = searchParams.get('mode')
+      const durationParam = searchParams.get('duration')
+      
+      if (modeParam === 'free') {
+        setIsFreeMode(true)
+      } else if (savedMode === 'free') {
+        setIsFreeMode(true)
+      }
+      
+      if (durationParam) {
+        const duration = parseInt(durationParam)
+        if (duration > 0 && duration <= 120) {
+          setSelectedDuration(duration)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load preferences:', error)
+    }
+  }, [searchParams])
+
+  const savePreferences = useCallback(() => {
+    try {
+      localStorage.setItem('focus_mode_preference', isFreeMode ? 'free' : 'habit')
+      localStorage.setItem('focus_duration_preference', selectedDuration.toString())
+    } catch (error) {
+      console.error('Failed to save preferences:', error)
+    }
+  }, [isFreeMode, selectedDuration])
+
+  useEffect(() => {
+    if (!loading) {
+      savePreferences()
+    }
+  }, [isFreeMode, selectedDuration, loading, savePreferences])
+
   useEffect(() => { loadAllData() }, [])
 
-  // Fullscreen change listener
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement)
@@ -91,6 +148,53 @@ function FocusTimerContent() {
     document.addEventListener('fullscreenchange', handleFullscreenChange)
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
   }, [])
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return
+      }
+
+      if (e.key === 'f' || e.key === 'F') {
+        if (timerState === 'idle' && !isSubmitting) {
+          e.preventDefault()
+          setIsFreeMode(true)
+          setSelectedHabit(null)
+          const secs = 25 * 60
+          setSecondsLeft(secs)
+          setTotalSeconds(secs)
+          setSelectedDuration(25)
+        }
+      }
+
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault()
+        if (timerState === 'idle' && !isSubmitting) {
+          startTimer()
+        } else if (timerState === 'running') {
+          pauseTimer()
+        } else if (timerState === 'paused' && !isSubmitting) {
+          resumeTimer()
+        }
+      }
+
+      if (e.key === 'r' || e.key === 'R') {
+        if (timerState !== 'idle') {
+          e.preventDefault()
+          resetTimer()
+        }
+      }
+
+      if (e.key === 'Escape') {
+        setShowHabitPicker(false)
+        setShowSettings(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyPress)
+    return () => window.removeEventListener('keydown', handleKeyPress)
+  }, [timerState, isSubmitting])
 
   const toggleFullscreen = async () => {
     try {
@@ -178,6 +282,8 @@ function FocusTimerContent() {
     setSecondsLeft(remaining)
     setTimerState(remaining > 0 ? 'paused' : 'running')
     if (remaining <= 0) completionTriggeredRef.current = false
+    
+    setError('You have an active focus session. Continue or reset to start a new one.')
   }
 
   const selectHabit = useCallback((habit: FocusHabit) => {
@@ -200,7 +306,6 @@ function FocusTimerContent() {
     setSecondsLeft(secs)
     setTotalSeconds(secs)
     setTimerState('idle')
-    setShowDurationPicker(false)
     setError(null)
   }, [])
 
@@ -210,6 +315,12 @@ function FocusTimerContent() {
       setError('This habit is already completed today!')
       return
     }
+    
+    if (currentSessionId && timerState !== 'paused') {
+      setError('You already have an active focus session. Please complete or cancel it first.')
+      return
+    }
+    
     setError(null)
     setIsSubmitting(true)
     try {
@@ -218,8 +329,16 @@ function FocusTimerContent() {
       if (response.success && response.data?.session) {
         setCurrentSessionId(response.data.session.id)
         setTimerState('running')
-      } else setError(response.error || 'Failed to start session')
-    } catch { setError('Failed to start session') }
+      } else {
+        if (response.error?.includes('active') || response.error?.includes('session')) {
+          setError('You have an active focus session on another device. Please complete or cancel it first.')
+        } else {
+          setError(response.error || 'Failed to start session')
+        }
+      }
+    } catch (err) { 
+      setError('Failed to start session. You may have an active session on another device.')
+    }
     finally { setIsSubmitting(false) }
   }
 
@@ -349,138 +468,92 @@ function FocusTimerContent() {
   }
 
   const progress = totalSeconds > 0 ? ((totalSeconds - secondsLeft) / totalSeconds) * 100 : 0
-  const circumference = 2 * Math.PI * 120
   const incompleteHabits = habits.filter(h => !h.is_completed)
 
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.08 },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20, filter: 'blur(8px)' },
-    visible: {
-      opacity: 1,
-      y: 0,
-      filter: 'blur(0px)',
-      transition: {
-        type: 'spring' as const,
-        stiffness: 100,
-        damping: 15,
-      },
-    },
-  }
-
-  if (loading) return <div className="flex h-[60vh] items-center justify-center"><LoadingSpinner /></div>
+  if (loading) return <FocusPageSkeleton />
 
   // Completion Screen
   if (timerState === 'completed') {
     const result = completionResult || { xp: 0, coins: 0, streak: 0 }
     return (
-      <motion.div 
-        className="flex min-h-[60vh] flex-col items-center justify-center px-4"
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        {isFullscreen && (
-          <button onClick={toggleFullscreen}
-            className="absolute right-4 top-4 rounded-xl border border-border bg-card p-2.5 transition-colors hover:bg-surface"
-            title="Exit fullscreen">
-            <Minimize2 size={18} />
-          </button>
-        )}
+      <div className="flex min-h-[calc(100vh-200px)] flex-col items-center justify-center px-4">
         <motion.div 
-          className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent-success/10"
-          initial={{ scale: 0, rotate: -180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+          className="text-center"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
         >
-          <CheckCircle2 size={40} className="text-accent-success" />
-        </motion.div>
-        <h1 className="mb-2 text-2xl font-semibold text-foreground">Session Complete!</h1>
-        <p className="mb-8 text-foreground-muted">
-          {selectedHabit ? `"${selectedHabit.name}" completed` : `${Math.ceil(totalSeconds / 60)} min focus session`}
-        </p>
+          <motion.div 
+            className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-accent-success to-accent-success/60"
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+          >
+            <CheckCircle2 size={48} className="text-white" />
+          </motion.div>
+          
+          <h1 className="mb-2 text-3xl font-bold text-foreground">Amazing Work!</h1>
+          <p className="mb-8 text-lg text-foreground-muted">
+            {selectedHabit ? `"${selectedHabit.name}" completed` : `${Math.ceil(totalSeconds / 60)} min focus session`}
+          </p>
 
-        <motion.div 
-          className="mb-8 flex gap-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <div className="rounded-2xl border border-border bg-card p-5 text-center">
-            <Zap size={24} className="mx-auto mb-2 text-primary" />
-            <p className="text-2xl font-semibold text-foreground">+{result.xp}</p>
-            <p className="text-sm text-foreground-muted">XP</p>
+          <div className="mb-8 flex justify-center gap-4">
+            <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-primary/5 p-6 min-w-[120px]">
+              <Zap size={28} className="mx-auto mb-2 text-primary" />
+              <p className="text-3xl font-bold text-foreground">+{result.xp}</p>
+              <p className="text-sm text-foreground-muted">XP</p>
+            </div>
+            {result.coins > 0 && (
+              <div className="rounded-2xl border border-border bg-gradient-to-br from-accent-warning/10 to-accent-warning/5 p-6 min-w-[120px]">
+                <Coins size={28} className="mx-auto mb-2 text-accent-warning" />
+                <p className="text-3xl font-bold text-foreground">+{result.coins}</p>
+                <p className="text-sm text-foreground-muted">Coins</p>
+              </div>
+            )}
+            {result.streak > 0 && (
+              <div className="rounded-2xl border border-border bg-gradient-to-br from-accent-warning/10 to-accent-warning/5 p-6 min-w-[120px]">
+                <Flame size={28} className="mx-auto mb-2 text-accent-warning" />
+                <p className="text-3xl font-bold text-foreground">{result.streak}</p>
+                <p className="text-sm text-foreground-muted">Streak</p>
+              </div>
+            )}
           </div>
-          {result.coins > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 text-center">
-              <Coins size={24} className="mx-auto mb-2 text-accent-warning" />
-              <p className="text-2xl font-semibold text-foreground">+{result.coins}</p>
-              <p className="text-sm text-foreground-muted">Coins</p>
-            </div>
-          )}
-          {result.streak > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5 text-center">
-              <Flame size={24} className="mx-auto mb-2 text-accent-warning" />
-              <p className="text-2xl font-semibold text-foreground">{result.streak}</p>
-              <p className="text-sm text-foreground-muted">Streak</p>
-            </div>
-          )}
-        </motion.div>
 
-        <motion.div 
-          className="flex gap-3"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <button onClick={handleStartAnother}
-            className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-medium text-white transition-opacity hover:opacity-90">
-            <Timer size={18} /> Start Another
-          </button>
-          <button onClick={() => router.push('/habits')}
-            className="flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 font-medium text-foreground transition-colors hover:bg-surface">
-            <ArrowLeft size={18} /> Back to Habits
-          </button>
+          <div className="flex justify-center gap-3">
+            <button onClick={handleStartAnother}
+              className="flex items-center gap-2 rounded-xl bg-primary px-8 py-4 font-semibold text-white transition-opacity hover:opacity-90">
+              <Timer size={20} /> Start Another
+            </button>
+            <button onClick={() => router.push('/dashboard')}
+              className="flex items-center gap-2 rounded-xl border border-border bg-card px-8 py-4 font-semibold text-foreground transition-colors hover:bg-surface">
+              <ArrowLeft size={20} /> Dashboard
+            </button>
+          </div>
         </motion.div>
-      </motion.div>
+      </div>
     )
   }
 
-  // Main Timer UI
+  // Main Timer UI - Redesigned
   return (
-    <motion.div 
-      className="mx-auto max-w-4xl space-y-6 pb-8"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="mx-auto max-w-6xl space-y-6">
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex items-center justify-between">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Focus Timer</h1>
-          <p className="text-foreground-muted">
-            {isFreeMode ? 'Free focus mode' : 'Complete habits with deep focus'}
-          </p>
+          <h1 className="text-3xl font-bold text-foreground">Focus Timer</h1>
+          <p className="mt-1 text-foreground-muted">Deep work sessions for maximum productivity</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={toggleFullscreen}
-            className="rounded-xl border border-border bg-card p-2.5 transition-colors hover:bg-surface"
+            className="rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface"
             title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
-            {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
           </button>
           <button onClick={() => setShowSettings(true)} 
-            className="rounded-xl border border-border bg-card p-2.5 transition-colors hover:bg-surface">
-            <Settings size={18} />
+            className="rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface">
+            <Settings size={20} />
           </button>
         </div>
-      </motion.div>
+      </div>
 
       {/* Error */}
       <AnimatePresence>
@@ -491,315 +564,405 @@ function FocusTimerContent() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
           >
-          <AlertCircle size={18} />
-          <p className="flex-1">{error}</p>
-          <button onClick={() => setError(null)} className="rounded-lg p-1 hover:bg-accent-error/20"><X size={16} /></button>
-        </motion.div>
+            <AlertCircle size={18} />
+            <p className="flex-1">{error}</p>
+            <button onClick={() => setError(null)} className="rounded-lg p-1 hover:bg-accent-error/20"><X size={16} /></button>
+          </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Stats */}
-      <motion.div variants={itemVariants} className="grid grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
-            <Clock size={18} className="text-primary" />
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+            <Clock size={24} className="text-primary" />
           </div>
-          <p className="text-xl font-semibold">{stats.total_focus_minutes_today}m</p>
-          <p className="text-xs text-foreground-muted">Focus Time</p>
+          <p className="text-2xl font-bold">{stats.total_focus_minutes_today}m</p>
+          <p className="text-sm text-foreground-muted">Focus Time</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-purple/10">
-            <Timer size={18} className="text-accent-purple" />
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-purple/10">
+            <Timer size={24} className="text-accent-purple" />
           </div>
-          <p className="text-xl font-semibold">{stats.total_sessions_today}</p>
-          <p className="text-xs text-foreground-muted">Sessions</p>
+          <p className="text-2xl font-bold">{stats.total_sessions_today}</p>
+          <p className="text-sm text-foreground-muted">Sessions</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-success/10">
-            <CheckCircle2 size={18} className="text-accent-success" />
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-success/10">
+            <CheckCircle2 size={24} className="text-accent-success" />
           </div>
-          <p className="text-xl font-semibold">{habits.filter(h => h.is_completed).length}</p>
-          <p className="text-xs text-foreground-muted">Completed</p>
+          <p className="text-2xl font-bold">{habits.filter(h => h.is_completed).length}/{habits.length}</p>
+          <p className="text-sm text-foreground-muted">Completed</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-warning/10">
-            <Zap size={18} className="text-accent-warning" />
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-warning/10">
+            <Zap size={24} className="text-accent-warning" />
           </div>
-          <p className="text-xl font-semibold">+{stats.total_xp_today}</p>
-          <p className="text-xs text-foreground-muted">XP Today</p>
+          <p className="text-2xl font-bold">+{stats.total_xp_today}</p>
+          <p className="text-sm text-foreground-muted">XP Today</p>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Timer Card */}
-      <motion.div variants={itemVariants} className="rounded-2xl border border-border bg-card p-8">
-        {/* Habit/Duration Selector */}
-        {isFreeMode || !selectedHabit ? (
-          <div className="mx-auto mb-8 max-w-md">
-            <button onClick={() => timerState === 'idle' && setShowDurationPicker(true)}
-              disabled={timerState !== 'idle'}
-              className="flex w-full items-center gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/30 disabled:cursor-not-allowed disabled:opacity-60">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                <Timer size={20} className="text-primary" />
-              </div>
-              <div className="flex-1 text-left">
-                <p className="font-medium">Free Focus: {selectedDuration} minutes</p>
-                <p className="text-sm text-foreground-muted">+{getCoinsForDuration(selectedDuration)} coin • XP reward</p>
-              </div>
-              <ChevronDown size={18} className="text-foreground-muted" />
-            </button>
-            {incompleteHabits.length > 0 && timerState === 'idle' && (
-              <button onClick={() => setShowHabitPicker(true)} className="mt-2 w-full text-sm text-primary hover:underline">
-                Or select a habit to complete →
-              </button>
-            )}
-          </div>
-        ) : (
-          <button onClick={() => timerState === 'idle' && setShowHabitPicker(true)}
-            disabled={timerState !== 'idle'}
-            className="mx-auto mb-8 flex w-full max-w-md items-center gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/30 disabled:cursor-not-allowed disabled:opacity-60">
-            <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${selectedHabit?.is_completed ? 'bg-accent-success/10' : 'bg-primary/10'}`}>
-              {selectedHabit?.is_completed ? <CheckCircle2 size={20} className="text-accent-success" /> : <Target size={20} className="text-primary" />}
-            </div>
-            <div className="flex-1 text-left">
-              <p className="font-medium">{selectedHabit?.name || 'Select a habit'}</p>
-              <p className="text-sm text-foreground-muted">
-                {selectedHabit ? `${selectedHabit.time_spent_today}/${selectedHabit.target_minutes} min` : 'Tap to choose'}
-              </p>
-            </div>
-            <ChevronDown size={18} className="text-foreground-muted" />
-          </button>
-        )}
-
-        {/* Timer Circle */}
-        <div className="mb-8 flex justify-center">
-          <div className="relative">
-            <svg width="260" height="260" className="-rotate-90">
-              <circle cx="130" cy="130" r="120" fill="none" stroke="var(--border)" strokeWidth="8" />
-              <circle cx="130" cy="130" r="120" fill="none" stroke="var(--primary)" strokeWidth="8" strokeLinecap="round"
-                strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress / 100)}
-                className="transition-all duration-1000 ease-linear" />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={`font-mono text-5xl font-semibold tabular-nums ${timerState === 'running' ? 'text-primary' : 'text-foreground'}`}>
-                {formatTime(secondsLeft)}
-              </span>
-              <span className="mt-1 text-sm text-foreground-muted">
-                {timerState === 'running' ? 'Focusing...' : timerState === 'paused' ? 'Paused' : 'Ready'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Controls */}
-        <div className="flex items-center justify-center gap-4">
-          <button onClick={resetTimer} disabled={timerState === 'idle' || isSubmitting}
-            className="rounded-xl border border-border bg-surface p-3.5 transition-colors hover:bg-card disabled:cursor-not-allowed disabled:opacity-30">
-            <RotateCcw size={20} />
-          </button>
-
-          {timerState === 'idle' && (
-            <button onClick={startTimer} disabled={isSubmitting || (selectedHabit?.is_completed && !isFreeMode)}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-              {isSubmitting ? <LoadingSpinner /> : <Play size={28} className="ml-1" />}
-            </button>
-          )}
-          {timerState === 'running' && (
-            <button onClick={pauseTimer}
-              className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary text-primary transition-colors hover:bg-primary/10">
-              <Pause size={28} />
-            </button>
-          )}
-          {timerState === 'paused' && (
-            <button onClick={resumeTimer} disabled={isSubmitting}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-white transition-opacity hover:opacity-90">
-              {isSubmitting ? <LoadingSpinner /> : <Play size={28} className="ml-1" />}
-            </button>
-          )}
-
-          <button onClick={() => handleUpdateSettings({ notification_sound: !settings.notification_sound })}
-            className={`rounded-xl border p-3.5 transition-colors ${settings.notification_sound ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-surface hover:bg-card'}`}>
-            {settings.notification_sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Bottom Section */}
-      <motion.div variants={itemVariants} className="grid gap-6 lg:grid-cols-2">
-        {/* Focus Habits */}
-        {habits.length > 0 && (
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <h3 className="mb-4 flex items-center gap-2 font-medium">
-              <Target size={18} className="text-primary" /> Focus Habits
-            </h3>
-            <div className="space-y-2">
-              {habits.slice(0, 5).map(habit => (
-                <button key={habit.id} onClick={() => timerState === 'idle' && !habit.is_completed && selectHabit(habit)}
-                  disabled={timerState !== 'idle' || habit.is_completed}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                    habit.is_completed ? 'border-accent-success/30 opacity-60' 
-                    : selectedHabit?.id === habit.id ? 'border-primary bg-primary/5' 
-                    : 'border-border hover:border-primary/30'
-                  } disabled:cursor-not-allowed`}>
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${habit.is_completed ? 'bg-accent-success/10' : 'bg-primary/10'}`}>
-                    {habit.is_completed ? <CheckCircle2 size={16} className="text-accent-success" /> : <Timer size={16} className="text-primary" />}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className={`truncate text-sm font-medium ${habit.is_completed ? 'text-foreground-muted line-through' : ''}`}>{habit.name}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface">
-                        <div className={`h-full rounded-full ${habit.is_completed ? 'bg-accent-success' : 'bg-primary'}`}
-                          style={{ width: `${Math.min((habit.time_spent_today / habit.target_minutes) * 100, 100)}%` }} />
-                      </div>
-                      <span className="whitespace-nowrap text-xs text-foreground-muted">
-                        {habit.is_completed ? '✓' : `${habit.time_spent_today}/${habit.target_minutes}m`}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Recent Sessions */}
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h3 className="mb-4 flex items-center gap-2 font-medium">
-            <History size={18} className="text-primary" /> Recent Sessions
-          </h3>
-          {recentSessions.length > 0 ? (
-            <div className="space-y-2">
-              {recentSessions.slice(0, 5).map(session => (
-                <div key={session.id} className="flex items-center justify-between rounded-xl bg-surface p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                      <Timer size={14} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">{session.duration_minutes} min</p>
-                      <p className="text-xs text-foreground-muted">
-                        {session.ended_at ? new Date(session.ended_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'In progress'}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-medium text-accent-success">✓ Done</span>
+      {/* Main Timer Section */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Timer Card - Takes 2 columns */}
+        <div className="lg:col-span-2">
+          <div className="rounded-2xl border border-border bg-gradient-to-br from-card via-card to-surface p-8">
+            {/* Current Selection */}
+            <div className="mb-8 text-center">
+              {selectedHabit ? (
+                <div className="inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/5 px-6 py-3">
+                  <Target size={20} className="text-primary" />
+                  <span className="font-semibold text-foreground">{selectedHabit.name}</span>
+                  <span className="text-sm text-foreground-muted">• {selectedHabit.target_minutes}m</span>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="py-8 text-center text-foreground-muted">
-              <History size={32} className="mx-auto mb-2 opacity-40" />
-              <p className="text-sm">No sessions yet</p>
-            </div>
-          )}
-        </div>
-      </motion.div>
-
-      {/* Duration Picker Modal */}
-      {showDurationPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowDurationPicker(false)}>
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5" onClick={e => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Select Duration</h2>
-              <button onClick={() => setShowDurationPicker(false)} className="rounded-lg p-2 hover:bg-surface"><X size={18} /></button>
-            </div>
-            <div className="space-y-2">
-              {DEFAULT_FOCUS_OPTIONS.map(option => (
-                <button key={option.minutes} onClick={() => selectDuration(option.minutes)}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
-                    selectedDuration === option.minutes ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/30'
-                  }`}>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Timer size={18} className="text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{option.label}</p>
-                    <p className="text-sm text-foreground-muted">+{option.xp} XP • +{option.coins} coin{option.coins > 1 ? 's' : ''}</p>
-                  </div>
-                  {selectedDuration === option.minutes && <CheckCircle2 size={20} className="text-primary" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Habit Picker Modal */}
-      {showHabitPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowHabitPicker(false)}>
-          <div className="max-h-[70vh] w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card p-5" onClick={e => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Select Habit</h2>
-              <button onClick={() => setShowHabitPicker(false)} className="rounded-lg p-2 hover:bg-surface"><X size={18} /></button>
-            </div>
-            
-            <button onClick={() => { setIsFreeMode(true); setSelectedHabit(null); selectDuration(selectedDuration); setShowHabitPicker(false) }}
-              className={`mb-3 flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
-                isFreeMode ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/30'
-              }`}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                <Timer size={18} className="text-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium">Free Focus Mode</p>
-                <p className="text-sm text-foreground-muted">Focus without a specific habit</p>
-              </div>
-            </button>
-            
-            {incompleteHabits.length > 0 && <p className="mb-2 px-1 text-xs text-foreground-muted">Incomplete habits:</p>}
-            
-            <div className="max-h-[40vh] space-y-2 overflow-y-auto">
-              {incompleteHabits.map(habit => (
-                <button key={habit.id} onClick={() => selectHabit(habit)}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
-                    selectedHabit?.id === habit.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/30'
-                  }`}>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Target size={18} className="text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{habit.name}</p>
-                    <p className="text-sm text-foreground-muted">{habit.target_minutes} min</p>
-                  </div>
-                </button>
-              ))}
-              {incompleteHabits.length === 0 && (
-                <div className="py-4 text-center text-foreground-muted">
-                  <CheckCircle2 size={24} className="mx-auto mb-2 text-accent-success" />
-                  <p className="text-sm">All habits completed! 🎉</p>
+              ) : (
+                <div className="inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/5 px-6 py-3">
+                  <Sparkles size={20} className="text-primary" />
+                  <span className="font-semibold text-foreground">Free Focus</span>
+                  <span className="text-sm text-foreground-muted">• {selectedDuration}m</span>
                 </div>
               )}
             </div>
+
+            {/* Timer Circle */}
+            <div className="mb-8 flex justify-center">
+              <div className="relative">
+                <svg width="280" height="280" className="-rotate-90">
+                  <circle cx="140" cy="140" r="130" fill="none" stroke="var(--border)" strokeWidth="12" opacity="0.2" />
+                  <circle cx="140" cy="140" r="130" fill="none" stroke="var(--primary)" strokeWidth="12" strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 130} strokeDashoffset={2 * Math.PI * 130 * (1 - progress / 100)}
+                    className="transition-all duration-1000 ease-linear" />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className={`font-mono text-6xl font-bold tabular-nums ${timerState === 'running' ? 'text-primary' : 'text-foreground'}`}>
+                    {formatTime(secondsLeft)}
+                  </span>
+                  <div className="mt-2 flex items-center gap-2 text-sm font-medium text-foreground-muted">
+                    {timerState === 'running' ? (
+                      <>
+                        <Flame size={16} className="text-accent-warning" />
+                        <span>Focusing...</span>
+                      </>
+                    ) : timerState === 'paused' ? (
+                      <>
+                        <Pause size={16} />
+                        <span>Paused</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock size={16} />
+                        <span>Ready to start</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="flex items-center justify-center gap-4">
+              <button onClick={resetTimer} disabled={timerState === 'idle' || isSubmitting}
+                className="rounded-xl border border-border bg-surface p-4 transition-all hover:bg-card hover:scale-105 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100">
+                <RotateCcw size={22} />
+              </button>
+
+              {timerState === 'idle' && (
+                <button onClick={startTimer} disabled={isSubmitting || (selectedHabit?.is_completed && !isFreeMode)}
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white shadow-lg shadow-primary/30 transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100">
+                  {isSubmitting ? <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Play size={32} className="ml-1" />}
+                </button>
+              )}
+              {timerState === 'running' && (
+                <button onClick={pauseTimer}
+                  className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-primary text-primary transition-all hover:scale-105 hover:bg-primary/10">
+                  <Pause size={32} />
+                </button>
+              )}
+              {timerState === 'paused' && (
+                <button onClick={resumeTimer} disabled={isSubmitting}
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-white shadow-lg shadow-primary/30 transition-all hover:scale-105 hover:shadow-xl">
+                  {isSubmitting ? <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Play size={32} className="ml-1" />}
+                </button>
+              )}
+
+              <button onClick={() => handleUpdateSettings({ notification_sound: !settings.notification_sound })}
+                className={`rounded-xl border p-4 transition-all hover:scale-105 ${settings.notification_sound ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-surface hover:bg-card'}`}>
+                {settings.notification_sound ? <Volume2 size={22} /> : <VolumeX size={22} />}
+              </button>
+            </div>
+
+            {/* Quick Duration Selector */}
+            {timerState === 'idle' && (
+              <div className="mt-8 pt-6 border-t border-border">
+                <p className="mb-3 text-center text-sm text-foreground-muted">Quick durations</p>
+                <div className="flex justify-center gap-2">
+                  {QUICK_DURATIONS.map(({ minutes, label }) => (
+                    <button
+                      key={minutes}
+                      onClick={() => selectDuration(minutes)}
+                      className={`flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-medium transition-all hover:scale-105 ${
+                        selectedDuration === minutes && isFreeMode
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-surface hover:border-primary/30'
+                      }`}
+                    >
+                      <Timer size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
+        </div>
+
+        {/* Sidebar - Habits & History */}
+        <div className="space-y-6">
+          {/* Focus Habits */}
+          {habits.length > 0 && (
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 font-semibold">
+                  <Target size={18} className="text-primary" /> Habits
+                </h3>
+                <button
+                  onClick={() => setShowHabitPicker(true)}
+                  disabled={timerState !== 'idle'}
+                  className="text-sm text-primary hover:underline disabled:opacity-50"
+                >
+                  View all
+                </button>
+              </div>
+              <div className="space-y-2">
+                {habits.slice(0, 4).map(habit => {
+                  const HabitIcon = getIconComponent(habit.icon) || Timer
+                  return (
+                    <button
+                      key={habit.id}
+                      onClick={() => timerState === 'idle' && !habit.is_completed && selectHabit(habit)}
+                      disabled={timerState !== 'idle' || habit.is_completed}
+                      className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all hover:scale-[1.02] ${
+                        habit.is_completed
+                          ? 'border-accent-success/30 opacity-60'
+                          : selectedHabit?.id === habit.id
+                          ? 'border-primary bg-primary/5 shadow-sm'
+                          : 'border-border hover:border-primary/30'
+                      } disabled:cursor-not-allowed disabled:hover:scale-100`}
+                    >
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                        habit.is_completed ? 'bg-accent-success/10' : 'bg-primary/10'
+                      }`}>
+                        {habit.is_completed ? (
+                          <CheckCircle2 size={18} className="text-accent-success" />
+                        ) : (
+                          <HabitIcon size={18} className="text-primary" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate text-sm font-medium ${habit.is_completed ? 'text-foreground-muted line-through' : ''}`}>
+                          {habit.name}
+                        </p>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface">
+                            <div
+                              className={`h-full rounded-full transition-all ${habit.is_completed ? 'bg-accent-success' : 'bg-primary'}`}
+                              style={{ width: `${Math.min((habit.time_spent_today / habit.target_minutes) * 100, 100)}%` }}
+                            />
+                          </div>
+                          <span className="whitespace-nowrap text-xs text-foreground-muted">
+                            {habit.is_completed ? '✓' : `${habit.time_spent_today}/${habit.target_minutes}m`}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Recent Sessions */}
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <h3 className="mb-4 flex items-center gap-2 font-semibold">
+              <History size={18} className="text-primary" /> Recent
+            </h3>
+            {recentSessions.length > 0 ? (
+              <div className="space-y-2">
+                {recentSessions.slice(0, 4).map(session => (
+                  <div key={session.id} className="flex items-center justify-between rounded-xl bg-surface p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                        <Timer size={16} className="text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{session.duration_minutes}m</p>
+                        <p className="text-xs text-foreground-muted">
+                          {session.ended_at
+                            ? new Date(session.ended_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+                            : 'Active'}
+                        </p>
+                      </div>
+                    </div>
+                    <CheckCircle2 size={16} className="text-accent-success" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-foreground-muted">
+                <Timer size={32} className="mx-auto mb-2 opacity-40" />
+                <p className="text-sm">No sessions yet</p>
+                <p className="text-xs">Start your first focus session!</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Habit Picker Modal */}
+      {showHabitPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowHabitPicker(false)}>
+          <motion.div
+            className="max-h-[70vh] w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card p-6"
+            onClick={e => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl font-bold">Select Habit</h2>
+              <button onClick={() => setShowHabitPicker(false)} className="rounded-lg p-2 hover:bg-surface">
+                <X size={20} />
+              </button>
+            </div>
+
+            <button
+              onClick={() => {
+                setIsFreeMode(true)
+                setSelectedHabit(null)
+                selectDuration(selectedDuration)
+                setShowHabitPicker(false)
+              }}
+              className={`mb-4 flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-all ${
+                isFreeMode ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/30'
+              }`}
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/10">
+                <Sparkles size={22} className="text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold">Free Focus Mode</p>
+                <p className="text-sm text-foreground-muted">Focus without a specific habit</p>
+              </div>
+              {isFreeMode && <CheckCircle2 size={20} className="text-primary" />}
+            </button>
+
+            {incompleteHabits.length > 0 && (
+              <p className="mb-3 px-1 text-xs font-medium text-foreground-muted">INCOMPLETE HABITS</p>
+            )}
+
+            <div className="max-h-[45vh] space-y-2 overflow-y-auto">
+              {incompleteHabits.map(habit => {
+                const HabitIcon = getIconComponent(habit.icon) || Target
+                return (
+                  <button
+                    key={habit.id}
+                    onClick={() => selectHabit(habit)}
+                    className={`flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-all hover:scale-[1.02] ${
+                      selectedHabit?.id === habit.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/30'
+                    }`}
+                  >
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                      <HabitIcon size={22} className="text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold">{habit.name}</p>
+                      <p className="text-sm text-foreground-muted">{habit.target_minutes} min target</p>
+                    </div>
+                    {selectedHabit?.id === habit.id && <CheckCircle2 size={20} className="text-primary" />}
+                  </button>
+                )
+              })}
+              {incompleteHabits.length === 0 && (
+                <div className="py-8 text-center text-foreground-muted">
+                  <CheckCircle2 size={32} className="mx-auto mb-2 text-accent-success" />
+                  <p className="font-medium">All habits completed!</p>
+                  <p className="text-sm">Great job today!</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
         </div>
       )}
 
       {/* Settings Modal */}
       {showSettings && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowSettings(false)}>
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowSettings(false)}>
+          <motion.div
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-6"
+            onClick={e => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Settings</h2>
-              <button onClick={() => setShowSettings(false)} className="rounded-lg p-2 hover:bg-surface"><X size={18} /></button>
+              <h2 className="text-xl font-bold">Settings</h2>
+              <button onClick={() => setShowSettings(false)} className="rounded-lg p-2 hover:bg-surface">
+                <X size={20} />
+              </button>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
-                <label className="mb-2 block text-sm text-foreground-muted">Default Duration (min)</label>
-                <input type="number" value={settings.focus_duration} min={1} max={120}
-                  onChange={e => handleUpdateSettings({ focus_duration: Math.max(1, Math.min(120, parseInt(e.target.value) || 25)) })}
-                  className="w-full rounded-xl border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none" />
+                <label className="mb-2 block text-sm font-medium text-foreground-muted">Default Duration (minutes)</label>
+                <input
+                  type="number"
+                  value={settings.focus_duration}
+                  min={1}
+                  max={120}
+                  onChange={e =>
+                    handleUpdateSettings({ focus_duration: Math.max(1, Math.min(120, parseInt(e.target.value) || 25)) })
+                  }
+                  className="w-full rounded-xl border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
               </div>
               <div className="flex items-center justify-between rounded-xl bg-surface p-4">
-                <span className="text-sm">Sound Notifications</span>
-                <button onClick={() => handleUpdateSettings({ notification_sound: !settings.notification_sound })}
-                  className={`relative h-6 w-11 rounded-full transition-colors ${settings.notification_sound ? 'bg-primary' : 'bg-foreground-muted/30'}`}>
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${settings.notification_sound ? 'left-5' : 'left-0.5'}`} />
+                <div>
+                  <p className="font-medium">Sound Notifications</p>
+                  <p className="text-sm text-foreground-muted">Play sound when timer completes</p>
+                </div>
+                <button
+                  onClick={() => handleUpdateSettings({ notification_sound: !settings.notification_sound })}
+                  className={`relative h-7 w-12 rounded-full transition-colors ${
+                    settings.notification_sound ? 'bg-primary' : 'bg-foreground-muted/30'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all ${
+                      settings.notification_sound ? 'left-5' : 'left-0.5'
+                    }`}
+                  />
                 </button>
               </div>
+              <div className="rounded-xl bg-surface p-4">
+                <p className="mb-2 text-sm font-medium">Keyboard Shortcuts</p>
+                <div className="space-y-2 text-sm text-foreground-muted">
+                  <div className="flex justify-between">
+                    <span>Start/Pause</span>
+                    <kbd className="rounded bg-card px-2 py-1 font-mono text-xs border border-border">Space</kbd>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Reset</span>
+                    <kbd className="rounded bg-card px-2 py-1 font-mono text-xs border border-border">R</kbd>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Free Focus (25m)</span>
+                    <kbd className="rounded bg-card px-2 py-1 font-mono text-xs border border-border">F</kbd>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
-    </motion.div>
+    </div>
   )
 }
 

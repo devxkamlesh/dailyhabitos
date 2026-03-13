@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { ProgressPageSkeleton } from '@/components/features/progress/ProgressPageSkeleton'
 import { ProgressPageClient } from '@/components/features/progress'
 
 // XP calculation constants (5x harder leveling)
@@ -170,13 +170,7 @@ export default async function ProgressPage() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-64 items-center justify-center">
-          <LoadingSpinner />
-        </div>
-      }
-    >
+    <Suspense fallback={<ProgressPageSkeleton />}>
       <ProgressPageClient
         initialLevelProgress={data.levelProgress}
         initialRewards={data.rewards}

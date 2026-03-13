@@ -7,6 +7,8 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
 import { TrackingScripts } from '@/components/TrackingScripts';
+import { ErrorBoundary } from '@/components/error/ErrorBoundary';
+import { DialogProvider } from '@/components/ui/dialog';
 import { PLAN_PRICING } from '@/lib/services/plan-service';
 import './globals.css';
 
@@ -381,13 +383,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-background text-foreground font-sans" suppressHydrationWarning>
-        <ThemeProvider>
-          <AuthProvider>
-            <AnalyticsProvider>
-              {children}
-            </AnalyticsProvider>
-          </AuthProvider>
-        </ThemeProvider>
+        <ErrorBoundary showDetails={process.env.NODE_ENV === 'development'}>
+          <ThemeProvider>
+            <AuthProvider>
+              <AnalyticsProvider>
+                <DialogProvider>
+                  {children}
+                </DialogProvider>
+              </AnalyticsProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </ErrorBoundary>
         
         {/* Vercel Analytics & Speed Insights */}
         <Analytics />

@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { JournalPageClient } from '@/components/features/journal'
-import JournalLoading from './loading'
+import { JournalPageSkeleton } from '@/components/features/journal/JournalPageSkeleton'
 
 // Server-side data fetching
 async function getJournalData() {
@@ -83,7 +83,7 @@ export default async function JournalPage() {
   }
 
   return (
-    <Suspense fallback={<JournalLoading />}>
+    <Suspense fallback={<JournalPageSkeleton />}>
       <JournalPageClient 
         initialEntry={data.entry}
         initialStats={data.stats}

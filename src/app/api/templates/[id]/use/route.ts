@@ -25,7 +25,6 @@ export async function POST(
       .from('habit_template')
       .select('*')
       .eq('id', id)
-      .eq('is_active', true)
       .single()
 
     if (templateError || !template) {
@@ -45,11 +44,15 @@ export async function POST(
       target_value: customizations.target_value ?? template.target_value,
       target_unit: customizations.target_unit || template.target_unit,
       icon: customizations.icon || template.icon,
+      color: customizations.color || template.color,
       frequency: customizations.frequency || template.frequency || 'daily',
+      days_of_week: customizations.days_of_week || template.days_of_week || [1, 2, 3, 4, 5, 6, 7],
       xp_reward: template.xp_reward || 10,
-      is_time_based: template.is_time_based || false,
       start_time: customizations.start_time || template.start_time,
       end_time: customizations.end_time || template.end_time,
+      reminder_time: customizations.reminder_time || template.reminder_time,
+      reminder_enabled: customizations.reminder_enabled ?? false,
+      is_active: true,
     }
 
     const { data: habit, error: habitError } = await supabase

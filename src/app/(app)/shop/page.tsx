@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ShoppingCart, Coins, Sparkles, Package, Lock } from 'lucide-react'
 import { useShop } from '@/lib/hooks/use-shop'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { ShopPageSkeleton } from '@/components/features/shop/ShopPageSkeleton'
 import { IconPackCard } from '@/components/features/shop/IconPackCard'
 import { IconPackModal } from '@/components/features/shop/IconPackModal'
 import { PurchaseSuccessModal } from '@/components/features/shop/PurchaseSuccessModal'
@@ -45,11 +45,7 @@ export default function ShopPage() {
   const availablePacks = iconPacks.filter((item) => !item.is_owned)
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    )
+    return <ShopPageSkeleton />
   }
 
   return (

@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { AchievementsPageSkeleton } from '@/components/features/achievements/AchievementsPageSkeleton'
 import { AchievementsPageClient } from '@/components/features/achievements'
 
 // Server-side data fetching
@@ -221,7 +221,7 @@ export default async function AchievementsPage() {
   }
 
   return (
-    <Suspense fallback={<div className="flex h-64 items-center justify-center"><LoadingSpinner /></div>}>
+    <Suspense fallback={<AchievementsPageSkeleton />}>
       <AchievementsPageClient 
         initialBadges={data.badges}
         initialFeaturedBadges={data.featuredBadges}

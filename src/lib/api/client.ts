@@ -1863,11 +1863,9 @@ export const api = {
       icon: string
       frequency: string
       xp_reward: number
-      is_time_based: boolean
       start_time: string | null
       end_time: string | null
       usage_count: number
-      is_active: boolean
     }>>> {
       const params = new URLSearchParams()
       if (options?.category) params.set('category', options.category)

@@ -9,6 +9,8 @@ import {
   CheckCircle2, Clock, RotateCcw, MoreHorizontal,
 } from 'lucide-react'
 import { categoryIcons, categoryColors } from './habitCardConfig'
+import { SuccessAnimation } from '@/components/ui/success-animation'
+import { useDialog } from '@/components/ui/dialog'
 
 function getIconComponent(iconName: string): typeof Target | null {
   const pascalCase = iconName.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')
@@ -36,7 +38,9 @@ export function HabitCard({ habit, onComplete, onEdit, onDelete, onToggle }: Hab
   const [completing, setCompleting] = useState(false)
   const [value, setValue] = useState(habit.current_value || 0)
   const [showActions, setShowActions] = useState(false)
+  const [showSuccess, setShowSuccess] = useState(false)
   const router = useRouter()
+  const dialog = useDialog()
 
   const isCompleted = habit.completed_today
   const CustomIcon = habit.icon ? getIconComponent(habit.icon) : null
@@ -46,7 +50,10 @@ export function HabitCard({ habit, onComplete, onEdit, onDelete, onToggle }: Hab
   const handleToggle = async () => {
     if (habit.requires_focus) { router.push(`/focus?habit=${habit.id}`); return }
     setCompleting(true)
-    if (onToggle) { await onToggle(habit.id) } else { await onComplete(habit.id) }
+    const success = onToggle ? await onToggle(habit.id) : await onComplete(habit.id)
+    if (success && !habit.completed_today) {
+      setShowSuccess(true)
+    }
     setCompleting(false)
   }
 
@@ -55,19 +62,34 @@ export function HabitCard({ habit, onComplete, onEdit, onDelete, onToggle }: Hab
     if (newValue < 0) return
     setValue(newValue)
     setCompleting(true)
-    await onComplete(habit.id, newValue)
+    const success = await onComplete(habit.id, newValue)
+    if (success && newValue >= (habit.target_value || 0) && !habit.completed_today) {
+      setShowSuccess(true)
+    }
     setCompleting(false)
   }
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this habit?')) return
+    const confirmed = await dialog.confirm(
+      'Are you sure you want to delete this habit? This action cannot be undone.',
+      'Delete Habit'
+    )
+    if (!confirmed) return
     await onDelete(habit.id)
   }
 
   const progress = habit.type === 'numeric' ? Math.min((value / (habit.target_value || 1)) * 100, 100) : 0
 
   return (
-    <div className={`group relative rounded-2xl border bg-card transition-all duration-200 hover:shadow-lg ${isCompleted ? 'border-accent-success/30' : 'border-border hover:border-primary/30'} ${!habit.is_active ? 'opacity-60' : ''}`}>
+    <>
+      <SuccessAnimation 
+        show={showSuccess} 
+        type="check" 
+        message="Habit completed! 🎉"
+        onComplete={() => setShowSuccess(false)}
+        duration={1500}
+      />
+      <div className={`group relative rounded-2xl border bg-card transition-all duration-200 hover:shadow-lg ${isCompleted ? 'border-accent-success/30' : 'border-border hover:border-primary/30'} ${!habit.is_active ? 'opacity-60' : ''}`}>
       <div className="absolute left-0 top-4 bottom-4 w-1 rounded-full" style={{ backgroundColor: isCompleted ? 'var(--accent-success)' : habitColor }} />
 
       <div className="p-5 pl-6">
@@ -146,6 +168,7 @@ export function HabitCard({ habit, onComplete, onEdit, onDelete, onToggle }: Hab
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

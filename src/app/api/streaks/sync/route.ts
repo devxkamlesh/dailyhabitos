@@ -1,6 +1,9 @@
 /**
- * Streak Sync API Route (V2 Schema)
- * POST /api/streaks/sync - Manually sync streak data
+ * Streak Sync API Route (V3 Schema)
+ * POST /api/streaks/sync - Recalculate streak data from completions
+ * 
+ * IMPROVEMENT: Uses sync_streak_from_completions() database function
+ * for proper streak calculation from habit_completion records
  */
 
 export const dynamic = 'force-dynamic'
@@ -29,32 +32,42 @@ export async function POST(request: NextRequest) {
     const { userId } = authResult.context!
     const supabase = getServiceClient()
 
-    // V2: Get streak from habit_streak table
-    const { data: streaks } = await supabase
-      .from('habit_streak')
-      .select('current_streak, longest_streak')
-      .eq('user_id', userId)
-
-    if (!streaks || streaks.length === 0) {
-      return NextResponse.json({
-        success: true,
-        data: {
-          current_streak: 0,
-          longest_streak: 0,
-        },
-      })
+    // Parse optional habit_id from request body
+    let habitId: string | null = null
+    try {
+      const body = await request.json()
+      habitId = body.habit_id || null
+    } catch {
+      // No body or invalid JSON, sync all habits
     }
 
-    // Calculate max streaks across all habits
-    const maxCurrentStreak = Math.max(...streaks.map(s => s.current_streak || 0))
-    const maxLongestStreak = Math.max(...streaks.map(s => s.longest_streak || 0))
-    const syncedLongest = Math.max(maxLongestStreak, maxCurrentStreak)
+    // Use database function to sync streak from completions
+    const { data: syncResults, error } = await supabase.rpc('sync_streak_from_completions', {
+      p_user_id: userId,
+      p_habit_id: habitId,
+    })
+
+    if (error) {
+      console.error('Sync RPC error:', error)
+      throw error
+    }
+
+    // Calculate summary stats
+    const habits = syncResults || []
+    const maxCurrentStreak = habits.length > 0 
+      ? Math.max(...habits.map((h: any) => h.calculated_streak || 0))
+      : 0
+    
+    const syncedCount = habits.filter((h: any) => h.synced).length
+    const totalHabits = habits.length
 
     return NextResponse.json({
       success: true,
       data: {
         current_streak: maxCurrentStreak,
-        longest_streak: syncedLongest,
+        synced_habits: syncedCount,
+        total_habits: totalHabits,
+        details: habits,
       },
     })
   } catch (error) {

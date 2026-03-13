@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Calendar, CheckSquare, Timer, BookOpen, TrendingUp,
   BarChart3, Award, ShoppingCart, Trophy, Users, Medal, Bell,
   MessageSquare, Settings, ChevronDown, User, Crown, Flame, Package,
-  LogOut, ListTodo,
+  LogOut, ListTodo, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
@@ -56,7 +56,7 @@ const navSections: NavSection[] = [
 ]
 
 const NavSectionComponent = memo(function NavSectionComponent({
-  section, enabledRoutes, managedRoutes, planTags, isOpen, onToggle, pathname, index
+  section, enabledRoutes, managedRoutes, planTags, isOpen, onToggle, pathname, index, isCollapsed
 }: {
   section: NavSection
   enabledRoutes: Set<string>
@@ -66,6 +66,7 @@ const NavSectionComponent = memo(function NavSectionComponent({
   onToggle: () => void
   pathname: string
   index: number
+  isCollapsed: boolean
 }) {
   const visibleItems = section.items.filter((item) => {
     if (managedRoutes.has(item.href)) return enabledRoutes.has(item.href)
@@ -75,19 +76,48 @@ const NavSectionComponent = memo(function NavSectionComponent({
   if (visibleItems.length === 0) return null
   const hasActiveItem = visibleItems.some((item) => pathname === item.href)
 
+  // Collapsed view - show only icons
+  if (isCollapsed) {
+    return (
+      <div className="mb-2 space-y-1">
+        {visibleItems.map((item) => {
+          const Icon = item.icon
+          const isActive = pathname === item.href
+          const planTag = planTags.get(item.href)
+
+          return (
+            <div key={item.href} className="relative group">
+              <Link
+                href={item.href}
+                className={`flex items-center justify-center rounded-xl p-3 transition-all ${
+                  isActive 
+                    ? 'bg-primary text-white shadow-lg shadow-primary/20' 
+                    : 'text-foreground hover:bg-surface'
+                }`}
+              >
+                <Icon className="h-7 w-7" {...({ strokeWidth: 1.5 } as any)} />
+              </Link>
+              {/* Tooltip */}
+              <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                <span className="text-xs font-medium text-foreground">{item.label}</span>
+                {planTag && (
+                  <span className={`ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded ${
+                    planTag === 'pro' ? 'bg-accent-purple/15 text-accent-purple' : 'bg-accent-warning/15 text-accent-warning'
+                  }`}>
+                    {planTag === 'pro' ? 'PRO' : 'MAX'}
+                  </span>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  // Expanded view - show full navigation
   return (
-    <motion.div
-      className="mb-1"
-      initial={{ opacity: 0, x: -20, filter: 'blur(4px)' }}
-      animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-      transition={{ 
-        duration: 0.3, 
-        delay: index * 0.05,
-        type: 'spring' as const,
-        stiffness: 100,
-        damping: 15,
-      }}
-    >
+    <div className="mb-1">
       <button
         onClick={onToggle}
         className={`flex w-full items-center justify-between px-3 py-2 text-xs font-semibold tracking-wide rounded-xl transition-colors ${
@@ -112,43 +142,37 @@ const NavSectionComponent = memo(function NavSectionComponent({
             className="overflow-hidden"
           >
             <div className="mt-0.5 space-y-0.5">
-              {visibleItems.map((item, itemIndex) => {
+              {visibleItems.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href
                 const planTag = planTags.get(item.href)
 
                 return (
-                  <motion.div
+                  <Link
                     key={item.href}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: itemIndex * 0.03 }}
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                      isActive 
+                        ? 'bg-primary text-white shadow-lg shadow-primary/20' 
+                        : 'text-foreground hover:bg-surface hover:scale-[1.02]'
+                    }`}
                   >
-                    <Link
-                      href={item.href}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                        isActive 
-                          ? 'bg-primary text-white shadow-lg shadow-primary/20' 
-                          : 'text-foreground hover:bg-surface hover:scale-[1.02]'
-                      }`}
-                    >
-                      <Icon className="h-[18px] w-[18px]" />
-                      <span className="flex-1">{item.label}</span>
-                      {planTag === 'pro' && !isActive && (
-                        <span className="px-1.5 py-0.5 bg-accent-purple/15 text-accent-purple text-[10px] font-semibold rounded-md">PRO</span>
-                      )}
-                      {planTag === 'premium' && !isActive && (
-                        <span className="px-1.5 py-0.5 bg-accent-warning/15 text-accent-warning text-[10px] font-semibold rounded-md">MAX</span>
-                      )}
-                    </Link>
-                  </motion.div>
+                    <Icon className="h-[18px] w-[18px]" />
+                    <span className="flex-1">{item.label}</span>
+                    {planTag === 'pro' && !isActive && (
+                      <span className="px-1.5 py-0.5 bg-accent-purple/15 text-accent-purple text-[10px] font-semibold rounded-md">PRO</span>
+                    )}
+                    {planTag === 'premium' && !isActive && (
+                      <span className="px-1.5 py-0.5 bg-accent-warning/15 text-accent-warning text-[10px] font-semibold rounded-md">MAX</span>
+                    )}
+                  </Link>
                 )
               })}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   )
 })
 
@@ -159,15 +183,48 @@ export function Sidebar() {
   const { rewards } = useRewards()
   const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits & Goals'])
   const [mounted, setMounted] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(false)
   const [avatarConfig, setAvatarConfig] = useState<{ style: AvatarStyle; seed: string } | null>(null)
   const [displayName, setDisplayName] = useState<string | null>(null)
   const pathname = usePathname()
   const router = useRouter()
 
-  // Handle client-side mounting
+  // Handle client-side mounting and load collapse preference
   useEffect(() => {
     setMounted(true)
+    const savedCollapsed = localStorage.getItem('sidebar_collapsed')
+    if (savedCollapsed === 'true') {
+      setIsCollapsed(true)
+    }
+    
+    // Auto-collapse on tablets
+    const handleResize = () => {
+      if (window.innerWidth < 1024 && window.innerWidth >= 768) {
+        setIsCollapsed(true)
+      }
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
   }, [])
+
+  // Keyboard shortcut (Cmd/Ctrl + B)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+        e.preventDefault()
+        toggleCollapse()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isCollapsed])
+
+  const toggleCollapse = () => {
+    const newCollapsed = !isCollapsed
+    setIsCollapsed(newCollapsed)
+    localStorage.setItem('sidebar_collapsed', String(newCollapsed))
+  }
 
   // Fetch avatar config and display name from user_profile
   useEffect(() => {
@@ -279,17 +336,25 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden h-screen w-64 flex-shrink-0 border-r border-border bg-background lg:block">
+    <aside className={`hidden h-screen flex-shrink-0 border-r border-border bg-background lg:block transition-[width] duration-200 ease-in-out ${
+      isCollapsed ? 'w-20' : 'w-64'
+    }`}>
       <div className="flex h-full flex-col">
-        {/* Logo */}
-        <motion.div
-          className="flex h-14 items-center border-b border-border px-5"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          <Logo href="/dashboard" size="md" />
-        </motion.div>
+        {/* Logo with Collapse Button */}
+        <div className="flex h-14 items-center border-b border-border px-3 justify-between">
+          {!isCollapsed && <Logo href="/dashboard" size="md" />}
+          <button
+            onClick={toggleCollapse}
+            className={`p-2 rounded-lg hover:bg-surface transition-colors ${isCollapsed ? 'mx-auto' : ''}`}
+            title={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
+          >
+            {isCollapsed ? (
+              <ChevronRight className="h-5 w-5 text-foreground-muted" />
+            ) : (
+              <ChevronLeft className="h-5 w-5 text-foreground-muted" />
+            )}
+          </button>
+        </div>
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto scrollbar-slim p-3">
@@ -304,22 +369,36 @@ export function Sidebar() {
               onToggle={() => toggleSection(section.title)}
               pathname={pathname}
               index={index}
+              isCollapsed={isCollapsed}
             />
           ))}
         </nav>
 
         {/* User */}
-        <motion.div
-          className="border-t border-border p-4 space-y-2"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-        >
-          <motion.div
-            className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-surface transition-colors cursor-pointer"
-            whileHover={{ scale: 1.02 }}
-          >
-            <motion.div whileHover={{ scale: 1.1 }}>
+        <div className="border-t border-border p-3 space-y-2">
+          {isCollapsed ? (
+            // Collapsed user section - avatar only with tooltip
+            <div className="relative group">
+              <div className="flex items-center justify-center p-2 rounded-xl hover:bg-surface transition-colors cursor-pointer">
+                <UserAvatar
+                  userId={user?.id}
+                  email={user?.email}
+                  displayName={user?.fullName}
+                  avatarConfig={avatarConfig}
+                  size={44}
+                />
+              </div>
+              {/* Tooltip */}
+              <div className="absolute left-full ml-2 bottom-0 px-2 py-1.5 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                <p className="text-xs font-medium text-foreground">{getDisplayName()}</p>
+                <p className="text-[10px] text-foreground-muted">
+                  Level {calculateLevelFromXP(rewards?.totalXp ?? rewards?.xp ?? 0).level} • {rewards?.totalXp ?? rewards?.xp ?? 0} XP
+                </p>
+              </div>
+            </div>
+          ) : (
+            // Expanded user section
+            <div className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-surface transition-colors cursor-pointer">
               <UserAvatar
                 userId={user?.id}
                 email={user?.email}
@@ -327,26 +406,39 @@ export function Sidebar() {
                 avatarConfig={avatarConfig}
                 size={36}
               />
-            </motion.div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">{getDisplayName()}</p>
-              <p className="text-xs text-foreground-muted truncate">
-                Level {calculateLevelFromXP(rewards?.totalXp ?? rewards?.xp ?? 0).level} • {rewards?.totalXp ?? rewards?.xp ?? 0} XP
-              </p>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{getDisplayName()}</p>
+                <p className="text-xs text-foreground-muted truncate">
+                  Level {calculateLevelFromXP(rewards?.totalXp ?? rewards?.xp ?? 0).level} • {rewards?.totalXp ?? rewards?.xp ?? 0} XP
+                </p>
+              </div>
             </div>
-          </motion.div>
+          )}
           
           {/* Logout */}
-          <motion.button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition-colors"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Logout</span>
-          </motion.button>
-        </motion.div>
+          {isCollapsed ? (
+            <div className="relative group">
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center rounded-xl p-3 text-red-500 hover:bg-red-500/10 transition-colors"
+              >
+                <LogOut className="h-7 w-7" strokeWidth={1.5} />
+              </button>
+              {/* Tooltip */}
+              <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                <span className="text-xs font-medium text-red-500">Logout</span>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Logout</span>
+            </button>
+          )}
+        </div>
       </div>
     </aside>
   )

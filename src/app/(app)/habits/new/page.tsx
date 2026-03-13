@@ -55,9 +55,9 @@ export default function NewHabitPage() {
           {/* Browse Templates Button */}
           <button
             onClick={() => setShowTemplates(true)}
-            className="flex items-center gap-2 rounded-xl border-2 border-primary bg-primary/5 px-4 py-2 font-medium text-primary transition hover:bg-primary/10"
+            className="flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10"
           >
-            <Sparkles size={18} />
+            <Sparkles size={16} />
             Browse Templates
           </button>
         </div>

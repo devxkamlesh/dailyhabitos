@@ -4,35 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "7551972c710537ea",
+        "id": "4fef14966eee0ea2",
         "type": "tabs",
         "children": [
           {
-            "id": "c4735c8ed43aed35",
+            "id": "3ef26964c1af44a5",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
                 "file": "ux-evaluation.md",
-                "mode": "preview",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "ux-evaluation"
-            }
-          },
-          {
-            "id": "73c4fec802b4cebf",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "features/habit-type-change-visual-guide.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "habit-type-change-visual-guide"
+              "title": "ux-evaluation"
             }
           }
         ]
@@ -197,15 +183,23 @@
       "bases:Create new base": false
     }
   },
-  "active": "c4735c8ed43aed35",
+  "active": "3ef26964c1af44a5",
   "lastOpenFiles": [
+    "FOCUS_TIMER_COMPLETE_ENHANCEMENT.md",
+    "FOCUS_TIMER_UX_FIX.md",
+    "features/habit-type-change-visual-guide.md",
+    "ux-evaluation.md",
+    "ACHIEVEMENT_BADGE_LIST.md",
+    "CANVAS_BADGE_SYSTEM.md",
+    "BADGE_SYSTEM_ADVANCED.md",
+    "BADGE_SYSTEM_TESTING.md",
+    "CONTEXT_TRANSFER_UPDATE.md",
+    "TEMPLATE_CLICK_FIX.md",
     "HABIT_TEMPLATES_SUMMARY.md",
     "features/habit-templates-implementation.md",
     "UX_IMPROVEMENTS_COMPLETE.md",
     "TIME_WINDOW_UX_SUMMARY.md",
     "features/time-window-ux-improvement.md",
-    "features/habit-type-change-visual-guide.md",
-    "ux-evaluation.md",
     "{240C7E36-8478-4753-B264-FEDF2934D352}.png",
     "features/onboarding-visual-guide.md",
     "HABIT_TYPE_CHANGE_SUMMARY.md",
@@ -218,14 +212,6 @@
     "features/shop-icon-pack-implementation.md",
     "POSTMAN_TESTING_GUIDE.md",
     "PHASE_2_PROGRESS.md",
-    "OPS_RUNBOOK.md",
-    "api-reference.md",
-    "2FA_IMPLEMENTATION.md",
-    "features-registry.md",
-    "features/2fa-frontend-ui.md",
-    "features/TEMPLATE.md",
-    "features",
-    "SENTRY_SETUP.md",
-    "CRITICAL_NEXT_STEPS_SUMMARY.md"
+    "features"
   ]
 }

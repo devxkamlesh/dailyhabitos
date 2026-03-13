@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { LeaderboardPageClient } from '@/components/features/leaderboard'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { LeaderboardPageSkeleton } from '@/components/features/leaderboard/LeaderboardPageSkeleton'
 
 // XP calculation constants (must match progress page)
 const XP_BASE = 500
@@ -143,7 +143,7 @@ export default async function LeaderboardPage() {
   }
 
   return (
-    <Suspense fallback={<div className="flex h-64 items-center justify-center"><LoadingSpinner /></div>}>
+    <Suspense fallback={<LeaderboardPageSkeleton />}>
       <LeaderboardPageClient 
         initialLeaderboard={data.leaderboard} 
         initialUserRank={data.userRank}
