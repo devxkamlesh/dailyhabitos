@@ -1183,8 +1183,10 @@ export const habitService = {
           .eq('user_id', userId)
       }
 
-      return { success: true }
+      return { success: true, data: undefined }
     } catch (error) {
       console.error('Error reordering habits:', error)
       return { success: false, error: 'Failed to reorder habits' }
-  
+    }
+  },
+}
