@@ -700,8 +700,8 @@ export const habitService = {
         // Fallback to manual calculation if RPC fails
       }
 
-      const newStreak = streakResult?.new_streak || currentStreak?.current_streak || 1
-      const newLongestStreak = streakResult?.longest_streak || currentStreak?.longest_streak || 1
+      const newStreak = (streakResult as any)?.new_streak || currentStreak?.current_streak || 1
+      const newLongestStreak = (streakResult as any)?.longest_streak || currentStreak?.longest_streak || 1
 
       // Calculate XP (Focus habits get 2x = 20 XP)
       let xpEarned = habit.requires_focus ? 20 : habit.xp_reward
@@ -827,10 +827,10 @@ export const habitService = {
 
       // Import streakService dynamically to avoid circular dependency
       const { streakService } = await import('./streak-service')
-      const streakUpdate = await streakService.updateStreak(userId, isPerfectDay)
+      const streakUpdate = await streakService.updateStreak(userId, isPerfectDay || false)
       
       // Log new milestones for potential notifications
-      if (streakUpdate.success && streakUpdate.data?.newMilestones.length > 0) {
+      if (streakUpdate.success && streakUpdate.data?.newMilestones && streakUpdate.data.newMilestones.length > 0) {
         console.log('[Habit Complete] New milestones available:', streakUpdate.data.newMilestones)
       }
 
@@ -844,7 +844,6 @@ export const habitService = {
           streak_bonus: streakBonus,
           new_streak: newStreak,
           log_id: completion.id,
-          new_milestones: streakUpdate.data?.newMilestones || [], // Include new milestones in response
         },
       }
     } catch (error) {
