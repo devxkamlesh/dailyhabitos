@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
       .from('habit')
       .select(`
         id, name, icon, reminder_time, user_id,
-        user:user_id(email, display_name),
+        user:user_id(email),
         habit_streak(current_streak)
       `)
       .eq('is_active', true)
@@ -79,6 +79,15 @@ export async function GET(req: NextRequest) {
       })
     }
 
+    // Get user profiles for display names
+    const userIds = [...new Set(habits.map(h => h.user_id))]
+    const { data: profiles } = await supabase
+      .from('user_profile')
+      .select('user_id, display_name')
+      .in('user_id', userIds)
+    
+    const profileMap = new Map(profiles?.map(p => [p.user_id, p.display_name]) || [])
+
     // Get today's completions
     const { data: completions } = await supabase
       .from('habit_completion')
@@ -89,7 +98,6 @@ export async function GET(req: NextRequest) {
     const completedIds = new Set(completions?.map(c => c.habit_id) || [])
 
     // Get user notification settings
-    const userIds = [...new Set(habits.map(h => h.user_id))]
     const { data: settings } = await supabase
       .from('user_notification_setting')
       .select('user_id, push_enabled, habit_reminders')
@@ -108,7 +116,7 @@ export async function GET(req: NextRequest) {
 
     // Process habits
     const upcomingHabits: UpcomingHabit[] = habits.map(habit => {
-      const userData = habit.user as { email?: string; display_name?: string } | null
+      const userData = habit.user as { email?: string } | null
       const userSettings = settingsMap.get(habit.user_id)
       const pushEnabled = userSettings?.push_enabled !== false && 
                           userSettings?.habit_reminders !== false &&
@@ -121,7 +129,7 @@ export async function GET(req: NextRequest) {
         reminder_time: habit.reminder_time,
         user_id: habit.user_id,
         user_email: userData?.email || 'Unknown',
-        user_name: userData?.display_name || 'User',
+        user_name: profileMap.get(habit.user_id) || 'User',
         current_streak: habit.habit_streak?.[0]?.current_streak || 0,
         is_completed_today: completedIds.has(habit.id),
         has_push_enabled: pushEnabled,

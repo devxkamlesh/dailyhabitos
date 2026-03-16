@@ -50,6 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (tagError) throw tagError
 
+    // Get assignments with user details
     const { data: assignments, error: assignError } = await supabase
       .from('user_custom_tag')
       .select(`
@@ -57,13 +58,60 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         assigned_at,
         expires_at,
         note,
-        user:user_id (id, email, display_name, avatar_url),
-        assigned_by_user:assigned_by (id, email, display_name)
+        user_id,
+        assigned_by
       `)
       .eq('tag_id', id)
       .order('assigned_at', { ascending: false })
 
     if (assignError) throw assignError
+
+    // Get user details separately
+    if (assignments && assignments.length > 0) {
+      const userIds = assignments.map(a => a.user_id)
+      const assignedByIds = assignments.map(a => a.assigned_by).filter(Boolean)
+      
+      // Get user emails
+      const { data: users } = await supabase
+        .from('user')
+        .select('id, email')
+        .in('id', [...userIds, ...assignedByIds])
+      
+      // Get user profiles
+      const { data: profiles } = await supabase
+        .from('user_profile')
+        .select('user_id, display_name, avatar_url')
+        .in('user_id', [...userIds, ...assignedByIds])
+      
+      // Create lookup maps
+      const userMap = (users || []).reduce((acc, u) => {
+        acc[u.id] = u
+        return acc
+      }, {} as Record<string, any>)
+      
+      const profileMap = (profiles || []).reduce((acc, p) => {
+        acc[p.user_id] = p
+        return acc
+      }, {} as Record<string, any>)
+      
+      // Combine data
+      const enrichedAssignments = assignments.map(a => ({
+        ...a,
+        user: {
+          id: a.user_id,
+          email: userMap[a.user_id]?.email,
+          display_name: profileMap[a.user_id]?.display_name,
+          avatar_url: profileMap[a.user_id]?.avatar_url,
+        },
+        assigned_by_user: a.assigned_by ? {
+          id: a.assigned_by,
+          email: userMap[a.assigned_by]?.email,
+          display_name: profileMap[a.assigned_by]?.display_name,
+        } : null,
+      }))
+      
+      return NextResponse.json({ success: true, data: { ...tag, assignments: enrichedAssignments } })
+    }
 
     return NextResponse.json({ success: true, data: { ...tag, assignments } })
   } catch (error) {

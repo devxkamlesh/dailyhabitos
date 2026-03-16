@@ -99,12 +99,27 @@ export async function POST(request: NextRequest) {
       if (coupon) {
         // Check if coupon is valid
         const now = new Date()
-        const validFrom = coupon.valid_from ? new Date(coupon.valid_from) : null
-        const validUntil = coupon.valid_until ? new Date(coupon.valid_until) : null
-        const isValidDate = (!validFrom || now >= validFrom) && (!validUntil || now <= validUntil)
+        const startsAt = coupon.starts_at ? new Date(coupon.starts_at) : null
+        const expiresAt = coupon.expires_at ? new Date(coupon.expires_at) : null
+        const isValidDate = (!startsAt || now >= startsAt) && (!expiresAt || now <= expiresAt)
         const hasUsesLeft = !coupon.max_uses || coupon.uses_count < coupon.max_uses
 
-        if (isValidDate && hasUsesLeft) {
+        // Check user-specific usage
+        const { data: userUsage } = await supabaseForCoupon
+          .from('coupon_usage')
+          .select('id')
+          .eq('coupon_id', coupon.id)
+          .eq('user_id', userId)
+
+        const userUsageCount = userUsage?.length || 0
+        const canUserUse = userUsageCount < (coupon.max_uses_per_user || 999999)
+
+        // Check plan and cycle restrictions
+        const billingCycle = durationMonths === 12 ? 'yearly' : 'monthly'
+        const isPlanValid = !coupon.applicable_plans || coupon.applicable_plans.length === 0 || coupon.applicable_plans.includes(plan)
+        const isCycleValid = !coupon.applicable_cycles || coupon.applicable_cycles.length === 0 || coupon.applicable_cycles.includes(billingCycle)
+
+        if (isValidDate && hasUsesLeft && canUserUse && isPlanValid && isCycleValid) {
           // Calculate discount
           if (coupon.discount_type === 'percentage') {
             const discountAmount = Math.round(amount * (coupon.discount_value / 100))
@@ -118,6 +133,8 @@ export async function POST(request: NextRequest) {
             discount_type: coupon.discount_type,
             discount_value: coupon.discount_value,
           }
+        } else {
+          console.log('Coupon validation failed:', { isValidDate, hasUsesLeft, canUserUse, isPlanValid, isCycleValid })
         }
       }
     }
@@ -142,7 +159,7 @@ export async function POST(request: NextRequest) {
 
     // Store order in database (V2: payment_order table)
     const supabase = getServiceClient()
-    const { error: dbError } = await supabase.from('payment_order').insert({
+    const { data: newOrder, error: dbError } = await supabase.from('payment_order').insert({
       user_id: userId,
       provider_order_id: razorpayOrder.id,
       amount,
@@ -152,16 +169,24 @@ export async function POST(request: NextRequest) {
       billing_cycle: durationMonths === 12 ? 'yearly' : 'monthly',
       payment_provider: 'razorpay',
       coupon_id: appliedCoupon?.id || null,
-    })
+    }).select('id').single()
 
     if (dbError) {
       console.error('Error storing order:', dbError)
-      // Continue anyway - order is created in Razorpay
+      return NextResponse.json({ success: false, error: 'Failed to create order in database' }, { status: 500 })
     }
 
-    // Increment coupon usage only after order is successfully stored
-    if (appliedCoupon && !dbError) {
+    // Track coupon usage ONLY after order is successfully created
+    if (appliedCoupon && newOrder) {
+      // Increment global usage count
       await supabase.rpc('increment_coupon_usage', { coupon_id: appliedCoupon.id })
+      
+      // Track user-specific usage
+      await supabase.from('coupon_usage').insert({
+        coupon_id: appliedCoupon.id,
+        user_id: userId,
+        order_id: newOrder.id,
+      })
     }
 
     return NextResponse.json(

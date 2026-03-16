@@ -145,10 +145,26 @@ export default function NotificationsPage() {
   async function sendTestEmail() {
     setTestingEmail(true)
     try {
-      const res = await fetch('/api/admin/notifications/test-email', { method: 'POST' })
+      const res = await fetch('/api/admin/notifications/test-email', { 
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
       const data = await res.json()
-      alert(data.success ? 'Test email sent!' : `Failed: ${data.error}`)
-    } catch {
+      
+      if (res.status === 401) {
+        alert('Unauthorized: Please log in again')
+      } else if (res.status === 403) {
+        alert('Forbidden: Admin access required')
+      } else if (data.success) {
+        alert(`✅ Test email sent to ${data.email}!\n\nCheck your inbox (and spam folder).`)
+      } else {
+        alert(`Failed: ${data.error}`)
+      }
+    } catch (error) {
+      console.error('Test email error:', error)
       alert('Failed to send test email')
     } finally {
       setTestingEmail(false)

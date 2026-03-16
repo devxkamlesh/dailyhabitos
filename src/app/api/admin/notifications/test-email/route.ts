@@ -37,13 +37,22 @@ export async function POST(req: NextRequest) {
     // Get admin's email
     const { data: user } = await supabase
       .from('user')
-      .select('email, display_name')
+      .select('email')
       .eq('id', authResult.context.userId)
       .single()
 
     if (!user?.email) {
       return NextResponse.json({ error: 'No email found' }, { status: 400 })
     }
+
+    // Get display name from profile
+    const { data: profile } = await supabase
+      .from('user_profile')
+      .select('display_name')
+      .eq('user_id', authResult.context.userId)
+      .single()
+
+    const displayName = profile?.display_name || 'Admin'
 
     const html = `
       <!DOCTYPE html>
@@ -62,7 +71,7 @@ export async function POST(req: NextRequest) {
           </div>
           
           <p style="margin: 0 0 16px; font-size: 16px; color: #6e6e73; line-height: 1.5; text-align: center;">
-            Hey ${user.display_name || 'Admin'}! Your email notifications are working correctly.
+            Hey ${displayName}! Your email notifications are working correctly.
           </p>
           
           <div style="background: #f5f5f7; border-radius: 12px; padding: 16px; margin: 24px 0;">

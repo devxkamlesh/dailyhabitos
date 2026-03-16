@@ -61,9 +61,23 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .range(offset, offset + pageSize - 1)
 
-    // Apply search filter
+    // Apply search filter - search in email, username, and display_name
     if (search) {
-      query = query.or(`email.ilike.%${search}%`)
+      // For searching across user and user_profile tables, we need to use a different approach
+      // First, get matching profile IDs
+      const { data: matchingProfiles } = await supabase
+        .from('user_profile')
+        .select('user_id')
+        .or(`username.ilike.%${search}%,display_name.ilike.%${search}%`)
+      
+      const matchingUserIds = matchingProfiles?.map(p => p.user_id) || []
+      
+      // Then filter users by email OR matching profile user_ids
+      if (matchingUserIds.length > 0) {
+        query = query.or(`email.ilike.%${search}%,id.in.(${matchingUserIds.join(',')})`)
+      } else {
+        query = query.ilike('email', `%${search}%`)
+      }
     }
 
     // Apply status filter

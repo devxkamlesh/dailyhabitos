@@ -64,6 +64,9 @@ export default function TagsPage() {
   const [searchResults, setSearchResults] = useState<any[]>([])
   const [searching, setSearching] = useState(false)
   const [assignNote, setAssignNote] = useState('')
+  const [showAssignmentsModal, setShowAssignmentsModal] = useState(false)
+  const [viewingAssignments, setViewingAssignments] = useState<any[]>([])
+  const [loadingAssignments, setLoadingAssignments] = useState(false)
 
   const [form, setForm] = useState({
     name: '',
@@ -82,9 +85,18 @@ export default function TagsPage() {
       if (res.ok) {
         const data = await res.json()
         if (data.success) setTags(data.data || [])
+      } else {
+        const data = await res.json()
+        if (data.error === '2FA_REQUIRED') {
+          alert('⚠️ Two-Factor Authentication Required\n\nYou must enable 2FA to access admin features.\n\nPlease go to Settings → Security to set up 2FA.')
+          window.location.href = '/settings'
+        } else {
+          alert(`Failed to load tags: ${data.error || 'Unknown error'}`)
+        }
       }
     } catch (error) {
       console.error('Failed to fetch tags:', error)
+      alert('Failed to load tags. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -133,9 +145,17 @@ export default function TagsPage() {
       if (data.success) {
         fetchTags()
         closeModal()
+      } else {
+        if (data.error === '2FA_REQUIRED') {
+          alert('⚠️ Two-Factor Authentication Required\n\nYou must enable 2FA to access admin features.\n\nPlease go to Settings → Security to set up 2FA.')
+          window.location.href = '/settings'
+        } else {
+          alert(`Failed to save tag: ${data.error || 'Unknown error'}`)
+        }
       }
     } catch (error) {
       console.error('Failed to save tag:', error)
+      alert('Failed to save tag. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -160,9 +180,12 @@ export default function TagsPage() {
     if (query.length < 2) { setSearchResults([]); return }
     setSearching(true)
     try {
-      const res = await fetch(`/api/admin/users?search=${encodeURIComponent(query)}&limit=10`)
+      const res = await fetch(`/api/admin/users?search=${encodeURIComponent(query)}&pageSize=10`)
       const data = await res.json()
-      if (data.success) setSearchResults(data.data || [])
+      if (data.success) {
+        // API returns { success: true, data: { data: [...], total, page, ... } }
+        setSearchResults(data.data?.data || [])
+      }
     } catch (error) {
       console.error('Search failed:', error)
     } finally {
@@ -194,6 +217,45 @@ export default function TagsPage() {
   function openAssignModal(tag: CustomTag) {
     setSelectedTag(tag)
     setShowAssignModal(true)
+  }
+
+  async function viewAssignments(tag: CustomTag) {
+    setSelectedTag(tag)
+    setLoadingAssignments(true)
+    setShowAssignmentsModal(true)
+    
+    try {
+      const res = await fetch(`/api/admin/tags/${tag.id}`)
+      const data = await res.json()
+      if (data.success) {
+        setViewingAssignments(data.data.assignments || [])
+      }
+    } catch (error) {
+      console.error('Failed to fetch assignments:', error)
+      alert('Failed to load assignments')
+    } finally {
+      setLoadingAssignments(false)
+    }
+  }
+
+  async function removeAssignment(userId: string) {
+    if (!selectedTag) return
+    if (!confirm('Remove this tag from the user?')) return
+    
+    try {
+      const res = await fetch('/api/admin/tags/assign', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, tag_id: selectedTag.id }),
+      })
+      const data = await res.json()
+      if (data.success) {
+        // Refresh assignments
+        viewAssignments(selectedTag)
+      }
+    } catch (error) {
+      console.error('Failed to remove assignment:', error)
+    }
   }
 
   const IconComponent = (iconName: string) => iconMap[iconName] || Tag
@@ -256,6 +318,9 @@ export default function TagsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
+                  <button onClick={() => viewAssignments(tag)} className="rounded p-1.5 text-foreground-muted hover:bg-surface hover:text-primary" title="View assigned users">
+                    <Users className="h-4 w-4" />
+                  </button>
                   <button onClick={() => openAssignModal(tag)} className="rounded p-1.5 text-foreground-muted hover:bg-surface hover:text-primary" title="Assign to user">
                     <UserPlus className="h-4 w-4" />
                   </button>
@@ -414,6 +479,72 @@ export default function TagsPage() {
 
             <div className="flex gap-2 mt-6">
               <button onClick={() => { setShowAssignModal(false); setUserSearch(''); setSearchResults([]) }} className="flex-1 rounded-lg border border-border py-2 text-foreground-muted hover:bg-surface">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Assignments Modal */}
+      {showAssignmentsModal && selectedTag && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-card border border-border p-6 max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                {(() => { const Icon = IconComponent(selectedTag.icon); return <Icon className="h-5 w-5" style={{ color: selectedTag.color }} /> })()}
+                <h2 className="text-lg font-semibold">Users with "{selectedTag.name}" Tag</h2>
+              </div>
+              <button onClick={() => { setShowAssignmentsModal(false); setViewingAssignments([]) }} className="rounded-lg p-1 hover:bg-surface"><X className="h-5 w-5" /></button>
+            </div>
+
+            {loadingAssignments ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              </div>
+            ) : viewingAssignments.length === 0 ? (
+              <div className="text-center py-12 text-foreground-muted">
+                <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p>No users have this tag yet</p>
+                <button onClick={() => { setShowAssignmentsModal(false); openAssignModal(selectedTag) }} className="mt-2 text-primary hover:underline">Assign to a user</button>
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto space-y-2">
+                {viewingAssignments.map((assignment) => {
+                  const user = assignment.user
+                  return (
+                    <div key={assignment.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-surface">
+                      <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-sm font-medium text-primary">
+                        {user?.display_name?.[0] || user?.email?.[0] || '?'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-foreground">{user?.display_name || 'No name'}</p>
+                        <p className="text-xs text-foreground-muted truncate">{user?.email}</p>
+                        {assignment.note && (
+                          <p className="text-xs text-foreground-muted mt-1 italic">Note: {assignment.note}</p>
+                        )}
+                        <p className="text-xs text-foreground-muted mt-1">
+                          Assigned {new Date(assignment.assigned_at).toLocaleDateString()}
+                          {assignment.expires_at && ` • Expires ${new Date(assignment.expires_at).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => removeAssignment(user?.id)} 
+                        className="rounded p-2 text-foreground-muted hover:bg-card hover:text-red-400"
+                        title="Remove tag"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="flex gap-2 mt-4 pt-4 border-t border-border">
+              <button onClick={() => { setShowAssignmentsModal(false); openAssignModal(selectedTag) }} className="flex-1 rounded-lg bg-primary py-2 text-white hover:bg-primary/90">
+                <UserPlus className="h-4 w-4 inline mr-2" />
+                Assign to Another User
+              </button>
+              <button onClick={() => { setShowAssignmentsModal(false); setViewingAssignments([]) }} className="rounded-lg border border-border px-4 py-2 text-foreground-muted hover:bg-surface">Close</button>
             </div>
           </div>
         </div>

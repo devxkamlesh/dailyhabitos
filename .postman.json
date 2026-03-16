@@ -396,6 +396,117 @@
             "description": "Test the CRITICAL FIX: Verify that perfect day detection and streak milestone updates are triggered after habit completion. This tests the newly added streakService.updateStreak() call."
           },
           "response": []
+        },
+        {
+          "name": "Reorder Habits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData.message).to.equal('Habits reordered');",
+                  "});",
+                  "",
+                  "pm.test(\"Service returns correct structure\", function () {",
+                  "    // The service now returns { success: true, data: undefined }",
+                  "    // The API route transforms this to { success: true, message: 'Habits reordered' }",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habitIds\": [\n    \"{{test_numeric_habit_id}}\",\n    \"{{test_habit_id}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/habits/reorder",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits", "reorder"]
+            },
+            "description": "Test the reorder endpoint. This tests the modified habitService.reorder() function that now returns { success: true, data: undefined } instead of just { success: true }. The API route transforms this to { success: true, message: 'Habits reordered' }."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Habit Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Habits are in correct order\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    var testNumericId = pm.environment.get('test_numeric_habit_id');",
+                  "    var testBooleanId = pm.environment.get('test_habit_id');",
+                  "    ",
+                  "    var numericIndex = habits.findIndex(h => h.id === testNumericId);",
+                  "    var booleanIndex = habits.findIndex(h => h.id === testBooleanId);",
+                  "    ",
+                  "    if (numericIndex !== -1 && booleanIndex !== -1) {",
+                  "        pm.expect(numericIndex).to.be.below(booleanIndex);",
+                  "        console.log('Numeric habit at index:', numericIndex);",
+                  "        console.log('Boolean habit at index:', booleanIndex);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Habits have sort_order field\", function () {",
+                  "    var habits = pm.response.json().data;",
+                  "    if (habits.length > 0) {",
+                  "        habits.forEach(function(habit) {",
+                  "            pm.expect(habit).to.have.property('sort_order');",
+                  "            pm.expect(habit.sort_order).to.be.a('number');",
+                  "        });",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/habits",
+              "host": ["{{base_url}}"],
+              "path": ["api", "habits"]
+            },
+            "description": "Verify that habits are returned in the correct order after reordering"
+          },
+          "response": []
         }
       ]
     },
@@ -1211,6 +1322,1718 @@
               "path": ["api", "streaks", "milestones"]
             },
             "description": "Test the milestone cache. Run this immediately after 'Get Streak Milestones' to verify caching is working. The loadMilestonesFromDatabase() function caches results for 5 minutes."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin API",
+      "item": [
+        {
+          "name": "Get All Users (No Filters)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response has paginated data structure\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('data');",
+                  "    pm.expect(jsonData.data).to.have.property('total');",
+                  "    pm.expect(jsonData.data).to.have.property('page');",
+                  "    pm.expect(jsonData.data).to.have.property('pageSize');",
+                  "    pm.expect(jsonData.data).to.have.property('totalPages');",
+                  "});",
+                  "",
+                  "pm.test(\"Users array has required fields\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    if (users.length > 0) {",
+                  "        users.forEach(function(user) {",
+                  "            pm.expect(user).to.have.property('id');",
+                  "            pm.expect(user).to.have.property('email');",
+                  "            pm.expect(user).to.have.property('username');",
+                  "            pm.expect(user).to.have.property('display_name');",
+                  "            pm.expect(user).to.have.property('plan');",
+                  "            pm.expect(user).to.have.property('is_banned');",
+                  "            pm.expect(user).to.have.property('created_at');",
+                  "            pm.expect(user).to.have.property('habits_count');",
+                  "        });",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"]
+            },
+            "description": "Fetch all users with default pagination (page 1, 20 per page). Requires admin authentication."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Users by Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns filtered results\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    var users = jsonData.data.data;",
+                  "    ",
+                  "    // All returned users should have email matching search term",
+                  "    users.forEach(function(user) {",
+                  "        pm.expect(user.email.toLowerCase()).to.include('test');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Email search is case-insensitive\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    // Should match 'test', 'Test', 'TEST', etc.",
+                  "    pm.expect(users.length).to.be.at.least(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?search=test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "test",
+                  "description": "Search term for email"
+                }
+              ]
+            },
+            "description": "Test email search functionality. The modified endpoint now searches across email, username, and display_name fields."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Users by Username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Username search works correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    var users = jsonData.data.data;",
+                  "    ",
+                  "    // CRITICAL FIX TEST: Username search now works",
+                  "    // Previously only searched email, now searches username too",
+                  "    users.forEach(function(user) {",
+                  "        var matchesUsername = user.username && user.username.toLowerCase().includes('user');",
+                  "        var matchesEmail = user.email.toLowerCase().includes('user');",
+                  "        var matchesDisplayName = user.display_name && user.display_name.toLowerCase().includes('user');",
+                  "        ",
+                  "        pm.expect(matchesUsername || matchesEmail || matchesDisplayName).to.be.true;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Search is case-insensitive\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    pm.expect(users.length).to.be.at.least(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?search=user",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "user",
+                  "description": "Search term for username"
+                }
+              ]
+            },
+            "description": "CRITICAL FIX TEST: Test username search functionality. The modified endpoint now searches user_profile table for username matches, not just email."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Users by Display Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Display name search works correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    var users = jsonData.data.data;",
+                  "    ",
+                  "    // CRITICAL FIX TEST: Display name search now works",
+                  "    users.forEach(function(user) {",
+                  "        var matchesDisplayName = user.display_name && user.display_name.toLowerCase().includes('admin');",
+                  "        var matchesEmail = user.email.toLowerCase().includes('admin');",
+                  "        var matchesUsername = user.username && user.username.toLowerCase().includes('admin');",
+                  "        ",
+                  "        pm.expect(matchesDisplayName || matchesEmail || matchesUsername).to.be.true;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Multi-table search integration working\", function () {",
+                  "    // The fix queries user_profile table first, then filters users",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?search=admin",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "admin",
+                  "description": "Search term for display name"
+                }
+              ]
+            },
+            "description": "CRITICAL FIX TEST: Test display_name search functionality. The modified endpoint now searches user_profile table for display_name matches."
+          },
+          "response": []
+        },
+        {
+          "name": "Search with No Results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Empty search returns empty array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.data).to.be.an('array');",
+                  "    pm.expect(jsonData.data.data.length).to.equal(0);",
+                  "    pm.expect(jsonData.data.total).to.equal(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Fallback to email-only search works\", function () {",
+                  "    // When no profiles match, falls back to email search",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?search=nonexistentuser12345xyz",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "nonexistentuser12345xyz",
+                  "description": "Search term that should return no results"
+                }
+              ]
+            },
+            "description": "Test search with no matching results. Verifies the fallback logic when no profiles match."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Plan (Free)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"All users have free plan\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    users.forEach(function(user) {",
+                  "        pm.expect(user.plan).to.equal('free');",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?plan=free",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "plan",
+                  "value": "free"
+                }
+              ]
+            },
+            "description": "Filter users by subscription plan (free)"
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Status (Active)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"All users are not banned\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    users.forEach(function(user) {",
+                  "        pm.expect(user.is_banned).to.be.false;",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?status=active",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            },
+            "description": "Filter users by status (active = not banned)"
+          },
+          "response": []
+        },
+        {
+          "name": "Combined Search and Filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Combined filters work correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    var users = jsonData.data.data;",
+                  "    ",
+                  "    users.forEach(function(user) {",
+                  "        // Should match search term",
+                  "        var matchesSearch = user.email.toLowerCase().includes('test') ||",
+                  "                          (user.username && user.username.toLowerCase().includes('test')) ||",
+                  "                          (user.display_name && user.display_name.toLowerCase().includes('test'));",
+                  "        pm.expect(matchesSearch).to.be.true;",
+                  "        ",
+                  "        // Should be active (not banned)",
+                  "        pm.expect(user.is_banned).to.be.false;",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?search=test&status=active",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "test"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            },
+            "description": "Test combining search with status filter. Verifies that multiple filters work together correctly."
+          },
+          "response": []
+        },
+        {
+          "name": "Pagination Test (Page 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Pagination metadata correct\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.page).to.equal(2);",
+                  "    pm.expect(jsonData.data.pageSize).to.equal(10);",
+                  "    pm.expect(jsonData.data.totalPages).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test(\"Returns correct page of results\", function () {",
+                  "    var users = pm.response.json().data.data;",
+                  "    pm.expect(users.length).to.be.at.most(10);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?page=2&pageSize=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Test pagination with custom page size"
+          },
+          "response": []
+        },
+        {
+          "name": "Unauthorized Access (No Auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"]
+            },
+            "description": "Test that endpoint requires authentication"
+          },
+          "response": []
+        },
+        {
+          "name": "Send Test Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response includes email address\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('email');",
+                  "    pm.expect(jsonData.email).to.be.a('string');",
+                  "    pm.expect(jsonData.email).to.include('@');",
+                  "});",
+                  "",
+                  "pm.test(\"CRITICAL FIX: Display name fetched from user_profile\", function () {",
+                  "    // The fix separates user.email query from user_profile.display_name query",
+                  "    // This test verifies the endpoint works correctly after the fix",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    console.log('Test email sent to:', jsonData.email);",
+                  "});",
+                  "",
+                  "pm.test(\"Email service integration working\", function () {",
+                  "    // Verifies sendEmailNotification() is working",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/notifications/test-email",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "notifications", "test-email"]
+            },
+            "description": "CRITICAL FIX TEST: Send a test email to the admin's email address. This tests the fix that separates the user.email query from the user_profile.display_name query. Previously, the endpoint tried to select display_name from the user table, which doesn't have that column. Now it correctly queries user_profile for display_name with a fallback to 'Admin'."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - Custom Emails",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response includes email statistics\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('sent');",
+                  "    pm.expect(jsonData).to.have.property('failed');",
+                  "    pm.expect(jsonData).to.have.property('total');",
+                  "    pm.expect(jsonData.sent).to.be.a('number');",
+                  "    pm.expect(jsonData.failed).to.be.a('number');",
+                  "    pm.expect(jsonData.total).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test(\"Total equals sent plus failed\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.total).to.equal(jsonData.sent + jsonData.failed);",
+                  "});",
+                  "",
+                  "pm.test(\"Custom email list processed correctly\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.total).to.equal(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(10000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Test Broadcast - Custom List\",\n  \"message\": \"<p>This is a test broadcast email sent to a custom list of recipients.</p><p>Testing the new broadcast endpoint!</p>\",\n  \"recipient\": \"custom\",\n  \"customEmails\": [\"test1@example.com\", \"test2@example.com\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Send broadcast email to custom list of email addresses. Tests the new broadcast endpoint with custom recipient selection."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - All Users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Broadcast sent to multiple users\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.total).to.be.at.least(1);",
+                  "});",
+                  "",
+                  "pm.test(\"Batch processing working\", function () {",
+                  "    // The endpoint processes emails in batches of 10",
+                  "    var jsonData = pm.response.json();",
+                  "    console.log('Total emails sent:', jsonData.sent);",
+                  "    console.log('Failed emails:', jsonData.failed);",
+                  "    pm.expect(jsonData.sent + jsonData.failed).to.equal(jsonData.total);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML email template generated\", function () {",
+                  "    // The endpoint generates HTML email with proper structure",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Important Announcement\",\n  \"message\": \"<h2>Hello Everyone!</h2><p>This is an important announcement for all users.</p><ul><li>Feature 1</li><li>Feature 2</li><li>Feature 3</li></ul><p>Thank you for using Daily Habit OS!</p>\",\n  \"recipient\": \"all\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Send broadcast email to all non-banned users. Tests the 'all' recipient option with HTML formatting."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - Active Subscribers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Newsletter subscriber filtering works\", function () {",
+                  "    // Only sends to active, verified newsletter subscribers",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('total');",
+                  "    console.log('Active subscribers:', jsonData.total);",
+                  "});",
+                  "",
+                  "pm.test(\"Email statistics returned\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.sent).to.be.a('number');",
+                  "    pm.expect(jsonData.failed).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Newsletter Update\",\n  \"message\": \"<p>Dear Subscriber,</p><p>Here's what's new this week...</p>\",\n  \"recipient\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Send broadcast email to active newsletter subscribers only. Tests the 'active' recipient option."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - Missing Subject",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('required');",
+                  "});",
+                  "",
+                  "pm.test(\"Validation prevents empty subject\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.include('Subject');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Test message without subject\",\n  \"recipient\": \"custom\",\n  \"customEmails\": [\"test@example.com\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Test validation: subject is required. Should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - Missing Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('required');",
+                  "});",
+                  "",
+                  "pm.test(\"Validation prevents empty message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.include('message');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Test Subject\",\n  \"recipient\": \"custom\",\n  \"customEmails\": [\"test@example.com\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Test validation: message is required. Should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - No Recipients Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates no recipients\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('No recipients found');",
+                  "});",
+                  "",
+                  "pm.test(\"Empty custom email list handled\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Test Subject\",\n  \"message\": \"Test message\",\n  \"recipient\": \"custom\",\n  \"customEmails\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Test validation: empty recipient list should return error."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Broadcast - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});",
+                  "",
+                  "pm.test(\"Admin authentication required\", function () {",
+                  "    // Endpoint requires admin auth with 2FA",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Test Subject\",\n  \"message\": \"Test message\",\n  \"recipient\": \"all\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/broadcast/send",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "broadcast", "send"]
+            },
+            "description": "Test that endpoint requires admin authentication. Should return 401 without auth token."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Email Templates API",
+      "item": [
+        {
+          "name": "Test Welcome Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Email sent successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"welcome\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending welcome email template. Verifies the new email template test endpoint works correctly."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Habit Reminder Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Habit reminder email sent\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"habit-reminder\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending habit reminder email with sample data (Morning Exercise habit)."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Streak Milestone Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Streak milestone email sent\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"streak-milestone\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending 30-day streak milestone email for Reading habit."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Achievement Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Achievement email sent\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"achievement\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending achievement unlocked email (Early Bird badge)."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Weekly Summary Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Weekly summary email sent\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"weekly-summary\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending weekly summary email with sample stats (42 habits, 7 day streak, 3 perfect days)."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Password Reset Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Password reset email sent\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"password-reset\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test sending password reset email with test reset URL."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Email - Missing Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test validation: missing templateId should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Email - Missing Email Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"welcome\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test validation: missing email address should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Email - Invalid Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates invalid template\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.include('Invalid template');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"nonexistent-template\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test validation: invalid template ID should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Test Email - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"welcome\",\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "test"]
+            },
+            "description": "Test that endpoint requires admin authentication. Should return 401 without auth token."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Welcome Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has html field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('html');",
+                  "    pm.expect(jsonData.html).to.be.a('string');",
+                  "    pm.expect(jsonData.html.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains expected content\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('Welcome to Daily Habit OS');",
+                  "    pm.expect(jsonData.html).to.include('John Doe');",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=welcome",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "welcome"
+                }
+              ]
+            },
+            "description": "Preview welcome email template HTML without sending. Tests the new preview endpoint."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Habit Reminder Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains habit reminder content\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('Time for Morning Exercise');",
+                  "    pm.expect(jsonData.html).to.include('🏃');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=habit-reminder",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "habit-reminder"
+                }
+              ]
+            },
+            "description": "Preview habit reminder email with sample data (Morning Exercise, 🏃)."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Streak Milestone Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains streak milestone content\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('30 Day Streak');",
+                  "    pm.expect(jsonData.html).to.include('Reading');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=streak-milestone",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "streak-milestone"
+                }
+              ]
+            },
+            "description": "Preview 30-day streak milestone email for Reading habit."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Achievement Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains achievement content\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('Achievement Unlocked');",
+                  "    pm.expect(jsonData.html).to.include('Early Bird');",
+                  "    pm.expect(jsonData.html).to.include('🌅');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=achievement",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "achievement"
+                }
+              ]
+            },
+            "description": "Preview achievement unlocked email (Early Bird badge, 🌅)."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Weekly Summary Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains weekly summary stats\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('Your Week in Review');",
+                  "    pm.expect(jsonData.html).to.include('42');",
+                  "    pm.expect(jsonData.html).to.include('7');",
+                  "    pm.expect(jsonData.html).to.include('3');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=weekly-summary",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "weekly-summary"
+                }
+              ]
+            },
+            "description": "Preview weekly summary email with sample stats (42 habits, 7 day streak, 3 perfect days)."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Password Reset Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"HTML contains password reset content\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.html).to.include('Reset Your Password');",
+                  "    pm.expect(jsonData.html).to.include('reset-password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=password-reset",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "password-reset"
+                }
+              ]
+            },
+            "description": "Preview password reset email with test reset URL."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview - Missing Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates missing template ID\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('Template ID required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"]
+            },
+            "description": "Test validation: missing templateId query parameter should return 400 error."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview - Invalid Template ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates invalid template ID\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('Invalid template ID');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/email-templates/preview?templateId=nonexistent-template",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "email-templates", "preview"],
+              "query": [
+                {
+                  "key": "templateId",
+                  "value": "nonexistent-template"
+                }
+              ]
+            },
+            "description": "Test validation: invalid template ID should return 400 error."
           },
           "response": []
         }

@@ -66,15 +66,26 @@ export async function sendEmailNotification(
     // Use onboarding@resend.dev for testing, or your verified domain
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'Daily Habit OS <onboarding@resend.dev>'
     
-    await resend.emails.send({
+    console.log('[Email] Sending email:', { to, subject, from: fromEmail })
+    
+    const result = await resend.emails.send({
       from: fromEmail,
       to,
       subject,
       html
     })
+    
+    console.log('[Email] Send result:', result)
+    
+    if (result.error) {
+      console.error('[Email] Resend error:', result.error)
+      return { success: false, error: result.error.message || 'Failed to send email' }
+    }
+    
+    console.log('[Email] Email sent successfully, ID:', result.data?.id)
     return { success: true }
   } catch (error: any) {
-    console.error('Email error:', error.message)
+    console.error('[Email] Exception:', error.message)
     return { success: false, error: error.message }
   }
 }

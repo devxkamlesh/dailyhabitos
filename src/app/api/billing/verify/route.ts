@@ -112,53 +112,68 @@ export async function POST(request: NextRequest) {
     const supabase = getServiceClient()
 
     // V2: payment_order table uses provider_order_id
+    // First, check if order exists and get its details
+    const { data: existingOrder, error: fetchError } = await supabase
+      .from('payment_order')
+      .select('*')
+      .eq('provider_order_id', orderId)
+      .single()
+
+    if (fetchError || !existingOrder) {
+      console.error('Order lookup failed:', { orderId, userId, error: fetchError })
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Order not found. Please contact support if payment was deducted.' 
+      }, { status: 404 })
+    }
+
+    // Verify order belongs to this user
+    if (existingOrder.user_id !== userId) {
+      console.error('Order user mismatch:', { orderId, expectedUser: userId, actualUser: existingOrder.user_id })
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Order verification failed' 
+      }, { status: 403 })
+    }
+
+    // Check if already processed
+    if (existingOrder.status === 'paid') {
+      const { data: existingPlan } = await supabase
+        .from('user_subscription')
+        .select('plan_key, status, expires_at')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .single()
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          plan: existingPlan?.plan_key,
+          status: existingPlan?.status,
+          expiresAt: existingPlan?.expires_at,
+          alreadyProcessed: true,
+        },
+      })
+    }
+
+    // Update order status
     const { data: updatedOrder, error: updateError } = await supabase
       .from('payment_order')
       .update({
         status: 'paid',
         updated_at: new Date().toISOString(),
       })
-      .eq('provider_order_id', orderId)
-      .eq('user_id', userId)
+      .eq('id', existingOrder.id)
       .eq('status', 'created')
       .select('*')
       .single()
 
-    if (updateError) {
-      const { data: existingOrder } = await supabase
-        .from('payment_order')
-        .select('status')
-        .eq('provider_order_id', orderId)
-        .single()
-
-      if (existingOrder?.status === 'paid') {
-        const { data: existingPlan } = await supabase
-          .from('user_subscription')
-          .select('plan_key, status, expires_at')
-          .eq('user_id', userId)
-          .eq('status', 'active')
-          .single()
-
-        return NextResponse.json({
-          success: true,
-          data: {
-            plan: existingPlan?.plan_key,
-            status: existingPlan?.status,
-            expiresAt: existingPlan?.expires_at,
-            alreadyProcessed: true,
-          },
-        })
-      }
-
-      if (!existingOrder) {
-        return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 })
-      }
-
-      return NextResponse.json({ success: false, error: 'Unable to process order' }, { status: 400 })
-    }
-
-    if (!updatedOrder) {
-      return NextResponse.json({ success: false, error: 'Order not found or already processed' }, { status: 400 })
+    if (updateError || !updatedOrder) {
+      console.error('Order update failed:', { orderId, error: updateError })
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Unable to process payment. Please contact support.' 
+      }, { status: 500 })
     }
 
     // Store payment transaction (V2: payment_transaction table)
