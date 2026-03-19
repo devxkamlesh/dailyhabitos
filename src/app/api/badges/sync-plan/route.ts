@@ -112,7 +112,12 @@ export async function POST(request: NextRequest) {
 
       // Award pro badge if not exists
       if (!earnedBadgeKeys.has(PLAN_BADGES.pro)) {
-        badgeAwarded = await awardPlanBadge(supabase, userId, 'pro')
+        try {
+          badgeAwarded = await awardPlanBadge(supabase, userId, 'pro')
+        } catch (error) {
+          console.error('Error awarding pro badge:', error)
+          // Continue even if badge award fails
+        }
       }
     }
 
@@ -120,11 +125,21 @@ export async function POST(request: NextRequest) {
     if (currentPlan === 'premium') {
       // Award premium badge if not exists
       if (!earnedBadgeKeys.has(PLAN_BADGES.premium)) {
-        badgeAwarded = await awardPlanBadge(supabase, userId, 'premium')
+        try {
+          badgeAwarded = await awardPlanBadge(supabase, userId, 'premium')
+        } catch (error) {
+          console.error('Error awarding premium badge:', error)
+          // Continue even if badge award fails
+        }
       }
       // Also award pro badge if not exists (premium includes pro)
       if (!earnedBadgeKeys.has(PLAN_BADGES.pro)) {
-        await awardPlanBadge(supabase, userId, 'pro')
+        try {
+          await awardPlanBadge(supabase, userId, 'pro')
+        } catch (error) {
+          console.error('Error awarding pro badge:', error)
+          // Continue even if badge award fails
+        }
       }
     }
 
@@ -170,16 +185,26 @@ async function awardPlanBadge(supabase: ReturnType<typeof getServiceClient>, use
     badge = newBadge
   }
 
-  // Award the badge
+  // Award the badge (use upsert to avoid duplicate key error)
   const { error: awardError } = await supabase
     .from('user_achievement')
-    .insert({
-      user_id: userId,
-      achievement_key: badgeKey,
-    })
+    .upsert(
+      {
+        user_id: userId,
+        achievement_key: badgeKey,
+      },
+      {
+        onConflict: 'user_id,achievement_key',
+        ignoreDuplicates: true,
+      }
+    )
 
   if (awardError) {
     console.error('Error awarding badge:', awardError)
+    // If it's a duplicate key error, it's not really an error - badge already exists
+    if (awardError.code === '23505') {
+      return null // Badge already exists, skip rewards
+    }
     return null
   }
 
