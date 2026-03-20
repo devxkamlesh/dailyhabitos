@@ -347,8 +347,8 @@ export default function StatusPage() {
   useEffect(() => {
     fetchStatus()
     
-    // Auto-refresh every 60 seconds
-    const interval = setInterval(() => fetchStatus(true), 60000)
+    // Auto-refresh every 5 minutes (reduced from 60s for better performance)
+    const interval = setInterval(() => fetchStatus(true), 300000)
     return () => clearInterval(interval)
   }, [fetchStatus])
 

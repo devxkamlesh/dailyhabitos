@@ -3,8 +3,8 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { usePathname } from 'next/navigation'
 
-const HEARTBEAT_INTERVAL = 30000 // 30 seconds for better tracking
-const ACTIVITY_THROTTLE = 10000 // 10 seconds between activity-triggered heartbeats
+const HEARTBEAT_INTERVAL = 300000 // 5 minutes (reduced from 30s for better performance)
+const ACTIVITY_THROTTLE = 60000 // 1 minute between activity-triggered heartbeats
 
 /**
  * HeartbeatProvider - Tracks user presence and activity
@@ -30,8 +30,8 @@ export function HeartbeatProvider({ children }: { children: React.ReactNode }) {
   const sendHeartbeat = useCallback(async (reason: string = 'interval') => {
     const now = Date.now()
     
-    // Throttle heartbeats
-    if (now - lastHeartbeat.current < HEARTBEAT_INTERVAL - 5000) {
+    // Throttle heartbeats (allow some buffer before interval)
+    if (now - lastHeartbeat.current < HEARTBEAT_INTERVAL - 30000) {
       return
     }
     

@@ -114,8 +114,26 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     if (!autoRefresh) return
-    const interval = setInterval(fetchData, 5000)
+    
+    // Only refresh when tab is visible
+    const interval = setInterval(() => {
+      if (!document.hidden) {
+        fetchData()
+      }
+    }, 30000) // Refresh every 30 seconds (reduced from 5s)
+    
     return () => clearInterval(interval)
+  }, [autoRefresh, fetchData])
+
+  // Refresh when tab becomes visible
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && autoRefresh) {
+        fetchData()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [autoRefresh, fetchData])
 
 

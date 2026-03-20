@@ -109,7 +109,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     fetchDashboardData()
-    const interval = setInterval(() => fetchDashboardData(true), 60000) // Refresh every minute
+    const interval = setInterval(() => fetchDashboardData(true), 300000) // Refresh every 5 minutes (reduced from 1 min)
     return () => clearInterval(interval)
   }, [])
 

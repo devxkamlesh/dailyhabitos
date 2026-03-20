@@ -60,7 +60,7 @@ export default function HealthPage() {
   useEffect(() => {
     fetchHealth()
     if (autoRefresh) {
-      const interval = setInterval(fetchHealth, 30000)
+      const interval = setInterval(fetchHealth, 120000) // Refresh every 2 minutes (reduced from 30s)
       return () => clearInterval(interval)
     }
   }, [autoRefresh])

@@ -81,23 +81,16 @@ export default function DatabasePage() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailPage, setDetailPage] = useState(0)
 
-  useEffect(() => { fetchDatabaseStats() }, [])
+  useEffect(() => { 
+    // Database endpoint is disabled for security
+    // Show static message instead
+    setLoading(false)
+  }, [])
 
   async function fetchDatabaseStats() {
-    try {
-      const res = await fetch('/api/admin/database')
-      if (res.ok) {
-        const data = await res.json()
-        if (data.success) {
-          setTables(data.data.tables || [])
-          setStats(data.data.stats || null)
-        }
-      }
-    } catch (error) {
-      console.error('Failed to fetch database stats:', error)
-    } finally {
-      setLoading(false)
-    }
+    // Endpoint disabled for security reasons
+    setLoading(false)
+    setRefreshing(false)
   }
 
   async function fetchTableDetail(tableName: string, page = 0) {
