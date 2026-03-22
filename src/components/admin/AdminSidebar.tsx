@@ -57,6 +57,7 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin/blog', label: 'Blog Posts', icon: FileText },
       { href: '/admin/habits', label: 'Habit Templates', icon: Target },
+      { href: '/admin/missions', label: 'Missions', icon: Target },
       { href: '/admin/achievements', label: 'Achievements', icon: Award },
       { href: '/admin/badges', label: 'Badges', icon: Award },
       { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
