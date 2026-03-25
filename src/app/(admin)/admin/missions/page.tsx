@@ -61,7 +61,12 @@ export default function MissionsPage() {
 
   async function fetchMissions() {
     try {
-      // Mock data for now - replace with actual API call
+      // TODO: Replace with actual API call when endpoint is ready
+      // const res = await fetch('/api/admin/missions')
+      // const data = await res.json()
+      // if (data.success) setMissions(data.data || [])
+      
+      // Mock data for demonstration
       const mockMissions: Mission[] = [
         {
           id: '1',
