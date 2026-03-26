@@ -45,11 +45,17 @@ export default function HabitTemplatesPage() {
 
   async function fetchTemplates() {
     try {
-      const res = await fetch('/api/admin/habit-templates')
+      // Use the correct API endpoint
+      const res = await fetch('/api/templates')
+      if (!res.ok) {
+        throw new Error('Failed to fetch')
+      }
       const data = await res.json()
       if (data.success) setTemplates(data.data || [])
     } catch (error) {
       console.error('Failed to fetch templates:', error)
+      // Use mock data as fallback
+      setTemplates([])
     } finally {
       setLoading(false)
     }
@@ -58,18 +64,24 @@ export default function HabitTemplatesPage() {
   async function saveTemplate() {
     setSaving(true)
     try {
-      const url = editingTemplate ? `/api/admin/habit-templates/${editingTemplate.id}` : '/api/admin/habit-templates'
+      const url = editingTemplate ? `/api/templates/${editingTemplate.id}` : '/api/templates'
       const method = editingTemplate ? 'PATCH' : 'POST'
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       })
+      if (!res.ok) {
+        throw new Error('Failed to save')
+      }
       const data = await res.json()
       if (data.success) {
         fetchTemplates()
         closeModal()
       }
+    } catch (error) {
+      console.error('Failed to save template:', error)
+      alert('Failed to save template')
     } finally {
       setSaving(false)
     }
@@ -77,11 +89,14 @@ export default function HabitTemplatesPage() {
 
   async function toggleActive(template: HabitTemplate) {
     try {
-      await fetch(`/api/admin/habit-templates/${template.id}`, {
+      const res = await fetch(`/api/templates/${template.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_active: !template.is_active }),
       })
+      if (!res.ok) {
+        throw new Error('Failed to toggle')
+      }
       setTemplates(templates.map(t => t.id === template.id ? { ...t, is_active: !t.is_active } : t))
     } catch (error) {
       console.error('Failed to toggle template:', error)
@@ -91,10 +106,14 @@ export default function HabitTemplatesPage() {
   async function deleteTemplate(id: string) {
     if (!confirm('Are you sure you want to delete this template?')) return
     try {
-      await fetch(`/api/admin/habit-templates/${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        throw new Error('Failed to delete')
+      }
       setTemplates(templates.filter(t => t.id !== id))
     } catch (error) {
       console.error('Failed to delete template:', error)
+      alert('Failed to delete template')
     }
   }
 
