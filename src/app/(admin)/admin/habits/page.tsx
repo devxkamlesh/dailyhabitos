@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Target, Plus, Search, Edit, Trash2, Eye, EyeOff, X, Copy } from 'lucide-react'
+import * as LucideIcons from 'lucide-react'
 
 interface HabitTemplate {
   id: string
@@ -16,6 +17,21 @@ interface HabitTemplate {
   is_active: boolean
   usage_count: number
   created_at: string
+}
+
+// Helper function to get Lucide icon component by name
+function getIconComponent(iconName: string) {
+  // Convert icon name to PascalCase (e.g., "coffee" -> "Coffee", "pen-tool" -> "PenTool")
+  const pascalCase = iconName
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('')
+  
+  // Get the icon component from lucide-react
+  const IconComponent = (LucideIcons as any)[pascalCase]
+  
+  // Return the component or a fallback
+  return IconComponent || LucideIcons.Target
 }
 
 export default function HabitTemplatesPage() {
@@ -210,23 +226,39 @@ export default function HabitTemplatesPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Icon</label>
+                  <label className="block text-sm font-medium text-foreground mb-1">Icon Name</label>
                   <input
                     type="text"
                     value={formData.icon}
                     onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-center text-2xl"
+                    placeholder="e.g., coffee, pill, dumbbell"
+                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground"
                   />
+                  <p className="text-xs text-foreground-muted mt-1">
+                    Use Lucide icon names (e.g., coffee, heart, target)
+                  </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Color</label>
-                  <input
-                    type="color"
-                    value={formData.color}
-                    onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                    className="w-full h-10 rounded-lg border border-border bg-background cursor-pointer"
-                  />
+                  <label className="block text-sm font-medium text-foreground mb-1">Icon Preview</label>
+                  <div
+                    className="h-10 w-full rounded-lg flex items-center justify-center"
+                    style={{ backgroundColor: formData.color + '20', color: formData.color }}
+                  >
+                    {(() => {
+                      const PreviewIcon = getIconComponent(formData.icon)
+                      return <PreviewIcon className="h-6 w-6" />
+                    })()}
+                  </div>
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1">Color</label>
+                <input
+                  type="color"
+                  value={formData.color}
+                  onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-border bg-background cursor-pointer"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">Name</label>
@@ -342,17 +374,19 @@ export default function HabitTemplatesPage() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredTemplates.map((template) => (
+          {filteredTemplates.map((template) => {
+            const IconComponent = getIconComponent(template.icon)
+            return (
             <div
               key={template.id}
               className={`rounded-xl border bg-card p-6 ${template.is_active ? 'border-border' : 'border-red-500/30 opacity-60'}`}
             >
               <div className="flex items-start justify-between mb-3">
                 <div
-                  className="h-12 w-12 rounded-lg flex items-center justify-center text-2xl"
-                  style={{ backgroundColor: template.color + '20' }}
+                  className="h-12 w-12 rounded-lg flex items-center justify-center"
+                  style={{ backgroundColor: template.color + '20', color: template.color }}
                 >
-                  {template.icon}
+                  <IconComponent className="h-6 w-6" />
                 </div>
                 {template.is_featured && (
                   <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-500/20 text-amber-400">
@@ -390,7 +424,8 @@ export default function HabitTemplatesPage() {
                 </div>
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
