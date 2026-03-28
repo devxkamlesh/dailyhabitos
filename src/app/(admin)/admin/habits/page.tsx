@@ -78,6 +78,12 @@ export default function HabitTemplatesPage() {
   }
 
   async function saveTemplate() {
+    // Note: This functionality requires an API endpoint that doesn't exist yet
+    // TODO: Create POST /api/templates and PATCH /api/templates/[id] endpoints
+    alert('Save functionality is not yet implemented. Please create the API endpoints:\n- POST /api/templates\n- PATCH /api/templates/[id]')
+    return
+    
+    /* Uncomment when API is ready
     setSaving(true)
     try {
       const url = editingTemplate ? `/api/templates/${editingTemplate.id}` : '/api/templates'
@@ -101,9 +107,16 @@ export default function HabitTemplatesPage() {
     } finally {
       setSaving(false)
     }
+    */
   }
 
   async function toggleActive(template: HabitTemplate) {
+    // Note: This functionality requires an API endpoint that doesn't exist yet
+    // TODO: Create /api/templates/[id] PATCH endpoint
+    alert('Toggle functionality is not yet implemented. Please create the API endpoint: PATCH /api/templates/[id]')
+    return
+    
+    /* Uncomment when API is ready
     try {
       const res = await fetch(`/api/templates/${template.id}`, {
         method: 'PATCH',
@@ -117,9 +130,16 @@ export default function HabitTemplatesPage() {
     } catch (error) {
       console.error('Failed to toggle template:', error)
     }
+    */
   }
 
   async function deleteTemplate(id: string) {
+    // Note: This functionality requires an API endpoint that doesn't exist yet
+    // TODO: Create DELETE /api/templates/[id] endpoint
+    alert('Delete functionality is not yet implemented. Please create the API endpoint: DELETE /api/templates/[id]')
+    return
+    
+    /* Uncomment when API is ready
     if (!confirm('Are you sure you want to delete this template?')) return
     try {
       const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' })
@@ -131,6 +151,7 @@ export default function HabitTemplatesPage() {
       console.error('Failed to delete template:', error)
       alert('Failed to delete template')
     }
+    */
   }
 
   function openEdit(template: HabitTemplate) {
@@ -173,6 +194,16 @@ export default function HabitTemplatesPage() {
 
   return (
     <div className="space-y-6">
+      {/* API Notice */}
+      <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+        <p className="text-sm text-yellow-600 dark:text-yellow-400">
+          ⚠️ <strong>Note:</strong> This page is in read-only mode. Create/Edit/Delete/Toggle operations require API endpoints that need to be implemented:
+          <br />• POST /api/templates (create)
+          <br />• PATCH /api/templates/[id] (update/toggle)
+          <br />• DELETE /api/templates/[id] (delete)
+        </p>
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Habit Templates</h1>
