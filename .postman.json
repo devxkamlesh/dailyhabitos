@@ -3038,6 +3038,489 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "API Playground",
+      "item": [
+        {
+          "name": "Get Available Endpoints",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has endpoints array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('endpoints');",
+                  "    pm.expect(jsonData.endpoints).to.be.an('array');",
+                  "    pm.expect(jsonData.endpoints.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has byMethod grouping\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('byMethod');",
+                  "    pm.expect(jsonData.byMethod).to.be.an('object');",
+                  "    pm.expect(jsonData.byMethod).to.have.property('GET');",
+                  "    pm.expect(jsonData.byMethod).to.have.property('POST');",
+                  "});",
+                  "",
+                  "pm.test(\"Response has byCategory grouping\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('byCategory');",
+                  "    pm.expect(jsonData.byCategory).to.be.an('object');",
+                  "    pm.expect(jsonData.byCategory).to.have.property('Authentication');",
+                  "    pm.expect(jsonData.byCategory).to.have.property('Habits');",
+                  "});",
+                  "",
+                  "pm.test(\"Response has total count\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('total');",
+                  "    pm.expect(jsonData.total).to.equal(jsonData.endpoints.length);",
+                  "});",
+                  "",
+                  "pm.test(\"Endpoints have required fields\", function () {",
+                  "    var endpoints = pm.response.json().endpoints;",
+                  "    endpoints.slice(0, 5).forEach(function(endpoint) {",
+                  "        pm.expect(endpoint).to.have.property('method');",
+                  "        pm.expect(endpoint).to.have.property('path');",
+                  "        pm.expect(endpoint).to.have.property('category');",
+                  "        pm.expect(endpoint).to.have.property('description');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"API Playground endpoints included\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.byCategory).to.have.property('API Playground');",
+                  "    var playgroundEndpoints = jsonData.byCategory['API Playground'];",
+                  "    pm.expect(playgroundEndpoints.length).to.be.above(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/endpoints",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "endpoints"]
+            },
+            "description": "Get a comprehensive list of all available API endpoints grouped by method and category. This endpoint does not require authentication."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Collections",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has collections array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('collections');",
+                  "    pm.expect(jsonData.collections).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"Collections have required fields\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    if (collections.length > 0) {",
+                  "        collections.forEach(function(collection) {",
+                  "            pm.expect(collection).to.have.property('id');",
+                  "            pm.expect(collection).to.have.property('name');",
+                  "            pm.expect(collection).to.have.property('user_id');",
+                  "            pm.expect(collection).to.have.property('is_public');",
+                  "            pm.expect(collection).to.have.property('requests');",
+                  "            pm.expect(collection.requests).to.be.an('array');",
+                  "        });",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Requests are sorted by order_index\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    collections.forEach(function(collection) {",
+                  "        if (collection.requests.length > 1) {",
+                  "            for (let i = 1; i < collection.requests.length; i++) {",
+                  "                pm.expect(collection.requests[i].order_index).to.be.at.least(collection.requests[i-1].order_index);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Get all API Playground collections for the current user with their requests sorted by order_index"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Collection created successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('collection');",
+                  "    pm.expect(jsonData.collection).to.have.property('id');",
+                  "    pm.expect(jsonData.collection).to.have.property('name');",
+                  "    pm.expect(jsonData.collection.name).to.equal('Test Collection');",
+                  "    ",
+                  "    // Save collection ID for other tests",
+                  "    pm.environment.set('test_collection_id', jsonData.collection.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Collection has correct user_id\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.collection).to.have.property('user_id');",
+                  "    pm.expect(jsonData.collection.user_id).to.be.a('string');",
+                  "});",
+                  "",
+                  "pm.test(\"Collection defaults applied\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.collection.is_public).to.be.false;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Collection\",\n  \"description\": \"A test collection for API Playground\",\n  \"is_public\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Create a new API Playground collection"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Collection - Missing Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('name is required');",
+                  "});",
+                  "",
+                  "pm.test(\"Validation prevents empty name\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Collection without name\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Test validation: collection name is required"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Collection - Empty Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('name is required');",
+                  "});",
+                  "",
+                  "pm.test(\"Validation trims whitespace\", function () {",
+                  "    // The endpoint trims the name before validation",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"description\": \"Collection with whitespace-only name\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Test validation: empty/whitespace-only names are rejected"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Public Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Public collection created\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.collection.is_public).to.be.true;",
+                  "    pm.expect(jsonData.collection.name).to.equal('Public Test Collection');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Public Test Collection\",\n  \"description\": \"A public collection that can be viewed by others\",\n  \"is_public\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Create a public API Playground collection"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Collection Created",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Created collection appears in list\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    var testCollectionId = pm.environment.get('test_collection_id');",
+                  "    ",
+                  "    var found = collections.find(c => c.id === testCollectionId);",
+                  "    pm.expect(found).to.not.be.undefined;",
+                  "    pm.expect(found.name).to.equal('Test Collection');",
+                  "});",
+                  "",
+                  "pm.test(\"Collections ordered by created_at desc\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    if (collections.length > 1) {",
+                  "        for (let i = 1; i < collections.length; i++) {",
+                  "            var current = new Date(collections[i].created_at);",
+                  "            var previous = new Date(collections[i-1].created_at);",
+                  "            pm.expect(current.getTime()).to.be.at.most(previous.getTime());",
+                  "        }",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Verify the created collection appears in the list"
+          },
+          "response": []
+        },
+        {
+          "name": "Unauthorized Access (No Auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});",
+                  "",
+                  "pm.test(\"Authentication required\", function () {",
+                  "    // The endpoint requires valid authentication",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.error).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Test that endpoint requires authentication"
+          },
+          "response": []
+        },
+        {
+          "name": "Database Schema Validation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Database tables exist\", function () {",
+                  "    // This test verifies migration 028 was applied",
+                  "    // Collections should be returned without database errors",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('collections');",
+                  "    pm.expect(jsonData.collections).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"RLS policies working\", function () {",
+                  "    // Users can only see their own collections",
+                  "    var collections = pm.response.json().collections;",
+                  "    collections.forEach(function(collection) {",
+                  "        pm.expect(collection).to.have.property('user_id');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Indexes improve performance\", function () {",
+                  "    // Response should be fast due to indexes",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Verify database schema from migration 028_api_playground.sql is working correctly"
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

@@ -119,6 +119,15 @@ const adminNavSections: NavSection[] = [
     ],
   },
   {
+    id: 'super-admin',
+    title: 'Super Admin',
+    icon: Zap,
+    color: 'text-purple-400',
+    items: [
+      { href: '/admin/super-admin/developer-tools/api-playground', label: 'API Playground', icon: Code },
+    ],
+  },
+  {
     id: 'audit',
     title: 'Audit',
     icon: FileText,
