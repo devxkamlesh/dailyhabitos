@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "ux-evaluation.md",
+                "file": "WALLPAPER_MONETIZATION_STRATEGY.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "ux-evaluation"
+              "title": "WALLPAPER_MONETIZATION_STRATEGY"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "low-level/authentication-flow.md",
+                "file": "WALLPAPER_MONETIZATION_STRATEGY.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for authentication-flow"
+              "title": "Backlinks for WALLPAPER_MONETIZATION_STRATEGY"
             }
           },
           {
@@ -169,8 +169,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -185,10 +184,14 @@
   },
   "active": "3ef26964c1af44a5",
   "lastOpenFiles": [
+    "low-level/error-handling-system.md",
+    "low-level/database-internals.md",
+    "low-level/backend-internals.md",
+    "low-level/authentication-flow.md",
+    "ux-evaluation.md",
     "FOCUS_TIMER_COMPLETE_ENHANCEMENT.md",
     "FOCUS_TIMER_UX_FIX.md",
     "features/habit-type-change-visual-guide.md",
-    "ux-evaluation.md",
     "ACHIEVEMENT_BADGE_LIST.md",
     "CANVAS_BADGE_SYSTEM.md",
     "BADGE_SYSTEM_ADVANCED.md",
@@ -208,10 +211,6 @@
     "features/onboarding-flow-implementation.md",
     "ONBOARDING_SUMMARY.md",
     "features/habit-wizard-implementation.md",
-    "features/shop-icon-pack-flow.md",
-    "features/shop-icon-pack-implementation.md",
-    "POSTMAN_TESTING_GUIDE.md",
-    "PHASE_2_PROGRESS.md",
     "features"
   ]
 }
