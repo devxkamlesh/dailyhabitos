@@ -1,65 +1,70 @@
-// Service Worker for Push Notifications
-// Daily Habit OS
+// Service Worker for offline caching
+const CACHE_NAME = 'passing-days-wallpaper-v1';
+const urlsToCache = [
+  '/wallpapers/passing-days',
+];
 
-self.addEventListener('push', (event) => {
-  const data = event.data?.json() || {}
-  
-  const options = {
-    body: data.body || 'New notification',
-    icon: data.icon || '/favicon.ico',
-    badge: '/favicon.ico',
-    vibrate: [100, 50, 100],
-    tag: data.id || 'default',
-    renotify: true,
-    data: {
-      url: data.url || '/dashboard',
-      id: data.id
-    },
-    actions: [
-      { action: 'open', title: 'Open' },
-      { action: 'dismiss', title: 'Dismiss' }
-    ]
-  }
-
+// Install event - cache resources
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Daily Habit OS', options)
-  )
-})
+    caches.open(CACHE_NAME)
+      .then((cache) => {
+        console.log('Opened cache');
+        return cache.addAll(urlsToCache);
+      })
+  );
+  self.skipWaiting();
+});
 
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
-  
-  const url = event.notification.data?.url || '/dashboard'
-  const notifId = event.notification.data?.id
-  
-  // Track click
-  if (notifId && event.action !== 'dismiss') {
-    fetch('/api/notifications/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: notifId, action: event.action || 'click' })
-    }).catch(() => {})
-  }
-  
-  // Handle action
-  if (event.action === 'dismiss') return
-  
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Try to focus existing window
-      for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(url)
-          return client.focus()
+// Fetch event - serve from cache when offline
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request)
+      .then((response) => {
+        // Cache hit - return response
+        if (response) {
+          return response;
         }
-      }
-      // Open new window
-      return clients.openWindow(url)
-    })
-  )
-})
 
-// Handle service worker activation
+        // Clone the request
+        const fetchRequest = event.request.clone();
+
+        return fetch(fetchRequest).then((response) => {
+          // Check if valid response
+          if (!response || response.status !== 200 || response.type !== 'basic') {
+            return response;
+          }
+
+          // Clone the response
+          const responseToCache = response.clone();
+
+          caches.open(CACHE_NAME)
+            .then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+
+          return response;
+        }).catch(() => {
+          // Return cached version if fetch fails (offline)
+          return caches.match(event.request);
+        });
+      })
+  );
+});
+
+// Activate event - clean up old caches
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim())
-})
+  const cacheWhitelist = [CACHE_NAME];
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cacheName) => {
+          if (cacheWhitelist.indexOf(cacheName) === -1) {
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    })
+  );
+  self.clients.claim();
+});

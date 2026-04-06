@@ -10,8 +10,8 @@ Free wallpaper → drives users to app → app has premium features
 ## The Funnel
 
 ### 1. Free Wallpaper (Top of Funnel)
-- **Product:** Passing Days Canvas wallpaper
-- **URL:** `https://dailyhabitos.online/passing-days-canvas`
+- **Product:** Passing Days wallpaper
+- **URL:** `https://dailyhabitos.online/wallpapers/passing-days`
 - **Distribution:** Lively Wallpaper, Wallpaper Engine, direct download
 - **Purpose:** Build awareness, create daily touchpoint, establish trust
 
@@ -131,7 +131,7 @@ Free wallpaper → drives users to app → app has premium features
 
 ### Wallpaper Metrics
 - Daily active users (DAU)
-- Unique visitors to `/passing-days-canvas`
+- Unique visitors to `/wallpapers/passing-days`
 - Average session duration
 - Bounce rate
 - Geographic distribution

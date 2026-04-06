@@ -4,9 +4,10 @@ import { createClient } from '@/lib/supabase/server'
 // PUT /api/api-playground/requests/[id] - Update request
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient()
     
     // Get current user
@@ -35,7 +36,7 @@ export async function PUT(
         auth: auth || { type: 'none' },
         order_index: order_index !== undefined ? order_index : 0
       })
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single()
 
@@ -58,9 +59,10 @@ export async function PUT(
 // DELETE /api/api-playground/requests/[id] - Delete request
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient()
     
     // Get current user
@@ -73,7 +75,7 @@ export async function DELETE(
     const { error: deleteError } = await supabase
       .from('api_playground_requests')
       .delete()
-      .eq('id', params.id)
+      .eq('id', id)
 
     if (deleteError) {
       console.error('Error deleting request:', deleteError)

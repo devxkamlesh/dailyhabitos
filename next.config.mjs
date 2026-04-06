@@ -166,6 +166,11 @@ const nextConfig = {
         destination: '/feed.xml',
         permanent: true,
       },
+      {
+        source: '/passing-days-canvas',
+        destination: '/wallpapers/passing-days',
+        permanent: true,
+      },
     ]
   },
 };

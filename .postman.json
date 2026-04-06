@@ -3519,6 +3519,409 @@
             "description": "Verify database schema from migration 028_api_playground.sql is working correctly"
           },
           "response": []
+        },
+        {
+          "name": "Update Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Collection updated successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('collection');",
+                  "    pm.expect(jsonData.collection).to.have.property('id');",
+                  "    pm.expect(jsonData.collection.name).to.equal('Updated Test Collection');",
+                  "    pm.expect(jsonData.collection.description).to.equal('Updated description');",
+                  "});",
+                  "",
+                  "pm.test(\"Updated fields are correct\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.collection.is_public).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Test Collection\",\n  \"description\": \"Updated description\",\n  \"is_public\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Update an existing API Playground collection"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Collection - Missing Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('name is required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated without name\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Test validation: collection name is required for updates"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Collection - Empty Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates validation error\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('name is required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"description\": \"Whitespace-only name\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Test validation: empty/whitespace-only names are rejected"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Collection - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates not found\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.include('not found');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/00000000-0000-0000-0000-000000000000",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Test updating a non-existent collection"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Collection - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Test that update endpoint requires authentication"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Collection Updated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated collection appears in list\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    var testCollectionId = pm.environment.get('test_collection_id');",
+                  "    ",
+                  "    var found = collections.find(c => c.id === testCollectionId);",
+                  "    pm.expect(found).to.not.be.undefined;",
+                  "    pm.expect(found.name).to.equal('Updated Test Collection');",
+                  "    pm.expect(found.description).to.equal('Updated description');",
+                  "    pm.expect(found.is_public).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Verify the collection was updated correctly"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Collection deleted successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is acceptable\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Delete an API Playground collection"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Collection - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 (Supabase returns success for non-existent deletes)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates success\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('success');",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/00000000-0000-0000-0000-000000000000",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Test deleting a non-existent collection (Supabase returns success)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Collection - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response indicates unauthorized\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData.error).to.equal('Unauthorized');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections/{{test_collection_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections", "{{test_collection_id}}"]
+            },
+            "description": "Test that delete endpoint requires authentication"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Collection Deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted collection not in list\", function () {",
+                  "    var collections = pm.response.json().collections;",
+                  "    var testCollectionId = pm.environment.get('test_collection_id');",
+                  "    ",
+                  "    var found = collections.find(c => c.id === testCollectionId);",
+                  "    pm.expect(found).to.be.undefined;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/api-playground/collections",
+              "host": ["{{base_url}}"],
+              "path": ["api", "api-playground", "collections"]
+            },
+            "description": "Verify the collection was deleted"
+          },
+          "response": []
         }
       ]
     }
