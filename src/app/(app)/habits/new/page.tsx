@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import type { CreateHabitRequest } from '@/types/api'
 import { api } from '@/lib/api/client'
-import { HabitWizard } from '@/components/features/habits/HabitWizard'
+import { HabitWizardV2 } from '@/components/features/habits/HabitWizardV2'
 import { BrowseTemplatesModal } from '@/components/features/templates/BrowseTemplatesModal'
 
 export default function NewHabitPage() {
@@ -63,8 +63,8 @@ export default function NewHabitPage() {
         </div>
 
         {/* Wizard Component */}
-        <div className="rounded-2xl border border-border bg-card p-6">
-          <HabitWizard onSubmit={handleSubmit} onCancel={handleCancel} />
+        <div className="rounded-2xl border border-border bg-card p-8">
+          <HabitWizardV2 onSubmit={handleSubmit} onCancel={handleCancel} />
         </div>
       </div>
 
