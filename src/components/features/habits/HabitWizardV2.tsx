@@ -104,11 +104,11 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
   const totalSteps = 3 // Reduced from 4 to 3
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Simplified Progress */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-lg font-semibold text-foreground transition-all">
             {step === 1 && 'Name & Category'}
             {step === 2 && 'Tracking Type'}
             {step === 3 && 'Schedule & Style'}
@@ -119,14 +119,14 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
           {[1, 2, 3].map((s) => (
             <div 
               key={s} 
-              className={`h-1.5 w-8 rounded-full transition-all ${s <= step ? 'bg-primary' : 'bg-surface'}`} 
+              className={`h-1.5 w-8 rounded-full transition-all duration-300 ${s <= step ? 'bg-primary' : 'bg-surface'}`} 
             />
           ))}
         </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-accent-error/20 bg-accent-error/10 p-3 text-sm text-accent-error">
+        <div className="rounded-lg border border-accent-error/20 bg-accent-error/10 p-3 text-sm text-accent-error animate-in fade-in slide-in-from-top-2 duration-300">
           {error}
         </div>
       )}

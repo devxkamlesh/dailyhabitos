@@ -207,39 +207,39 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
       {/* Compact Stats - Single Row */}
       <div className="grid grid-cols-3 gap-3">
         {/* Total Habits */}
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-primary/30 hover:shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 transition-colors">
               <Target size={18} className="text-primary" />
             </div>
             <div>
-              <p className="text-xl font-semibold text-foreground">{stats.totalHabits}</p>
+              <p className="text-xl font-semibold text-foreground transition-all">{stats.totalHabits}</p>
               <p className="text-xs text-foreground-muted">Active</p>
             </div>
           </div>
         </div>
 
         {/* Completed Today */}
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-accent-success/30 hover:shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-success/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-success/10 transition-colors">
               <CheckCircle2 size={18} className="text-accent-success" />
             </div>
             <div>
-              <p className="text-xl font-semibold text-foreground">{stats.completedToday}</p>
+              <p className="text-xl font-semibold text-foreground transition-all">{stats.completedToday}</p>
               <p className="text-xs text-foreground-muted">Done</p>
             </div>
           </div>
         </div>
 
         {/* Streak */}
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-accent-warning/30 hover:shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-warning/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-warning/10 transition-colors">
               <Flame size={18} className="text-accent-warning" />
             </div>
             <div>
-              <p className="text-xl font-semibold text-foreground">{stats.currentStreak}</p>
+              <p className="text-xl font-semibold text-foreground transition-all">{stats.currentStreak}</p>
               <p className="text-xs text-foreground-muted">Streak</p>
             </div>
           </div>
@@ -247,17 +247,17 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
       </div>
 
       {/* Compact Progress Bar */}
-      <div className="rounded-xl border border-border bg-card p-4">
+      <div className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-primary/30 hover:shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp size={16} className="text-foreground-muted" />
             <span className="text-sm font-medium text-foreground">Today's Progress</span>
           </div>
-          <span className="text-sm font-semibold text-primary">{stats.completionRate}%</span>
+          <span className="text-sm font-semibold text-primary transition-all">{stats.completionRate}%</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface">
           <div 
-            className="h-full rounded-full bg-primary transition-all duration-500"
+            className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
             style={{ width: `${stats.completionRate}%` }}
           />
         </div>
@@ -265,11 +265,11 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
 
       {/* Error Alert */}
       {error && (
-        <div className="rounded-xl border border-accent-error/20 bg-accent-error/10 p-4 flex items-start justify-between">
+        <div className="rounded-xl border border-accent-error/20 bg-accent-error/10 p-4 flex items-start justify-between animate-in fade-in slide-in-from-top-2 duration-300">
           <p className="text-sm text-accent-error">{error}</p>
           <button 
             onClick={() => setError(null)} 
-            className="text-accent-error hover:text-accent-error/80"
+            className="text-accent-error hover:text-accent-error/80 transition-colors"
           >
             <X size={16} />
           </button>
