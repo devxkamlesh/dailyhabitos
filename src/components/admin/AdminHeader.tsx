@@ -30,7 +30,6 @@ const searchItems: SearchItem[] = [
   { href: '/admin/subscriptions', label: 'Subscriptions', category: 'Users', icon: CreditCard, keywords: ['plans', 'billing', 'premium'] },
   { href: '/admin/user-rewards', label: 'User Rewards', category: 'Users', icon: Gift, keywords: ['coins', 'xp', 'points'] },
   // Content
-  { href: '/admin/habits', label: 'Habit Templates', category: 'Content', icon: Target, keywords: ['templates', 'presets'] },
   { href: '/admin/achievements', label: 'Achievements', category: 'Content', icon: Award, keywords: ['trophies', 'milestones'] },
   { href: '/admin/badges', label: 'Badges', category: 'Content', icon: Award, keywords: ['icons', 'rewards'] },
   { href: '/admin/shop', label: 'Shop Items', category: 'Content', icon: ShoppingBag, keywords: ['store', 'products', 'inventory'] },

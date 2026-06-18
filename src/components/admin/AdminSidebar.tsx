@@ -56,8 +56,6 @@ const adminNavSections: NavSection[] = [
     color: 'text-purple-400',
     items: [
       { href: '/admin/blog', label: 'Blog Posts', icon: FileText },
-      { href: '/admin/habits', label: 'Habit Templates', icon: Target },
-      { href: '/admin/missions', label: 'Missions', icon: Target },
       { href: '/admin/achievements', label: 'Achievements', icon: Award },
       { href: '/admin/badges', label: 'Badges', icon: Award },
       { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
@@ -116,15 +114,6 @@ const adminNavSections: NavSection[] = [
       { href: '/admin/api-logs', label: 'API Logs', icon: FileCode },
       { href: '/admin/cron-jobs', label: 'Cron Jobs', icon: Clock },
       { href: '/admin/health', label: 'System Health', icon: Server },
-    ],
-  },
-  {
-    id: 'super-admin',
-    title: 'Super Admin',
-    icon: Zap,
-    color: 'text-purple-400',
-    items: [
-      { href: '/admin/super-admin/developer-tools/api-playground', label: 'API Playground', icon: Code },
     ],
   },
   {

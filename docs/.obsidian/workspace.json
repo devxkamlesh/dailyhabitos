@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "WALLPAPER_MONETIZATION_STRATEGY.md",
+                "file": "DATABASE_V4_DESIGN.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "WALLPAPER_MONETIZATION_STRATEGY"
+              "title": "DATABASE_V4_DESIGN"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "WALLPAPER_MONETIZATION_STRATEGY.md",
+                "file": "DATABASE_V4_DESIGN.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for WALLPAPER_MONETIZATION_STRATEGY"
+              "title": "Backlinks for DATABASE_V4_DESIGN"
             }
           },
           {
@@ -184,6 +184,8 @@
   },
   "active": "3ef26964c1af44a5",
   "lastOpenFiles": [
+    "WALLPAPER_MONETIZATION_STRATEGY.md",
+    "DATABASE_V4_DESIGN.md",
     "low-level/error-handling-system.md",
     "low-level/database-internals.md",
     "low-level/backend-internals.md",
@@ -209,8 +211,6 @@
     "features/habit-type-change-implementation.md",
     "features/onboarding-quick-start.md",
     "features/onboarding-flow-implementation.md",
-    "ONBOARDING_SUMMARY.md",
-    "features/habit-wizard-implementation.md",
     "features"
   ]
 }

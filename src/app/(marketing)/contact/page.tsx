@@ -2,17 +2,52 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { 
-  Mail, MessageSquare, MapPin, Clock, Send, CheckCircle,
-  Loader2, Twitter, Github, Linkedin, HelpCircle, Briefcase, Bug
+import {
+  Mail,
+  MessageSquare,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  Loader2,
+  Twitter,
+  Github,
+  Linkedin,
+  HelpCircle,
+  Briefcase,
+  Bug,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react'
 
 const contactReasons = [
-  { value: 'general', label: 'General Inquiry', icon: MessageSquare },
-  { value: 'support', label: 'Technical Support', icon: HelpCircle },
-  { value: 'business', label: 'Business Partnership', icon: Briefcase },
+  { value: 'general', label: 'General', icon: MessageSquare },
+  { value: 'support', label: 'Support', icon: HelpCircle },
+  { value: 'business', label: 'Partnership', icon: Briefcase },
   { value: 'bug', label: 'Report a Bug', icon: Bug },
-  { value: 'feedback', label: 'Product Feedback', icon: MessageSquare },
+  { value: 'feedback', label: 'Feedback', icon: Sparkles },
+]
+
+const infoCards = [
+  {
+    icon: Mail,
+    title: 'Email us',
+    value: 'hello@dailyhabitos.online',
+    href: 'mailto:hello@dailyhabitos.online',
+    note: 'Best for detailed questions',
+  },
+  {
+    icon: Clock,
+    title: 'Response time',
+    value: 'Within 24–48 hours',
+    note: 'Mon–Fri, every message read',
+  },
+  {
+    icon: MapPin,
+    title: 'Where we are',
+    value: 'Remote-first, worldwide',
+    note: 'Building from everywhere',
+  },
 ]
 
 const socialLinks = [
@@ -21,236 +56,248 @@ const socialLinks = [
   { icon: Linkedin, href: 'https://linkedin.com/company/dailyhabitos', label: 'LinkedIn' },
 ]
 
+const quickLinks = [
+  { label: 'Help Center', href: '/help' },
+  { label: 'Documentation', href: '/docs' },
+  { label: 'Feature Requests', href: '/roadmap' },
+  { label: 'Careers', href: '/careers' },
+]
+
 export default function ContactPage() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    reason: 'general',
-    message: ''
-  })
+  const [formData, setFormData] = useState({ name: '', email: '', reason: 'general', message: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setStatus('loading')
-    
+    setError('')
+
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
       })
 
       if (res.ok) {
         setStatus('success')
       } else {
-        const data = await res.json()
-        alert(data.error || 'Failed to submit')
-        setStatus('idle')
+        const data = await res.json().catch(() => ({}))
+        setError(data.error || 'Failed to send your message. Please try again.')
+        setStatus('error')
       }
     } catch {
-      alert('Something went wrong')
-      setStatus('idle')
+      setError('Something went wrong. Please try again.')
+      setStatus('error')
     }
   }
 
   return (
-    <div className="min-h-screen py-16 px-4">
-      <div className="max-w-6xl mx-auto">
+    <div className="relative min-h-screen overflow-hidden px-4 py-20">
+      {/* background */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-0 bg-grid mask-radial-faded opacity-40" />
+        <div className="absolute left-1/2 top-[-10%] h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.16),transparent_60%)] blur-2xl" />
+      </div>
+
+      <div className="mx-auto max-w-6xl">
         {/* Header */}
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-            <Mail className="h-4 w-4" />
-            Contact Us
-          </div>
-          
-          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-            Get in Touch
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground-muted backdrop-blur">
+            <span className="size-1.5 rounded-full bg-gradient-brand" />
+            Contact us
+          </span>
+          <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            Let&apos;s <span className="text-gradient-brand">talk</span>
           </h1>
-          
-          <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            Have a question, feedback, or just want to say hi? We&apos;d love to hear from you.
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-foreground-muted">
+            Questions, feedback, or partnership ideas—our team reads every message and would love to hear from you.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-12">
-          {/* Contact Info */}
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-xl font-semibold text-foreground mb-6">Contact Information</h2>
-              
-              <div className="space-y-4">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Mail className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">Email</p>
-                    <a href="mailto:hello@dailyhabitos.online" className="text-foreground-muted hover:text-primary transition-colors">
-                      hello@dailyhabitos.online
+        <div className="mt-14 grid gap-6 lg:grid-cols-5">
+          {/* Left: info */}
+          <div className="space-y-4 lg:col-span-2">
+            {infoCards.map((card) => (
+              <div
+                key={card.title}
+                className="flex items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border-hover"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-brand text-white shadow-lg shadow-brand/20">
+                  <card.icon className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{card.title}</p>
+                  {card.href ? (
+                    <a href={card.href} className="block truncate text-sm text-brand hover:underline">
+                      {card.value}
                     </a>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <MapPin className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">Location</p>
-                    <p className="text-foreground-muted">Remote-first, Worldwide</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Clock className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">Response Time</p>
-                    <p className="text-foreground-muted">Within 24-48 hours</p>
-                  </div>
+                  ) : (
+                    <p className="truncate text-sm text-foreground">{card.value}</p>
+                  )}
+                  <p className="mt-0.5 text-xs text-foreground-muted">{card.note}</p>
                 </div>
               </div>
-            </div>
+            ))}
 
-            {/* Social Links */}
-            <div>
-              <h3 className="text-sm font-medium text-foreground mb-4">Follow Us</h3>
-              <div className="flex gap-3">
-                {socialLinks.map((social) => (
+            {/* social + quick links */}
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <p className="mb-3 text-sm font-semibold text-foreground">Follow along</p>
+              <div className="mb-5 flex gap-2">
+                {socialLinks.map((s) => (
                   <a
-                    key={social.label}
-                    href={social.href}
+                    key={s.label}
+                    href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 bg-card border border-border rounded-xl text-foreground-muted hover:text-foreground hover:border-primary/50 transition-colors"
+                    aria-label={s.label}
+                    className="grid size-10 place-items-center rounded-xl border border-border text-foreground-muted transition-colors hover:border-brand/40 hover:text-foreground"
                   >
-                    <social.icon className="h-5 w-5" />
+                    <s.icon className="size-5" />
                   </a>
                 ))}
               </div>
-            </div>
-
-            {/* Quick Links */}
-            <div>
-              <h3 className="text-sm font-medium text-foreground mb-4">Quick Links</h3>
-              <div className="space-y-2">
-                <Link href="/docs" className="block text-foreground-muted hover:text-primary transition-colors">
-                  → Documentation
-                </Link>
-                <Link href="/roadmap" className="block text-foreground-muted hover:text-primary transition-colors">
-                  → Feature Requests
-                </Link>
-                <Link href="/careers" className="block text-foreground-muted hover:text-primary transition-colors">
-                  → Careers
-                </Link>
+              <div className="grid grid-cols-2 gap-2">
+                {quickLinks.map((q) => (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className="group inline-flex items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-foreground"
+                  >
+                    <ArrowRight className="size-3.5 text-brand transition-transform group-hover:translate-x-0.5" />
+                    {q.label}
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Contact Form */}
-          <div className="lg:col-span-2">
-            <div className="bg-card border border-border rounded-2xl p-8">
+          {/* Right: form */}
+          <div className="lg:col-span-3">
+            <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
               {status === 'success' ? (
-                <div className="text-center py-12">
-                  <div className="inline-flex p-4 bg-green-500/10 rounded-full mb-6">
-                    <CheckCircle className="h-12 w-12 text-green-400" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-foreground mb-2">Message Sent!</h3>
-                  <p className="text-foreground-muted mb-6">
-                    Thanks for reaching out. We&apos;ll get back to you within 24-48 hours.
+                <div className="flex flex-col items-center py-12 text-center">
+                  <span className="grid size-16 place-items-center rounded-full bg-accent-success/15">
+                    <CheckCircle2 className="size-9 text-accent-success" />
+                  </span>
+                  <h3 className="mt-6 text-2xl font-bold text-foreground">Message sent!</h3>
+                  <p className="mt-2 max-w-sm text-foreground-muted">
+                    Thanks for reaching out. We&apos;ll get back to you within 24–48 hours.
                   </p>
                   <button
                     onClick={() => {
                       setStatus('idle')
                       setFormData({ name: '', email: '', reason: 'general', message: '' })
                     }}
-                    className="text-primary hover:underline"
+                    className="mt-6 inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-border-hover"
                   >
                     Send another message
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-2">Name</label>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field label="Name">
                       <input
                         type="text"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Your name"
-                        className="w-full px-4 py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                        className={inputClass}
                       />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-2">Email</label>
+                    </Field>
+                    <Field label="Email">
                       <input
                         type="email"
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="you@example.com"
-                        className="w-full px-4 py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                        className={inputClass}
                       />
-                    </div>
+                    </Field>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">Reason for Contact</label>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                      {contactReasons.map((reason) => (
-                        <button
-                          key={reason.value}
-                          type="button"
-                          onClick={() => setFormData({ ...formData, reason: reason.value })}
-                          className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
-                            formData.reason === reason.value
-                              ? 'bg-primary/10 border-primary text-primary'
-                              : 'bg-surface border-border text-foreground-muted hover:border-primary/50'
-                          }`}
-                        >
-                          <reason.icon className="h-4 w-4" />
-                          {reason.label}
-                        </button>
-                      ))}
+                  <Field label="What's this about?">
+                    <div className="flex flex-wrap gap-2">
+                      {contactReasons.map((reason) => {
+                        const active = formData.reason === reason.value
+                        return (
+                          <button
+                            key={reason.value}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, reason: reason.value })}
+                            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all ${
+                              active
+                                ? 'border-brand/50 bg-brand/10 text-brand'
+                                : 'border-border bg-surface text-foreground-muted hover:border-border-hover hover:text-foreground'
+                            }`}
+                          >
+                            <reason.icon className="size-4" />
+                            {reason.label}
+                          </button>
+                        )
+                      })}
                     </div>
-                  </div>
+                  </Field>
 
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">Message</label>
+                  <Field label="Message">
                     <textarea
                       required
                       rows={5}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Tell us how we can help..."
-                      className="w-full px-4 py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 resize-none"
+                      className={`${inputClass} resize-none`}
                     />
-                  </div>
+                  </Field>
+
+                  {status === 'error' && error ? (
+                    <p className="text-sm text-accent-error">{error}</p>
+                  ) : null}
 
                   <button
                     type="submit"
                     disabled={status === 'loading'}
-                    className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-primary to-purple-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50"
+                    className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-brand text-sm font-semibold text-white shadow-lg shadow-brand/25 transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
                   >
                     {status === 'loading' ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <>
+                        <Loader2 className="size-5 animate-spin" /> Sending...
+                      </>
                     ) : (
                       <>
-                        <Send className="h-5 w-5" />
-                        Send Message
+                        <Send className="size-4" /> Send message
                       </>
                     )}
                   </button>
+                  <p className="text-center text-xs text-foreground-muted">
+                    We&apos;ll never share your email. Read our{' '}
+                    <Link href="/privacy" className="text-brand hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
                 </form>
               )}
             </div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+const inputClass =
+  'w-full rounded-xl border border-border bg-surface px-4 py-3 text-foreground placeholder:text-foreground-muted transition-colors focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/30'
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-medium text-foreground">{label}</label>
+      {children}
     </div>
   )
 }

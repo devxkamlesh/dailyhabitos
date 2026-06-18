@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { 
   Target, Heart, Zap, Users, Globe, Sparkles, ArrowRight,
-  CheckCircle, Star, Rocket
+  CheckCircle, Star, Rocket, Calendar
 } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -46,10 +46,10 @@ const values = [
 ]
 
 const milestones = [
-  { year: '2024', title: 'The Idea', description: 'Started as a personal project to track daily habits' },
-  { year: '2025', title: 'Public Launch', description: 'Launched v1.0 with core habit tracking features' },
-  { year: '2025', title: 'Growth', description: 'Added focus timer, journal, and gamification' },
-  { year: '2026', title: 'The Future', description: 'Mobile apps and AI-powered insights coming soon' },
+  { year: 'Jan 2026', title: 'Founded', description: 'Daily Habitos was founded on January 8, 2026 with a single goal: make habit building feel effortless.' },
+  { year: '2026', title: 'Public Launch', description: 'Launched with habit tracking, goals, journaling, focus timer, and the Consistency Score™.' },
+  { year: '2026', title: 'Growing Fast', description: 'Welcomed thousands of habit builders and shipped gamification, analytics, and reports.' },
+  { year: 'Soon', title: 'The Future', description: 'Native mobile apps and AI-powered insights are on the way.' },
 ]
 
 export default function AboutPage() {
@@ -74,10 +74,15 @@ export default function AboutPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            Daily Habit OS was born from a simple belief: small, consistent actions lead to 
+            Daily Habitos was born from a simple belief: small, consistent actions lead to 
             extraordinary results. We&apos;re on a mission to help millions build the habits 
             that transform their lives.
           </p>
+
+          <div className="mt-8 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-card border border-border text-sm text-foreground-muted">
+            <Calendar className="h-4 w-4 text-primary" />
+            Founded <span className="font-semibold text-foreground">January 8, 2026</span>
+          </div>
         </div>
       </section>
 

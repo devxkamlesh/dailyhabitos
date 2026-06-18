@@ -122,18 +122,12 @@ export const authService = {
               created_at: new Date().toISOString(),
             })
 
-            // Create user_profile (V2 schema - no username) with onboarding fields
+            // Create user_profile (V2 schema - no username)
             await supabase.from('user_profile').upsert({
               user_id: userId,
               display_name: fullName,
               timezone: 'UTC',
               is_public: true,
-              // Initialize onboarding fields for new users
-              onboarding_completed: false,
-              onboarding_completed_at: null,
-              tutorial_completed: false,
-              tutorial_completed_at: null,
-              onboarding_version: null,
             }, { onConflict: 'user_id' })
 
             // Create reward_balance
@@ -351,18 +345,12 @@ export const authService = {
         created_at: new Date().toISOString(),
       }, { onConflict: 'id' })
 
-      // Create user_profile (V2 schema - no username) with onboarding fields
+      // Create user_profile (V2 schema - no username)
       await supabase.from('user_profile').upsert({
         user_id: userId,
         display_name: fullName,
         timezone: 'UTC',
         is_public: true,
-        // Initialize onboarding fields for new users
-        onboarding_completed: false,
-        onboarding_completed_at: null,
-        tutorial_completed: false,
-        tutorial_completed_at: null,
-        onboarding_version: null,
       }, { onConflict: 'user_id' })
 
       // Initialize reward_balance

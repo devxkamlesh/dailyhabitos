@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
-import { HeroSectionV2 } from '@/components/marketing/HeroSectionV2'
-import { TestimonialSection } from '@/components/marketing/TestimonialSection'
-import { SystemFlowSection } from '@/components/marketing/SystemFlowSection'
-import { FeaturesSection } from '@/components/marketing/FeaturesSection'
-import { PricingSection } from '@/components/marketing/PricingSection'
-import { FAQSection } from '@/components/marketing/FAQSection'
-import { CTASection } from '@/components/marketing/CTASection'
+import { HeroSection } from '@/components/marketing/landing/HeroSection'
+import { SocialProofSection } from '@/components/marketing/landing/SocialProofSection'
+import { FeaturesSection } from '@/components/marketing/landing/FeaturesSection'
+import { ProductShowcase } from '@/components/marketing/landing/ProductShowcase'
+import { BenefitsSection } from '@/components/marketing/landing/BenefitsSection'
+import { ComparisonSection } from '@/components/marketing/landing/ComparisonSection'
+import { TestimonialsSection } from '@/components/marketing/landing/TestimonialsSection'
+import { PricingSection } from '@/components/marketing/landing/PricingSection'
+import { FaqSection } from '@/components/marketing/landing/FaqSection'
+import { FinalCtaSection } from '@/components/marketing/landing/FinalCtaSection'
 
 export const metadata: Metadata = {
   title: 'Habitos - Best Free Habit Tracker App 2026 | Daily Habits, Goals & Focus',
@@ -49,26 +52,35 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
-      {/* Hero Section with Consistency Score™ branding */}
-      <HeroSectionV2 />
+      {/* Hero with dashboard mockup + background effects */}
+      <HeroSection />
 
-      {/* How It Works - System Flow */}
-      <SystemFlowSection />
+      {/* Social proof: stats, trusted-by marquee, achievement badges */}
+      <SocialProofSection />
 
-      {/* Features with Hover Effects */}
+      {/* Core features (bento grid) */}
       <FeaturesSection />
+
+      {/* Interactive product showcase: dashboard / analytics / reports */}
+      <ProductShowcase />
+
+      {/* Benefits / outcomes */}
+      <BenefitsSection />
+
+      {/* Comparison vs traditional trackers */}
+      <ComparisonSection />
+
+      {/* Testimonials / success stories */}
+      <TestimonialsSection />
 
       {/* Pricing */}
       <PricingSection />
 
-      {/* Testimonials */}
-      <TestimonialSection />
-
       {/* FAQ */}
-      <FAQSection />
+      <FaqSection />
 
-      {/* CTA with Animated Background Paths */}
-      <CTASection />
+      {/* Final conversion CTA */}
+      <FinalCtaSection />
     </main>
   )
 }

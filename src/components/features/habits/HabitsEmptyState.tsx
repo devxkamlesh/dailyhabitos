@@ -1,12 +1,9 @@
 'use client'
 
-import { Target, Sparkles, BookOpen, Video } from 'lucide-react'
+import { Target, BookOpen } from 'lucide-react'
 import Link from 'next/link'
-import { useOnboarding } from '@/lib/hooks/use-onboarding'
 
 export function HabitsEmptyState() {
-  const { startTutorial } = useOnboarding()
-
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4">
       <div className="max-w-md w-full text-center">
@@ -26,32 +23,11 @@ export function HabitsEmptyState() {
         {/* Primary CTA */}
         <Link
           href="/habits/new"
-          className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-primary py-4 px-6 font-semibold text-white shadow-lg shadow-primary/20 transition hover:opacity-90 mb-4"
+          className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-primary py-4 px-6 font-semibold text-white shadow-lg shadow-primary/20 transition hover:opacity-90 mb-8"
         >
           <Target size={20} />
           Create Your First Habit
         </Link>
-
-        {/* Secondary Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-          <button
-            onClick={startTutorial}
-            className="flex items-center justify-center gap-2 rounded-xl border-2 border-primary bg-primary/5 py-3 px-4 font-medium text-primary transition hover:bg-primary/10"
-          >
-            <Sparkles size={18} />
-            Start Tutorial
-          </button>
-          
-          <a
-            href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-background py-3 px-4 font-medium text-foreground transition hover:border-foreground-muted hover:bg-surface"
-          >
-            <Video size={18} />
-            Watch Demo
-          </a>
-        </div>
 
         {/* Tips */}
         <div className="rounded-2xl border border-border bg-card p-6 text-left">

@@ -296,18 +296,12 @@ export const habitService = {
             updated_at: new Date().toISOString(),
           })
           
-          // V2: Create user_profile with onboarding fields
+          // V2: Create user_profile
           await supabase.from('user_profile').upsert({
             user_id: userId,
             display_name: displayName,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            // Initialize onboarding fields for new users
-            onboarding_completed: false,
-            onboarding_completed_at: null,
-            tutorial_completed: false,
-            tutorial_completed_at: null,
-            onboarding_version: null,
           }, { onConflict: 'user_id' })
           
           // V2: Create user_setting

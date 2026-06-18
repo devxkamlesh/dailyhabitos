@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 interface AppLayoutClientProps {
   children: ReactNode;

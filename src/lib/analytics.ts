@@ -307,26 +307,6 @@ export const trackError = (params: {
 }
 
 // ============================================
-// ONBOARDING EVENTS
-// ============================================
-
-export const trackOnboardingStep = (params: {
-  step_number: number
-  step_name: string
-  completed: boolean
-}) => {
-  event('onboarding_step', params)
-}
-
-export const trackOnboardingComplete = (total_time_seconds: number) => {
-  event('onboarding_complete', { total_time_seconds })
-}
-
-export const trackOnboardingSkip = (step_number: number) => {
-  event('onboarding_skip', { step_number })
-}
-
-// ============================================
 // PAGE TIMING EVENTS
 // ============================================
 
