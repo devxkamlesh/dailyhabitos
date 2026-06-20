@@ -1248,47 +1248,6 @@ export const SocialService = {
     }
   },
 
-  // ==================== CALENDAR ====================
-
-  /**
-   * V2: Uses habit and habit_completion tables
-   */
-  async getCalendarData(userId: string, year: number, month: number): Promise<Record<string, { completed: number; total: number }>> {
-    const supabase = await createClient()
-
-    const startDate = getLocalDateString(new Date(year, month, 1))
-    const endDate = getLocalDateString(new Date(year, month + 1, 0))
-
-    // V2: Get habit completions for the month
-    const { data: logs } = await supabase
-      .from('habit_completion')
-      .select('completion_date')
-      .eq('user_id', userId)
-      .gte('completion_date', startDate)
-      .lte('completion_date', endDate)
-
-    // Get total habits count
-    const { count: totalHabits } = await supabase
-      .from('habit')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('is_active', true)
-      .eq('is_deleted', false)
-
-    // Group by date
-    const result: Record<string, { completed: number; total: number }> = {}
-    
-    logs?.forEach((log) => {
-      const date = log.completion_date
-      if (!result[date]) {
-        result[date] = { completed: 0, total: totalHabits || 0 }
-      }
-      result[date].completed++
-    })
-
-    return result
-  },
-
   // ==================== FEEDBACK ====================
 
   async submitFeedback(

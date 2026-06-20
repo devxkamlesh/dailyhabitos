@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  Users, Activity, TrendingUp, DollarSign, CheckCircle, Clock, Shield,
+  Users, Activity, DollarSign, CheckCircle, Clock, Shield,
   AlertTriangle, CreditCard, Target, Award, ShoppingBag,
   MessageSquare, Mail, Flag, Server, Database, FileText, Zap, ArrowUpRight,
   ArrowDownRight, RefreshCw, ChevronRight, BarChart3, Lock,
-  Megaphone, Gift, Layers, Book, Eye
+  Megaphone, Gift, Layers, Eye
 } from 'lucide-react'
 
 interface DashboardMetrics {
@@ -368,19 +368,19 @@ export default function AdminDashboard() {
                 </Link>
               )}
               {metrics.moderation.pendingReports > 0 && (
-                <Link href="/admin/reports-content" className="flex items-center justify-between p-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 transition-colors">
+                <Link href="/admin/features" className="flex items-center justify-between p-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 transition-colors">
                   <div className="flex items-center gap-3">
                     <AlertTriangle className="h-5 w-5 text-red-400" />
-                    <span className="text-foreground">{metrics.moderation.pendingReports} content reports to review</span>
+                    <span className="text-foreground">{metrics.moderation.pendingReports} items to review</span>
                   </div>
                   <ChevronRight className="h-4 w-4 text-foreground-muted" />
                 </Link>
               )}
               {metrics.moderation.pendingFeedback > 0 && (
-                <Link href="/admin/feedback" className="flex items-center justify-between p-3 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition-colors">
+                <Link href="/admin/features" className="flex items-center justify-between p-3 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition-colors">
                   <div className="flex items-center gap-3">
                     <MessageSquare className="h-5 w-5 text-blue-400" />
-                    <span className="text-foreground">{metrics.moderation.pendingFeedback} user feedback to review</span>
+                    <span className="text-foreground">{metrics.moderation.pendingFeedback} feature requests to review</span>
                   </div>
                   <ChevronRight className="h-4 w-4 text-foreground-muted" />
                 </Link>
@@ -403,14 +403,12 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {[
                 { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, desc: 'View insights' },
-                { href: '/admin/user-analytics', label: 'User Analytics', icon: TrendingUp, desc: 'Behavior data' },
                 { href: '/admin/api-logs', label: 'API Logs', icon: FileText, desc: 'Request logs' },
                 { href: '/admin/audit-logs', label: 'Audit Logs', icon: Eye, desc: 'Activity trail' },
                 { href: '/admin/cron-jobs', label: 'Cron Jobs', icon: Clock, desc: 'Scheduled tasks' },
                 { href: '/admin/health', label: 'System Health', icon: Server, desc: 'Status check' },
                 { href: '/admin/database', label: 'Database', icon: Database, desc: 'DB explorer' },
                 { href: '/admin/settings', label: 'Settings', icon: Layers, desc: 'System config' },
-                { href: '/admin/docs', label: 'Documentation', icon: Book, desc: 'Admin docs' },
               ].map((section) => (
                 <Link
                   key={section.href}

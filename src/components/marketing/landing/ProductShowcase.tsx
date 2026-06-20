@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LayoutDashboard, LineChart, FileBarChart, TrendingUp, TrendingDown, Flame, Trophy } from 'lucide-react'
-import { SectionHeading, ProgressRing } from './primitives'
+import { SectionHeading, ProgressRing, handleSpotlight } from './primitives'
 import { useDemoData, type DemoData } from './use-demo-data'
 import { cn } from '@/lib/utils/cn'
 
@@ -60,22 +60,32 @@ export function ProductShowcase() {
         <div className="relative mx-auto mt-10 max-w-5xl">
           <div
             aria-hidden
-            className="absolute -inset-x-8 -top-8 bottom-0 -z-10 rounded-[2rem] bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.15),transparent_60%)] blur-2xl"
+            className="absolute -inset-x-8 -top-8 bottom-0 -z-10 rounded-[2rem] bg-[radial-gradient(ellipse_at_top,rgba(10,132,255,0.12),transparent_60%)] blur-2xl"
           />
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-6">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {active === 'dashboard' && <DashboardPanel data={data} />}
-                {active === 'analytics' && <AnalyticsPanel data={data} />}
-                {active === 'reports' && <ReportsPanel data={data} />}
-              </motion.div>
-            </AnimatePresence>
+          <div
+            onMouseMove={handleSpotlight}
+            className="group relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-6"
+          >
+            {/* mouse-following blue glow */}
+            <div
+              aria-hidden
+              className="spotlight-layer pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
+            <div className="relative">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {active === 'dashboard' && <DashboardPanel data={data} />}
+                  {active === 'analytics' && <AnalyticsPanel data={data} />}
+                  {active === 'reports' && <ReportsPanel data={data} />}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </div>
@@ -122,35 +132,68 @@ function RingStat({ value, label }: { value: number; label: string }) {
 }
 
 function Sparkline({ points }: { points: number[] }) {
+  const [hover, setHover] = useState<number | null>(null)
   const max = 100
   const w = 100
   const h = 36
+  const n = points.length
   const d = points
-    .map((p, i) => `${(i / (points.length - 1)) * w},${h - (p / max) * h}`)
+    .map((p, i) => `${(i / (n - 1)) * w},${h - (p / max) * h}`)
     .join(' ')
+
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-20 w-full">
-      <defs>
-        <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--brand-via)" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="var(--brand-via)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,${h} ${d} ${w},${h}`} fill="url(#spark-grad)" />
-      <motion.polyline
-        points={d}
-        fill="none"
-        stroke="var(--brand-via)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, ease: 'easeOut' }}
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-20 w-full">
+        <defs>
+          <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--brand-via)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="var(--brand-via)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={`0,${h} ${d} ${w},${h}`} fill="url(#spark-grad)" />
+        <motion.polyline
+          points={d}
+          fill="none"
+          stroke="var(--brand-via)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.2, ease: 'easeOut' }}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* hover dot + guide */}
+      {hover !== null && (
+        <>
+          <span
+            className="pointer-events-none absolute top-0 h-20 w-px bg-primary/30"
+            style={{ left: `${(hover / (n - 1)) * 100}%` }}
+          />
+          <span
+            className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary"
+            style={{ left: `${(hover / (n - 1)) * 100}%`, top: `${(1 - points[hover] / 100) * 100}%` }}
+          />
+          <div
+            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-[10px] shadow-lg"
+            style={{ left: `${(hover / (n - 1)) * 100}%` }}
+          >
+            <span className="font-semibold text-primary">{points[hover]}%</span>
+            <span className="text-foreground-muted"> · day {hover + 1}</span>
+          </div>
+        </>
+      )}
+
+      {/* hover capture zones */}
+      <div className="absolute inset-0 flex">
+        {points.map((_, i) => (
+          <div key={i} className="h-full flex-1" onMouseEnter={() => setHover(i)} />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -158,26 +201,49 @@ function Sparkline({ points }: { points: number[] }) {
 
 function AnalyticsPanel({ data }: { data: DemoData }) {
   const bars = data.analyticsBars
+  const [hover, setHover] = useState<number | null>(null)
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <div className="md:col-span-2 rounded-xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center justify-between">
           <h4 className="text-sm font-semibold text-foreground">Completion by day</h4>
-          <span className="text-xs text-foreground-muted">This week</span>
+          <span className="text-xs text-foreground-muted">Hover for details</span>
         </div>
-        <div className="flex h-44 items-end justify-between gap-3">
-          {bars.map((b, i) => (
-            <div key={b.d} className="flex flex-1 flex-col items-center gap-2">
-              <motion.div
-                initial={{ height: 0 }}
-                whileInView={{ height: `${b.v}%` }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05, duration: 0.5, ease: 'easeOut' }}
-                className="w-full rounded-md bg-gradient-to-t from-brand-from to-brand-to"
-              />
-              <span className="text-[11px] text-foreground-muted">{b.d}</span>
+        <div className="relative">
+          <div className="flex items-end justify-between gap-3">
+            {bars.map((b, i) => (
+              <div
+                key={b.d}
+                className="flex flex-1 cursor-default flex-col items-center gap-2"
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
+              >
+                <div className="flex h-40 w-full items-end">
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${b.v}%` }}
+                    transition={{ delay: i * 0.05, duration: 0.5, ease: 'easeOut' }}
+                    className={cn(
+                      'w-full rounded-md transition-colors',
+                      hover === i ? 'bg-primary' : 'bg-primary/75'
+                    )}
+                  />
+                </div>
+                <span className={cn('text-[11px] transition-colors', hover === i ? 'text-foreground' : 'text-foreground-muted')}>
+                  {b.d}
+                </span>
+              </div>
+            ))}
+          </div>
+          {hover !== null && (
+            <div
+              className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs shadow-lg"
+              style={{ left: `${((hover + 0.5) / bars.length) * 100}%` }}
+            >
+              <span className="font-semibold text-primary">{bars[hover].v}%</span>
+              <span className="text-foreground-muted"> completed · {bars[hover].d}</span>
             </div>
-          ))}
+          )}
         </div>
       </div>
       <div className="space-y-3">

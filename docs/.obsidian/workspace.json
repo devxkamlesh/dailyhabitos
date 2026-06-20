@@ -1,24 +1,24 @@
 {
   "main": {
-    "id": "b3fc4bb5a0684586",
+    "id": "9414d157064f6feb",
     "type": "split",
     "children": [
       {
-        "id": "4fef14966eee0ea2",
+        "id": "31129747821a2862",
         "type": "tabs",
         "children": [
           {
-            "id": "3ef26964c1af44a5",
+            "id": "f68b677a6b95469d",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "DATABASE_V4_DESIGN.md",
-                "mode": "source",
+                "file": "database/supabase.md",
+                "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "DATABASE_V4_DESIGN"
+              "title": "supabase"
             }
           }
         ]
@@ -27,15 +27,15 @@
     "direction": "vertical"
   },
   "left": {
-    "id": "c4c6957708b23bfb",
+    "id": "1f41cd417927b125",
     "type": "split",
     "children": [
       {
-        "id": "b826a8821dc1a26f",
+        "id": "909d636453acd999",
         "type": "tabs",
         "children": [
           {
-            "id": "e477ab9383fd7a7b",
+            "id": "7782de410f6c1064",
             "type": "leaf",
             "state": {
               "type": "file-explorer",
@@ -48,7 +48,7 @@
             }
           },
           {
-            "id": "cb402a8fb7598490",
+            "id": "c8528f5ffa2be840",
             "type": "leaf",
             "state": {
               "type": "search",
@@ -65,7 +65,7 @@
             }
           },
           {
-            "id": "8dbb26c4ab2d5845",
+            "id": "d6daeaa1d7fd86f2",
             "type": "leaf",
             "state": {
               "type": "bookmarks",
@@ -81,20 +81,20 @@
     "width": 300
   },
   "right": {
-    "id": "e61839018d95772f",
+    "id": "c15480dacad02a21",
     "type": "split",
     "children": [
       {
-        "id": "bedb3e9bfe6ae0b9",
+        "id": "e4411e20181853f8",
         "type": "tabs",
         "children": [
           {
-            "id": "799952fb4015d49e",
+            "id": "41ea0e251d869951",
             "type": "leaf",
             "state": {
               "type": "backlink",
               "state": {
-                "file": "DATABASE_V4_DESIGN.md",
+                "file": "database/supabase.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,25 +104,25 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for DATABASE_V4_DESIGN"
+              "title": "Backlinks for supabase"
             }
           },
           {
-            "id": "97309c61f4f83d64",
+            "id": "0d97643b77363d0d",
             "type": "leaf",
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "low-level/authentication-flow.md",
+                "file": "database/supabase.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from authentication-flow"
+              "title": "Outgoing links from supabase"
             }
           },
           {
-            "id": "b170ee1120469202",
+            "id": "c3ef9fa779951491",
             "type": "leaf",
             "state": {
               "type": "tag",
@@ -137,7 +137,7 @@
             }
           },
           {
-            "id": "49a0d21d9ea6fefd",
+            "id": "af67d74e41fff9ec",
             "type": "leaf",
             "state": {
               "type": "all-properties",
@@ -151,25 +151,26 @@
             }
           },
           {
-            "id": "2d35baa0671794b2",
+            "id": "43cf9ee91b400f50",
             "type": "leaf",
             "state": {
               "type": "outline",
               "state": {
-                "file": "low-level/authentication-flow.md",
+                "file": "database/supabase.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of authentication-flow"
+              "title": "Outline of supabase"
             }
           }
         ]
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 300,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -182,35 +183,6 @@
       "bases:Create new base": false
     }
   },
-  "active": "3ef26964c1af44a5",
-  "lastOpenFiles": [
-    "WALLPAPER_MONETIZATION_STRATEGY.md",
-    "DATABASE_V4_DESIGN.md",
-    "low-level/error-handling-system.md",
-    "low-level/database-internals.md",
-    "low-level/backend-internals.md",
-    "low-level/authentication-flow.md",
-    "ux-evaluation.md",
-    "FOCUS_TIMER_COMPLETE_ENHANCEMENT.md",
-    "FOCUS_TIMER_UX_FIX.md",
-    "features/habit-type-change-visual-guide.md",
-    "ACHIEVEMENT_BADGE_LIST.md",
-    "CANVAS_BADGE_SYSTEM.md",
-    "BADGE_SYSTEM_ADVANCED.md",
-    "BADGE_SYSTEM_TESTING.md",
-    "CONTEXT_TRANSFER_UPDATE.md",
-    "TEMPLATE_CLICK_FIX.md",
-    "HABIT_TEMPLATES_SUMMARY.md",
-    "features/habit-templates-implementation.md",
-    "UX_IMPROVEMENTS_COMPLETE.md",
-    "TIME_WINDOW_UX_SUMMARY.md",
-    "features/time-window-ux-improvement.md",
-    "{240C7E36-8478-4753-B264-FEDF2934D352}.png",
-    "features/onboarding-visual-guide.md",
-    "HABIT_TYPE_CHANGE_SUMMARY.md",
-    "features/habit-type-change-implementation.md",
-    "features/onboarding-quick-start.md",
-    "features/onboarding-flow-implementation.md",
-    "features"
-  ]
+  "active": "f68b677a6b95469d",
+  "lastOpenFiles": []
 }

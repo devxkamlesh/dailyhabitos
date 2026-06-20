@@ -21,7 +21,6 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
           <Link href="/dashboard" className="block py-2 text-foreground hover:text-primary transition-colors">Dashboard</Link>
           <Link href="/habits" className="block py-2 text-foreground hover:text-primary transition-colors">Habits</Link>
           <Link href="/tasks" className="block py-2 text-foreground hover:text-primary transition-colors">Tasks</Link>
-          <Link href="/projects" className="block py-2 text-foreground hover:text-primary transition-colors">Projects</Link>
           <Link href="/analytics" className="block py-2 text-foreground hover:text-primary transition-colors">Analytics</Link>
         </div>
       </nav>

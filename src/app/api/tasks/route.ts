@@ -18,6 +18,7 @@ const createTaskSchema = z.object({
   parent_id: z.string().uuid().optional(),
   is_recurring: z.boolean().default(false),
   recurrence_rule: z.enum(['daily', 'weekly', 'monthly']).optional(),
+  recurrence_end_date: z.string().optional(),
 })
 
 const updateTaskSchema = createTaskSchema.partial().extend({

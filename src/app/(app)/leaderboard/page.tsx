@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { LeaderboardPageClient } from '@/components/features/leaderboard'
+import { LeaderboardTabs } from '@/components/features/leaderboard'
 import { LeaderboardPageSkeleton } from '@/components/features/leaderboard/LeaderboardPageSkeleton'
 
 // XP calculation constants (must match progress page)
@@ -144,7 +144,7 @@ export default async function LeaderboardPage() {
 
   return (
     <Suspense fallback={<LeaderboardPageSkeleton />}>
-      <LeaderboardPageClient 
+      <LeaderboardTabs 
         initialLeaderboard={data.leaderboard} 
         initialUserRank={data.userRank}
         userId={data.userId}

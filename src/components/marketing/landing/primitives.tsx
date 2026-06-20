@@ -1,8 +1,16 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { motion, type Variants } from 'framer-motion'
 import { cn } from '@/lib/utils/cn'
+
+/** Mouse-move handler that drives the `.spotlight-layer` glow on a card. */
+export function handleSpotlight(e: React.MouseEvent<HTMLElement>) {
+  const el = e.currentTarget
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--x', `${e.clientX - rect.left}px`)
+  el.style.setProperty('--y', `${e.clientY - rect.top}px`)
+}
 
 /** Shared motion variants for consistent reveal animations across sections */
 export const containerVariants: Variants = {
@@ -107,8 +115,8 @@ export function ProgressRing({
   value: number
   size?: number
   stroke?: number
-  label?: string
-  sublabel?: string
+  label?: ReactNode
+  sublabel?: ReactNode
   className?: string
 }) {
   const radius = (size - stroke) / 2

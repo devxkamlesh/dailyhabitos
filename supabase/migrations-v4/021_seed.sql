@@ -21,10 +21,10 @@ INSERT INTO subscription_plan (key, name, description, price_monthly, price_year
   ('free', 'Free', 'Get started with the basics', 0, 0,
     '{"ads": true, "analytics": "basic", "export": "none"}',
     '{"habits": 12, "focus_sessions": 10}', true, false, 0),
-  ('pro', 'Pro', 'For serious habit builders', 19900, 199900,
+  ('pro', 'Pro', 'For serious habit builders', 49, 399,
     '{"ads": false, "analytics": "advanced", "export": "csv", "custom_themes": true}',
     '{"habits": -1, "focus_sessions": -1}', true, true, 1),
-  ('premium', 'Premium', 'Everything, unlocked', 39900, 399900,
+  ('premium', 'Premium', 'Everything, unlocked', 89, 719,
     '{"ads": false, "analytics": "full", "export": "all", "custom_themes": true, "api_access": true}',
     '{"habits": -1, "focus_sessions": -1}', true, false, 2)
 ON CONFLICT (key) DO NOTHING;

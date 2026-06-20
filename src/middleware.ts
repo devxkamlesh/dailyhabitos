@@ -16,9 +16,7 @@ const AUTH_ROUTES = ['/login', '/signup', '/reset-password', '/verify', '/forgot
 
 const PROTECTED_ROUTES = [
   '/dashboard',
-  '/calendar',
   '/habits',
-  '/projects',
   '/analytics',
   '/journal',
   '/shop',
@@ -42,7 +40,6 @@ const ADMIN_ROUTES = ['/admin']
 // Routes that can be controlled by feature flags
 const FEATURE_FLAG_ROUTES = [
   '/dashboard',
-  '/calendar',
   '/habits',
   '/focus',
   '/journal',
@@ -59,7 +56,6 @@ const FEATURE_FLAG_ROUTES = [
   '/feedback',
   '/settings',
   '/coming-soon',
-  '/projects',
 ]
 
 export async function middleware(request: NextRequest) {

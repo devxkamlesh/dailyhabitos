@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Menu, X, Sparkles, ArrowRight, CheckCircle2, BookOpen, Timer, Zap, Calendar, BarChart3, Sun, Moon, Monitor, Target } from 'lucide-react'
+import { Menu, X, Sparkles, ArrowRight, CheckCircle2, BookOpen, Timer, Zap, BarChart3, Sun, Moon, Monitor, Target } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { Logo } from '@/components/shared/Logo'
@@ -52,13 +52,6 @@ const productFeatures = [
     description: 'Insights and trends to optimize your habits.',
     icon: BarChart3,
     color: 'text-cyan-500',
-  },
-  {
-    title: 'Calendar Sync',
-    href: '/calendar',
-    description: 'Sync with Google Calendar for seamless planning.',
-    icon: Calendar,
-    color: 'text-pink-500',
   },
 ]
 
@@ -122,13 +115,13 @@ export function MarketingHeader() {
                     <Sparkles className="h-3 w-3" />
                     New
                   </motion.span>
-                  <span className="font-medium">Google Calendar Integration is here!</span>
+                  <span className="font-medium">Build habits that actually stick.</span>
                 </div>
                 <Link 
-                  href="/calendar" 
+                  href="/signup" 
                   className="group flex items-center gap-1 font-semibold underline underline-offset-2 decoration-white/50 hover:decoration-white transition-colors"
                 >
-                  Try it now 
+                  Get started free 
                   <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
                 <button

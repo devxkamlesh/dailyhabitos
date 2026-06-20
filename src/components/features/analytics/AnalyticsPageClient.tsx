@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { 
-  History, TrendingUp, TrendingDown, Target, Flame, Trophy, Calendar,
+  History, TrendingUp, TrendingDown, Target, Flame, Trophy,
   Star, Crown, CheckCircle2, Award, Sparkles, ChevronRight, BarChart3, Coins
 } from 'lucide-react'
 import { OverviewCard, MonthlyView, AchievementRow, EmptyState, QuickLink } from './AnalyticsCards'
@@ -194,9 +194,8 @@ export function AnalyticsPageClient({ initialData }: AnalyticsPageClientProps) {
       )}
 
       {/* Quick Links */}
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="grid gap-3">
         <QuickLink href="/history" icon={History} title="Habit History" description="View detailed completion logs" />
-        <QuickLink href="/calendar" icon={Calendar} title="Calendar View" description="See habits on calendar" />
       </div>
     </div>
   )

@@ -1,14 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Menu, LogOut, Search, X, Command, Book, ExternalLink } from 'lucide-react'
+import { Menu, LogOut, Search, X, Command } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, Users, Settings, Flag, ShoppingBag, BarChart3, Shield, CreditCard,
-  Database, FileText, Megaphone, Award, Target, Flame, Gift, Activity, Server, Layers,
-  Globe, Lock, TrendingUp, Clock, Bell, Mail, Zap, AlertTriangle, MessageSquare,
+  Database, FileText, Megaphone, Award, Flame, Gift, Activity, Server, Layers,
+  Globe, Lock, Clock, Bell, Mail, Zap, MessageSquare, Tag, Send, Code,
 } from 'lucide-react'
 
 interface SearchItem {
@@ -23,27 +23,29 @@ const searchItems: SearchItem[] = [
   // Overview
   { href: '/admin', label: 'Dashboard', category: 'Overview', icon: LayoutDashboard, keywords: ['home', 'main', 'overview'] },
   { href: '/admin/analytics', label: 'Analytics', category: 'Overview', icon: BarChart3, keywords: ['stats', 'metrics', 'charts'] },
-  { href: '/admin/reports', label: 'Reports', category: 'Overview', icon: FileText, keywords: ['export', 'data'] },
   // Users
   { href: '/admin/users', label: 'All Users', category: 'Users', icon: Users, keywords: ['members', 'accounts', 'profiles'] },
   { href: '/admin/admins', label: 'Admin Roles', category: 'Users', icon: Shield, keywords: ['permissions', 'access'] },
   { href: '/admin/subscriptions', label: 'Subscriptions', category: 'Users', icon: CreditCard, keywords: ['plans', 'billing', 'premium'] },
   { href: '/admin/user-rewards', label: 'User Rewards', category: 'Users', icon: Gift, keywords: ['coins', 'xp', 'points'] },
   // Content
+  { href: '/admin/blog', label: 'Blog Posts', category: 'Content', icon: FileText, keywords: ['posts', 'articles', 'cms', 'seo'] },
   { href: '/admin/achievements', label: 'Achievements', category: 'Content', icon: Award, keywords: ['trophies', 'milestones'] },
   { href: '/admin/badges', label: 'Badges', category: 'Content', icon: Award, keywords: ['icons', 'rewards'] },
+  { href: '/admin/tags', label: 'Custom Tags', category: 'Content', icon: Tag, keywords: ['labels', 'categories'] },
   { href: '/admin/shop', label: 'Shop Items', category: 'Content', icon: ShoppingBag, keywords: ['store', 'products', 'inventory'] },
   { href: '/admin/streaks', label: 'Streak Config', category: 'Content', icon: Flame, keywords: ['consecutive', 'daily'] },
-  { href: '/admin/levels', label: 'Level Config', category: 'Content', icon: TrendingUp, keywords: ['xp', 'progression', 'ranks'] },
-  // Engagement
-  { href: '/admin/announcements', label: 'Announcements', category: 'Engagement', icon: Megaphone, keywords: ['news', 'updates', 'alerts'] },
-  { href: '/admin/notifications', label: 'Push Notifications', category: 'Engagement', icon: Bell, keywords: ['push', 'alerts', 'mobile'] },
-  { href: '/admin/emails', label: 'Email Templates', category: 'Engagement', icon: Mail, keywords: ['templates', 'marketing'] },
-  { href: '/admin/campaigns', label: 'Campaigns', category: 'Engagement', icon: Zap, keywords: ['marketing', 'outreach', 'automation'] },
-  // Moderation
-  { href: '/admin/reports-content', label: 'Content Reports', category: 'Moderation', icon: AlertTriangle, keywords: ['flagged', 'abuse', 'spam'] },
-  { href: '/admin/feedback', label: 'User Feedback', category: 'Moderation', icon: MessageSquare, keywords: ['reviews', 'suggestions', 'bugs'] },
-  { href: '/admin/banned', label: 'Banned Users', category: 'Moderation', icon: Lock, keywords: ['blocked', 'suspended'] },
+  // Messaging
+  { href: '/admin/announcements', label: 'Announcements', category: 'Messaging', icon: Megaphone, keywords: ['news', 'updates', 'alerts'] },
+  { href: '/admin/notifications', label: 'Push Notifications', category: 'Messaging', icon: Bell, keywords: ['push', 'alerts', 'mobile'] },
+  { href: '/admin/broadcast', label: 'Email Broadcast', category: 'Messaging', icon: Send, keywords: ['email', 'blast', 'send'] },
+  { href: '/admin/campaigns', label: 'Campaigns', category: 'Messaging', icon: Zap, keywords: ['marketing', 'outreach', 'automation'] },
+  { href: '/admin/newsletter', label: 'Newsletter', category: 'Messaging', icon: Mail, keywords: ['subscribers', 'digest'] },
+  { href: '/admin/emails', label: 'Email Templates', category: 'Messaging', icon: FileText, keywords: ['templates', 'marketing'] },
+  // Support
+  { href: '/admin/contacts', label: 'Contact Messages', category: 'Support', icon: MessageSquare, keywords: ['inbox', 'messages', 'support'] },
+  { href: '/admin/features', label: 'Feature Requests', category: 'Support', icon: Flag, keywords: ['requests', 'suggestions', 'ideas'] },
+  { href: '/admin/banned', label: 'Banned Users', category: 'Support', icon: Lock, keywords: ['blocked', 'suspended'] },
   // Billing
   { href: '/admin/orders', label: 'Orders', category: 'Billing', icon: CreditCard, keywords: ['purchases', 'payments'] },
   { href: '/admin/transactions', label: 'Transactions', category: 'Billing', icon: Activity, keywords: ['payments', 'history'] },
@@ -52,15 +54,14 @@ const searchItems: SearchItem[] = [
   // System
   { href: '/admin/feature-flags', label: 'Feature Flags', category: 'System', icon: Flag, keywords: ['toggles', 'features', 'rollout'] },
   { href: '/admin/settings', label: 'System Config', category: 'System', icon: Settings, keywords: ['configuration', 'preferences'] },
+  { href: '/admin/tracking', label: 'Tracking Codes', category: 'System', icon: Code, keywords: ['analytics', 'pixel', 'gtag', 'scripts'] },
   { href: '/admin/database', label: 'Database', category: 'System', icon: Database, keywords: ['tables', 'sql', 'data'] },
   { href: '/admin/api-logs', label: 'API Logs', category: 'System', icon: FileText, keywords: ['requests', 'errors', 'debug'] },
   { href: '/admin/cron-jobs', label: 'Cron Jobs', category: 'System', icon: Clock, keywords: ['scheduled', 'tasks', 'automation'] },
   { href: '/admin/health', label: 'System Health', category: 'System', icon: Server, keywords: ['status', 'uptime', 'monitoring'] },
-  { href: '/admin/docs', label: 'Documentation', category: 'System', icon: Book, keywords: ['docs', 'help', 'guide', 'api', 'reference'] },
   // Audit
   { href: '/admin/audit-logs', label: 'Audit Logs', category: 'Audit', icon: FileText, keywords: ['history', 'changes', 'tracking'] },
   { href: '/admin/sessions', label: 'Active Sessions', category: 'Audit', icon: Globe, keywords: ['online', 'users', 'activity', 'live'] },
-  { href: '/admin/user-analytics', label: 'User Analytics', category: 'Audit', icon: TrendingUp, keywords: ['tracking', 'events', 'heartbeat'] },
   { href: '/admin/security', label: 'Security Settings', category: 'Audit', icon: Lock, keywords: ['auth', 'password', 'protection'] },
 ]
 
@@ -72,8 +73,6 @@ export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  const isDocsPage = pathname === '/admin/docs'
 
   const filteredItems = searchQuery
     ? searchItems.filter(item =>
@@ -153,21 +152,6 @@ export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
         </button>
 
         <div className="flex items-center gap-2">
-          {/* Documentation Quick Link */}
-          <Link
-            href="/admin/docs"
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-              isDocsPage
-                ? 'bg-gradient-to-r from-indigo-500/10 to-purple-500/10 text-indigo-400 border border-indigo-500/20'
-                : 'text-foreground-muted hover:bg-card-hover hover:text-foreground'
-            }`}
-          >
-            <Book className="h-4 w-4" />
-            <span className="hidden sm:inline">Docs</span>
-          </Link>
-          
-          <div className="w-px h-6 bg-border mx-1" />
-          
           <button className="p-2 rounded-lg hover:bg-card-hover relative">
             <Bell className="h-5 w-5 text-foreground-muted" />
           </button>

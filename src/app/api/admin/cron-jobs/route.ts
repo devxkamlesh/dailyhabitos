@@ -3,31 +3,61 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
-// Default cron jobs that should exist in the system
+// Default cron jobs — must match REAL routes under /api/cron/*
 const DEFAULT_CRON_JOBS = [
   {
     name: 'Reset Daily Streaks',
-    description: 'Check and reset streaks for users who missed their habits yesterday',
+    description: 'Zero out streaks for users who missed yesterday',
     schedule: '0 0 * * *', // Every day at midnight
     endpoint: '/api/cron/reset-streaks',
   },
   {
-    name: 'Send Reminder Notifications',
-    description: 'Send push notifications to remind users about their habits',
-    schedule: '0 8,12,18 * * *', // 8am, 12pm, 6pm
-    endpoint: '/api/cron/send-reminders',
+    name: 'Habit Reminders',
+    description: 'Send push reminders for habits due now',
+    schedule: '*/5 * * * *', // Every 5 minutes
+    endpoint: '/api/cron/habit-reminders',
+  },
+  {
+    name: 'Streak Alerts',
+    description: 'Warn users whose streaks are at risk today',
+    schedule: '0 19 * * *', // 7pm daily
+    endpoint: '/api/cron/streak-alerts',
   },
   {
     name: 'Process Subscription Renewals',
-    description: 'Check and process subscription renewals and expirations',
+    description: 'Process subscription renewals and expirations',
     schedule: '0 1 * * *', // Every day at 1am
     endpoint: '/api/cron/process-subscriptions',
   },
   {
+    name: 'Plan Expiry Notifications',
+    description: 'Notify users whose plans expire soon',
+    schedule: '0 2 * * *', // Every day at 2am
+    endpoint: '/api/cron/plan-expiry-notifications',
+  },
+  {
+    name: 'Process Notification Queue',
+    description: 'Send queued push/email notifications',
+    schedule: '*/5 * * * *', // Every 5 minutes
+    endpoint: '/api/cron/process-notifications',
+  },
+  {
+    name: 'Process Account Deletions',
+    description: 'Execute scheduled GDPR account deletions',
+    schedule: '0 4 * * *', // Every day at 4am
+    endpoint: '/api/cron/process-deletions',
+  },
+  {
     name: 'Clean Old API Logs',
-    description: 'Delete API logs older than 30 days to save storage',
+    description: 'Delete API logs older than 30 days',
     schedule: '0 3 * * 0', // Every Sunday at 3am
     endpoint: '/api/cron/clean-logs',
+  },
+  {
+    name: 'Cleanup Stale Orders',
+    description: 'Expire unpaid orders past their window',
+    schedule: '0 */6 * * *', // Every 6 hours
+    endpoint: '/api/cron/cleanup-orders',
   },
   {
     name: 'Calculate Weekly Stats',
@@ -36,16 +66,10 @@ const DEFAULT_CRON_JOBS = [
     endpoint: '/api/cron/weekly-stats',
   },
   {
-    name: 'Send Weekly Digest',
-    description: 'Send weekly progress digest emails to users',
+    name: 'Send Weekly Summary',
+    description: 'Send weekly progress summary emails',
     schedule: '0 9 * * 1', // Every Monday at 9am
-    endpoint: '/api/cron/weekly-digest',
-  },
-  {
-    name: 'Expire Inactive Sessions',
-    description: 'Clean up sessions that have been inactive for more than 24 hours',
-    schedule: '0 */6 * * *', // Every 6 hours
-    endpoint: '/api/cron/expire-sessions',
+    endpoint: '/api/cron/weekly-summary',
   },
   {
     name: 'Award Daily Login Bonus',

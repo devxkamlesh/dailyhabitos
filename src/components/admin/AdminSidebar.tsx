@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Users, Settings, Flag, ShoppingBag, BarChart3, Shield, Bell,
   CreditCard, ChevronDown, ChevronRight, ArrowLeft, Database, FileText, Megaphone, Award,
-  Target, Flame, Gift, MessageSquare, AlertTriangle, Activity, Server, Lock,
+  Target, Flame, Gift, MessageSquare, Activity, Server, Lock,
   Mail, Zap, TrendingUp, Clock, FileCode, Layers, Globe, Code,
   Book, Search, Home, PanelLeftClose, PanelLeft, Send, Tag
 } from 'lucide-react'
@@ -34,7 +34,6 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-      { href: '/admin/reports', label: 'Reports', icon: FileText },
     ],
   },
   {
@@ -64,28 +63,27 @@ const adminNavSections: NavSection[] = [
     ],
   },
   {
-    id: 'engagement',
-    title: 'Engagement',
-    icon: Zap,
+    id: 'messaging',
+    title: 'Messaging',
+    icon: Mail,
     color: 'text-yellow-400',
     items: [
       { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/admin/notifications', label: 'Push Notifications', icon: Bell },
       { href: '/admin/broadcast', label: 'Email Broadcast', icon: Send },
-      { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
-      { href: '/admin/features', label: 'Feature Requests', icon: Flag },
-      { href: '/admin/emails', label: 'Email Templates', icon: Mail },
-      { href: '/admin/email-templates', label: 'Template Manager', icon: FileText },
       { href: '/admin/campaigns', label: 'Campaigns', icon: Zap },
+      { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
+      { href: '/admin/emails', label: 'Email Templates', icon: FileText },
     ],
   },
   {
-    id: 'moderation',
-    title: 'Moderation',
-    icon: AlertTriangle,
+    id: 'support',
+    title: 'Support',
+    icon: MessageSquare,
     color: 'text-orange-400',
     items: [
       { href: '/admin/contacts', label: 'Contact Messages', icon: MessageSquare },
+      { href: '/admin/features', label: 'Feature Requests', icon: Flag },
       { href: '/admin/banned', label: 'Banned Users', icon: Lock },
     ],
   },

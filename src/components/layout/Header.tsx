@@ -8,25 +8,21 @@ import { api } from '@/lib/api/client'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { Logo } from '@/components/shared/Logo'
 import {
-  Menu, X, User, LayoutDashboard, Calendar, CheckSquare, Timer, BookOpen,
-  Flame, Award, ShoppingCart, Trophy, Users, Medal, Bell, MessageSquare,
-  Settings, LogOut, TrendingUp, Crown, BarChart3, Search, Command,
+  Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
+  Award, ShoppingCart, Trophy, Users, Bell, MessageSquare,
+  Settings, LogOut, TrendingUp, Crown, Search, Command,
 } from 'lucide-react'
 
 const mobileNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/analytics', label: 'Analytics', icon: TrendingUp },
-  { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/progress', label: 'Insights', icon: TrendingUp },
   { href: '/habits', label: 'Habits', icon: CheckSquare },
   { href: '/focus', label: 'Focus Timer', icon: Timer },
   { href: '/journal', label: 'Journal', icon: BookOpen },
-  { href: '/streak', label: 'Streak', icon: Flame },
-  { href: '/progress', label: 'Progress', icon: BarChart3 },
   { href: '/achievements', label: 'Badges', icon: Award },
   { href: '/shop', label: 'Shop', icon: ShoppingCart },
   { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/friends', label: 'Friends', icon: Users },
-  { href: '/social-leaderboard', label: 'Friends Board', icon: Medal },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/subscription', label: 'Subscription', icon: Crown },
   { href: '/notifications', label: 'Notifications', icon: Bell },

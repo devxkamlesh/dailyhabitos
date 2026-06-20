@@ -4,9 +4,9 @@ import { useState, useEffect, memo } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, Calendar, CheckSquare, Timer, BookOpen, TrendingUp,
-  BarChart3, Award, ShoppingCart, Trophy, Users, Medal, Bell,
-  MessageSquare, Settings, ChevronDown, User, Crown, Flame, Package,
+  LayoutDashboard, CheckSquare, Timer, BookOpen, TrendingUp,
+  Award, ShoppingCart, Trophy, Users, Bell,
+  MessageSquare, Settings, ChevronDown, User, Crown, Package,
   LogOut, ListTodo, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -25,8 +25,7 @@ interface NavSection { title: string; items: NavItem[] }
 const navSections: NavSection[] = [
   { title: 'Overview', items: [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/analytics', label: 'Analytics', icon: TrendingUp },
-    { href: '/calendar', label: 'Calendar', icon: Calendar },
+    { href: '/progress', label: 'Insights', icon: TrendingUp },
   ]},
   { title: 'Habits & Goals', items: [
     { href: '/habits', label: 'Habits', icon: CheckSquare },
@@ -35,16 +34,13 @@ const navSections: NavSection[] = [
     { href: '/journal', label: 'Journal', icon: BookOpen },
   ]},
   { title: 'Achievements', items: [
-    { href: '/streak', label: 'Streak', icon: Flame },
-    { href: '/progress', label: 'Progress', icon: BarChart3 },
     { href: '/achievements', label: 'Badges', icon: Award },
     { href: '/inventory', label: 'Inventory', icon: Package },
     { href: '/shop', label: 'Shop', icon: ShoppingCart },
-    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   ]},
   { title: 'Social', items: [
     { href: '/friends', label: 'Friends', icon: Users },
-    { href: '/social-leaderboard', label: 'Friends Board', icon: Medal },
+    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   ]},
   { title: 'Account', items: [
     { href: '/profile', label: 'Profile', icon: User },

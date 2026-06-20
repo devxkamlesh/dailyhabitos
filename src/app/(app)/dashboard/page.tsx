@@ -3,17 +3,19 @@ import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { HabitsList } from '@/components/features/dashboard/HabitsList'
-import { TodayEvents } from '@/components/features/dashboard/TodayEvents'
 import { TodayTasks } from '@/components/features/dashboard/TodayTasks'
 import { DashboardChart } from '@/components/features/dashboard/DashboardChart'
 import { AnnouncementBanner } from '@/components/features/dashboard/AnnouncementBanner'
 import { MonthlyTrackerSection } from '@/components/features/dashboard/MonthlyTrackerSection'
 import { PersonalizedGreeting } from '@/components/features/dashboard/PersonalizedGreeting'
+import { DailyProgressCard } from '@/components/features/dashboard/DailyProgressCard'
+import { DashboardRefresher } from '@/components/features/dashboard/DashboardRefresher'
 import { AdSlot } from '@/components/ads'
 import { DashboardAnimationWrapper } from '@/components/features/dashboard/DashboardAnimationWrapper'
 import { AnimatedStatCard } from '@/components/features/dashboard/AnimatedStatCard'
 import { DashboardSkeleton } from '@/components/features/dashboard/DashboardSkeleton'
 import { QuickActionsFAB } from '@/components/features/dashboard/QuickActionsFAB'
+import { calculateLevelFromXP } from '@/lib/utils/level-calculator'
 
 async function getDashboardData() {
   const cookieStore = await cookies()
@@ -61,13 +63,17 @@ async function getDashboardData() {
     (todayCompletionsResult.data || []).map((c: any) => [c.habit_id, c])
   )
 
-  const [rewardsResult, logsResult, subscriptionResult, profileResult] = await Promise.all([
+  const [rewardsResult, logsResult, subscriptionResult, profileResult, focusResult, journalResult] = await Promise.all([
     supabase.from('reward_balance').select('xp, total_xp, coins, gems, level').eq('user_id', user.id).single(),
     activeHabitIds.length > 0
       ? supabase.from('habit_completion').select('completion_date, habit_id, value').eq('user_id', user.id).in('habit_id', activeHabitIds).gte('completion_date', startDate30Days).lte('completion_date', today)
       : Promise.resolve({ data: [] }),
     supabase.from('user_subscription').select('plan_key').eq('user_id', user.id).eq('status', 'active').single(),
     supabase.from('user_profile').select('display_name, full_name').eq('user_id', user.id).single(),
+    // Real focus data for today (canonical focus_session table)
+    supabase.from('focus_session').select('duration_minutes').eq('user_id', user.id).eq('status', 'completed').gte('started_at', `${today}T00:00:00`),
+    // Whether the user journaled today
+    supabase.from('journal_entry').select('id').eq('user_id', user.id).eq('entry_date', today).limit(1),
   ])
 
   const isLogCompleted = (log: any) => {
@@ -109,31 +115,62 @@ async function getDashboardData() {
 
   const userName = profileResult.data?.display_name || profileResult.data?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there'
 
+  // Real focus minutes/sessions today (from focus_session, not approximated from habits)
+  const focusSessionsList = (focusResult.data || []) as { duration_minutes: number | null }[]
+  const focusMinutesToday = focusSessionsList.reduce((sum, f) => sum + (f.duration_minutes || 0), 0)
+  const focusSessionsToday = focusSessionsList.length
+  const journaledToday = ((journalResult.data as { id: string }[] | null)?.length || 0) > 0
+
+  // Level / XP from the canonical reward_balance.total_xp using the shared formula (matches Progress page)
+  const rewards = rewardsResult.data || { xp: 0, total_xp: 0, coins: 0, gems: 0, level: 1 }
+  const totalXp = rewards.total_xp || rewards.xp || 0
+  const levelInfo = calculateLevelFromXP(totalXp)
+
   return {
     habits, 
-    rewards: rewardsResult.data || { xp: 0, total_xp: 0, coins: 0, gems: 0, level: 1 }, 
+    rewards, 
     currentStreak, 
     monthlyData,
     currentMonth: now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
     userName,
     todayCompletedCount,
     totalHabits: habits.length,
+    focusMinutesToday,
+    focusSessionsToday,
+    journaledToday,
+    level: levelInfo.level,
+    levelTitle: getLevelTitle(levelInfo.level),
+    levelProgress: levelInfo.progress,
+    xpInLevel: levelInfo.xpInCurrentLevel,
+    xpForNext: levelInfo.xpForNextLevel,
+    totalXp,
     showAds: !subscriptionResult.data?.plan_key || subscriptionResult.data.plan_key === 'free',
   }
+}
+
+function getLevelTitle(level: number): string {
+  if (level >= 96) return 'Legend'
+  if (level >= 81) return 'Grandmaster'
+  if (level >= 61) return 'Master'
+  if (level >= 41) return 'Expert'
+  if (level >= 26) return 'Practitioner'
+  if (level >= 11) return 'Apprentice'
+  return 'Beginner'
 }
 
 async function DashboardContent() {
   const data = await getDashboardData()
   if (!data) return <div className="flex h-64 items-center justify-center"><p className="text-foreground-muted">Please log in to view your dashboard</p></div>
 
-  const { habits, rewards, currentStreak, monthlyData, currentMonth, showAds, userName, todayCompletedCount, totalHabits } = data
+  const { habits, currentStreak, monthlyData, currentMonth, showAds, userName, todayCompletedCount, totalHabits,
+    focusMinutesToday, focusSessionsToday, journaledToday, level, levelTitle, levelProgress, xpInLevel, xpForNext, totalXp } = data
   const completed = habits.filter((h: any) => h.completed_today).length
   const total = habits.length
   const percentage = total > 0 ? Math.round((completed / total) * 100) : 0
-  const focusMinutes = habits.filter((h: any) => h.type === 'numeric' && h.target_unit === 'minutes' && h.completed_today).reduce((sum: number, h: any) => sum + (h.current_value || 0), 0)
 
   return (
     <>
+    <DashboardRefresher />
     <DashboardAnimationWrapper>
       <AnnouncementBanner />
 
@@ -145,12 +182,25 @@ async function DashboardContent() {
         totalHabits={totalHabits}
       />
 
+      {/* Daily Progress — compact header strip: Level/XP + real focus + journal */}
+      <DailyProgressCard
+        level={level}
+        title={levelTitle}
+        progress={levelProgress}
+        xpInLevel={xpInLevel}
+        xpForNext={xpForNext}
+        totalXp={totalXp}
+        focusMinutes={focusMinutesToday}
+        focusSessions={focusSessionsToday}
+        journaledToday={journaledToday}
+      />
+
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <AnimatedStatCard label="Completed" value={completed} suffix={`/${total}`} iconName="check" color="text-accent-success" bgColor="bg-accent-success/10" index={0} />
         <AnimatedStatCard label="Completion" value={percentage} suffix="%" iconName="target" color="text-primary" bgColor="bg-primary/10" index={1} />
         <AnimatedStatCard label="Streak" value={currentStreak} suffix=" days" iconName="flame" color="text-accent-warning" bgColor="bg-accent-warning/10" index={2} />
-        <AnimatedStatCard label="Focus" value={focusMinutes} suffix=" min" iconName="timer" color="text-accent-purple" bgColor="bg-accent-purple/10" index={3} />
+        <AnimatedStatCard label="Focus" value={focusMinutesToday} suffix=" min" iconName="timer" color="text-accent-purple" bgColor="bg-accent-purple/10" index={3} />
       </div>
 
       <DashboardChart monthlyData={monthlyData} currentMonth={currentMonth} />
@@ -160,18 +210,14 @@ async function DashboardContent() {
         <MonthlyTrackerSection />
       </Suspense>
 
-      {/* Today's Habits, Tasks & Events */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Today's Habits & Tasks */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
           <HabitsList initialHabits={habits} percentage={percentage} />
         </Suspense>
 
         <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
           <TodayTasks />
-        </Suspense>
-
-        <Suspense fallback={<div className="p-5 bg-card rounded-2xl border border-border min-h-[400px] flex items-center justify-center"><LoadingSpinner /></div>}>
-          <TodayEvents />
         </Suspense>
       </div>
 

@@ -11,7 +11,6 @@ const productLinks = [
   { label: 'Daily Journal', href: '/features/journal' },
   { label: 'Focus Timer', href: '/features/focus' },
   { label: 'Analytics', href: '/features/analytics' },
-  { label: 'Calendar Sync', href: '/features/calendar' },
 ]
 
 const companyLinks = [

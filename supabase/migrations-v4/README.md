@@ -1,6 +1,6 @@
 # Daily Habit OS — Database Schema V4
 
-Clean, performance-first, consolidated schema. Run files **in order `000 → 021`**
+Clean, performance-first, consolidated schema. Run files **in order `000 → 022`**
 on a fresh Supabase project.
 
 > ⚠️ `000_reset.sql` **drops the entire `public` schema**. Only run on a DB you
@@ -32,6 +32,7 @@ on a fresh Supabase project.
 | 019_functions | RPCs + `get_dashboard` / `get_profile_full` aggregators |
 | 020_views | `mv_leaderboard` materialized view + refresh |
 | 021_seed | roles, plans, achievements, shop, status, config |
+| 022_grants | **table/sequence/function grants to anon/authenticated/service_role** (required — the schema reset wipes default privileges; without this you get error 42501) |
 
 ## What changed vs V3
 - **Removed tables:** `system_setting` (→ `app_config`), `user_purchase`

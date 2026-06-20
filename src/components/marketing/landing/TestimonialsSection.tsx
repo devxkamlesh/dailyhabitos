@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion'
 import { Star } from 'lucide-react'
 import { SectionHeading, containerVariants, itemVariants } from './primitives'
-import { cn } from '@/lib/utils/cn'
 
 type Testimonial = {
   quote: string
@@ -11,8 +10,6 @@ type Testimonial = {
   role: string
   company: string
   avatar: string
-  tone: string
-  featured?: boolean
 }
 
 const testimonials: Testimonial[] = [
@@ -21,50 +18,43 @@ const testimonials: Testimonial[] = [
       "Finally a habit tracker that doesn't make me feel guilty for missing a day. The Consistency Score completely changed how I think about building habits.",
     author: 'Priya Sharma',
     role: 'Software Engineer',
-    company: 'Google',
+    company: 'Girnar Software',
     avatar: 'PS',
-    tone: 'from-indigo-500 to-violet-500',
-    featured: true,
   },
   {
-    quote: "I've tried 10+ habit apps. Habitos is the only one that actually stuck.",
-    author: 'Alex Chen',
-    role: 'Founder & CEO',
-    company: 'TechStart',
-    avatar: 'AC',
-    tone: 'from-fuchsia-500 to-pink-500',
+    quote: "I've tried a bunch of habit apps. Daily Habitos is the only one that actually stuck.",
+    author: 'Rahul Meena',
+    role: 'Frontend Developer',
+    company: 'Auriga IT',
+    avatar: 'RM',
   },
   {
     quote: 'The journal + habits combo helped me understand my patterns better than months of planning ever did.',
-    author: 'Maria Rodriguez',
+    author: 'Anjali Agarwal',
     role: 'Product Designer',
-    company: 'Figma',
-    avatar: 'MR',
-    tone: 'from-cyan-500 to-blue-500',
+    company: 'Celebal Technologies',
+    avatar: 'AA',
   },
   {
-    quote: "My team's productivity noticeably improved after we started using Habitos together. The shared accountability is brilliant.",
-    author: 'Sarah Kim',
+    quote: "My team's productivity noticeably improved after we started using it together. The shared accountability is brilliant.",
+    author: 'Vikram Singh',
     role: 'Team Lead',
-    company: 'Notion',
-    avatar: 'SK',
-    tone: 'from-emerald-500 to-teal-500',
+    company: 'Metacube Software',
+    avatar: 'VS',
   },
   {
-    quote: 'The analytics are gorgeous and actually useful. I look forward to my weekly report every Sunday.',
-    author: 'James Wilson',
-    role: 'Marketing Director',
-    company: 'Stripe',
-    avatar: 'JW',
-    tone: 'from-amber-500 to-orange-500',
+    quote: 'The analytics are clean and actually useful. I look forward to my weekly report every Sunday.',
+    author: 'Sneha Gupta',
+    role: 'Marketing Associate',
+    company: 'Dotsquares',
+    avatar: 'SG',
   },
   {
-    quote: 'Clean, fast, and genuinely calming to use. It feels like a premium product, not a chore.',
-    author: 'Daniel Okafor',
-    role: 'Indie Developer',
-    company: 'Solo',
-    avatar: 'DO',
-    tone: 'from-violet-500 to-purple-500',
+    quote: 'Simple, fast, and genuinely calming to use. It feels like a polished product, not a chore.',
+    author: 'Aditya Jain',
+    role: 'Final-year Student',
+    company: 'MNIT Jaipur',
+    avatar: 'AJ',
   },
 ]
 
@@ -89,10 +79,7 @@ export function TestimonialsSection() {
             <motion.figure
               key={t.author}
               variants={itemVariants}
-              className={cn(
-                'flex flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-border-hover',
-                t.featured && 'md:col-span-2 lg:col-span-1 lg:row-span-1'
-              )}
+              className="flex flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-border-hover"
             >
               <div className="flex items-center gap-1 text-accent-warning">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -103,12 +90,7 @@ export function TestimonialsSection() {
                 “{t.quote}”
               </blockquote>
               <figcaption className="mt-6 flex items-center gap-3">
-                <span
-                  className={cn(
-                    'grid size-10 place-items-center rounded-full bg-gradient-to-br text-sm font-semibold text-white',
-                    t.tone
-                  )}
-                >
+                <span className="grid size-10 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
                   {t.avatar}
                 </span>
                 <div>

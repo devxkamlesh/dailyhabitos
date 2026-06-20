@@ -29,16 +29,20 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
     }
 
-    // Default job endpoints mapping (for when table doesn't exist)
+    // Default job endpoints mapping — index must match DEFAULT_CRON_JOBS order
     const DEFAULT_ENDPOINTS: Record<string, string> = {
       'default-0': '/api/cron/reset-streaks',
-      'default-1': '/api/cron/send-reminders',
-      'default-2': '/api/cron/process-subscriptions',
-      'default-3': '/api/cron/clean-logs',
-      'default-4': '/api/cron/weekly-stats',
-      'default-5': '/api/cron/weekly-stats', // weekly digest uses same
-      'default-6': '/api/cron/clean-logs', // expire sessions
-      'default-7': '/api/cron/daily-bonus',
+      'default-1': '/api/cron/habit-reminders',
+      'default-2': '/api/cron/streak-alerts',
+      'default-3': '/api/cron/process-subscriptions',
+      'default-4': '/api/cron/plan-expiry-notifications',
+      'default-5': '/api/cron/process-notifications',
+      'default-6': '/api/cron/process-deletions',
+      'default-7': '/api/cron/clean-logs',
+      'default-8': '/api/cron/cleanup-orders',
+      'default-9': '/api/cron/weekly-stats',
+      'default-10': '/api/cron/weekly-summary',
+      'default-11': '/api/cron/daily-bonus',
     }
 
     // Get the job

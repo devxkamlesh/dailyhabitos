@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Target, Zap, BookOpen, Calendar, Trophy } from 'lucide-react'
+import { Target, Zap, BookOpen, Trophy } from 'lucide-react'
 
 const actions = [
   {
@@ -24,13 +24,6 @@ const actions = [
     href: '/journal',
     color: 'text-purple-400',
     bg: 'bg-purple-500/10 hover:bg-purple-500/20',
-  },
-  {
-    icon: Calendar,
-    label: 'Calendar',
-    href: '/calendar',
-    color: 'text-orange-400',
-    bg: 'bg-orange-500/10 hover:bg-orange-500/20',
   },
   {
     icon: Trophy,

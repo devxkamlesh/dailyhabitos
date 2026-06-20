@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { api } from '@/lib/api/client'
 import {
   LeaderboardPodium,
@@ -23,7 +23,6 @@ interface LeaderboardEntry {
   plan?: 'free' | 'pro' | 'premium'
 }
 
-type LeaderboardType = 'global' | 'friends'
 type SortBy = 'xp' | 'streak' | 'level'
 type TimeFilter = 'daily' | 'weekly' | 'monthly' | 'all_time'
 
@@ -34,16 +33,14 @@ interface LeaderboardPageClientProps {
 }
 
 export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, userId }: LeaderboardPageClientProps) {
-  // Store the original server data
+  // Store the original server data (global top-50)
   const [globalData] = useState<LeaderboardEntry[]>(initialLeaderboard)
-  const [friendsData, setFriendsData] = useState<LeaderboardEntry[]>([])
   const [userRank] = useState(initialUserRank)
   const [previousRank] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Filters
-  const [type, setType] = useState<LeaderboardType>('global')
   const [sortBy, setSortBy] = useState<SortBy>('xp')
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all_time')
 
@@ -55,36 +52,9 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
   // Milestone
   const [newMilestone, setNewMilestone] = useState<{ milestone_type: string } | null>(null)
 
-  // Fetch friends leaderboard when type changes to 'friends'
-  useEffect(() => {
-    if (type === 'friends' && friendsData.length === 0) {
-      const fetchFriendsLeaderboard = async () => {
-        setLoading(true)
-        setError(null)
-        try {
-          const response = await api.socialLeaderboard.get()
-          if (response.success && response.data) {
-            setFriendsData(response.data.leaderboard || [])
-          } else {
-            setError('Failed to load friends leaderboard')
-          }
-        } catch (err) {
-          console.error('Friends leaderboard error:', err)
-          setError('Failed to load friends leaderboard')
-        } finally {
-          setLoading(false)
-        }
-      }
-      fetchFriendsLeaderboard()
-    }
-  }, [type, friendsData.length])
-
-  // Get the appropriate data based on type
-  const serverData = type === 'friends' ? friendsData : globalData
-
   // Sort data client-side based on current sortBy filter
   const leaderboard = useMemo(() => {
-    const sorted = [...serverData].sort((a, b) => {
+    const sorted = [...globalData].sort((a, b) => {
       switch (sortBy) {
         case 'streak':
           return b.current_streak - a.current_streak
@@ -97,7 +67,7 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
     })
     // Re-assign ranks after sorting
     return sorted.map((entry, index) => ({ ...entry, rank: index + 1 }))
-  }, [serverData, sortBy])
+  }, [globalData, sortBy])
 
   const hasMore = leaderboard.length >= 50
 
@@ -106,7 +76,7 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
     
     try {
       setLoading(true)
-      const response = await api.leaderboard.get({ type, sortBy, timeFilter, limit: 50, offset: leaderboard.length })
+      const response = await api.leaderboard.get({ type: 'global', sortBy, timeFilter, limit: 50, offset: leaderboard.length })
       if (response.success && response.data && response.data.leaderboard.length > 0) {
         // For load more, we'd need to merge with server data
         // For now, just log - pagination would need server-side support
@@ -117,7 +87,7 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
     } finally {
       setLoading(false)
     }
-  }, [loading, hasMore, type, sortBy, timeFilter, leaderboard.length])
+  }, [loading, hasMore, sortBy, timeFilter, leaderboard.length])
 
   const search = useCallback(async (query: string) => {
     if (query.length < 2) {
@@ -149,25 +119,15 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
-          <p className="text-foreground-muted">See how you rank against others</p>
-        </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
         <LeaderboardSearch query={searchQuery} onQueryChange={handleSearchChange} results={searchResults} searching={searching} />
       </div>
 
       <UserRankCard rank={userRank} previousRank={previousRank} sortBy={sortBy} />
 
-      <LeaderboardFilters type={type} sortBy={sortBy} timeFilter={timeFilter} onTypeChange={setType} onSortByChange={setSortBy} onTimeFilterChange={setTimeFilter} />
+      <LeaderboardFilters sortBy={sortBy} timeFilter={timeFilter} onSortByChange={setSortBy} onTimeFilterChange={setTimeFilter} />
 
       {error && <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-400">{error}</div>}
-
-      {loading && type === 'friends' && friendsData.length === 0 && (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
-          <p className="text-foreground-muted">Loading friends leaderboard...</p>
-        </div>
-      )}
 
       {top3.length > 0 && <LeaderboardPodium entries={top3} sortBy={sortBy} />}
 
@@ -175,9 +135,7 @@ export function LeaderboardPageClient({ initialLeaderboard, initialUserRank, use
 
       {leaderboard.length === 0 && !loading && (
         <div className="rounded-xl border border-border bg-card p-8 text-center">
-          <p className="text-foreground-muted">
-            {type === 'friends' ? 'No friends on the leaderboard yet. Add some friends!' : 'No users found on the leaderboard'}
-          </p>
+          <p className="text-foreground-muted">No users found on the leaderboard</p>
         </div>
       )}
 

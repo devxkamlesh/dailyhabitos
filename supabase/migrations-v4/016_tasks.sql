@@ -17,6 +17,7 @@ CREATE TABLE task (
   parent_id UUID REFERENCES task(id) ON DELETE CASCADE,
   is_recurring BOOLEAN DEFAULT false,
   recurrence_rule VARCHAR(20) CHECK (recurrence_rule IN ('daily','weekly','monthly')),
+  recurrence_end_date DATE,
   is_completed BOOLEAN DEFAULT false,
   completed_at TIMESTAMPTZ,
   xp_reward INTEGER DEFAULT 3 CHECK (xp_reward >= 1 AND xp_reward <= 10),

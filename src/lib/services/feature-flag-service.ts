@@ -62,7 +62,6 @@ function getServiceClient() {
 const SIDEBAR_ROUTES: SidebarFeature[] = [
   { route: '/dashboard', feature_key: 'dashboard', feature_name: 'Dashboard', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
   { route: '/analytics', feature_key: 'analytics', feature_name: 'Analytics', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/calendar', feature_key: 'calendar', feature_name: 'Calendar', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
   { route: '/habits', feature_key: 'habits', feature_name: 'Habits', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
   { route: '/focus', feature_key: 'focus', feature_name: 'Focus Timer', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
   { route: '/journal', feature_key: 'journal', feature_name: 'Journal', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },

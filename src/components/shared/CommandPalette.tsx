@@ -6,7 +6,6 @@ import {
   Search,
   LayoutDashboard,
   Target,
-  Calendar,
   Timer,
   Trophy,
   ShoppingBag,
@@ -34,7 +33,6 @@ interface SearchItem {
 const searchItems: SearchItem[] = [
   { id: 'dashboard', title: 'Dashboard', description: 'View your daily overview', icon: LayoutDashboard, href: '/dashboard', keywords: ['home', 'overview', 'main'] },
   { id: 'habits', title: 'Habits', description: 'Manage your habits', icon: Target, href: '/habits', keywords: ['tasks', 'goals', 'routines'] },
-  { id: 'calendar', title: 'Calendar', description: 'View calendar events', icon: Calendar, href: '/calendar', keywords: ['schedule', 'events', 'dates'] },
   { id: 'focus', title: 'Focus Timer', description: 'Start a focus session', icon: Timer, href: '/focus', keywords: ['pomodoro', 'timer', 'concentrate'] },
   { id: 'analytics', title: 'Analytics', description: 'View detailed statistics', icon: BarChart3, href: '/analytics', keywords: ['stats', 'charts', 'data'] },
   { id: 'progress', title: 'Progress', description: 'Track your level and XP', icon: TrendingUp, href: '/progress', keywords: ['level', 'xp', 'growth'] },

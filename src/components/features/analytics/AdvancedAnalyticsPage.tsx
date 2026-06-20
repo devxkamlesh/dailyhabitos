@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import NumberFlow from '@number-flow/react'
 import { 
   Target, Flame, Star, Coins, TrendingUp, TrendingDown, 
-  Calendar, History, ChevronRight, RefreshCw, Zap,
+  History, ChevronRight, RefreshCw, Zap,
   BarChart3, Brain, Heart, Activity, Sparkles
 } from 'lucide-react'
 import { ConsistencyHeatmap } from './charts/ConsistencyHeatmap'
@@ -327,9 +327,8 @@ export function AdvancedAnalyticsPage() {
       </motion.div>
 
       {/* Quick Links */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-4">
+      <motion.div variants={itemVariants} className="grid gap-4">
         <QuickLink href="/history" icon={<History size={20} />} label="Habit History" sub="View detailed logs" />
-        <QuickLink href="/calendar" icon={<Calendar size={20} />} label="Calendar View" sub="See habits on calendar" />
       </motion.div>
     </motion.div>
   )

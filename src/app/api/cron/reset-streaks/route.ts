@@ -4,74 +4,72 @@ import { verifyCronSecret } from '@/lib/middleware/cron-auth'
 
 export const dynamic = 'force-dynamic'
 
+/**
+ * Reset Daily Streaks
+ * POST /api/cron/reset-streaks  (run daily at midnight)
+ *
+ * Streaks live in the `habit_streak` table (current_streak, longest_streak,
+ * last_completion_date). A streak is "broken" when the last completion is
+ * older than yesterday (i.e. the user missed all of yesterday). We zero the
+ * current_streak in that case; longest_streak is already preserved.
+ */
 export async function POST(request: NextRequest) {
-  // Verify authorization
   if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const startedAt = Date.now()
+
   try {
     const serviceClient = createServiceClient()
-    const now = new Date()
-    const yesterday = new Date(now)
-    yesterday.setDate(yesterday.getDate() - 1)
+
+    // "yesterday" in UTC date terms
+    const yesterday = new Date()
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1)
     const yesterdayStr = yesterday.toISOString().split('T')[0]
 
-    // Get all active habits
-    const { data: habits } = await serviceClient
-      .from('user_habit')
-      .select('id, user_id, current_streak, longest_streak')
-      .eq('is_active', true)
+    // Active streaks whose last completion is strictly before yesterday → broken
+    const { data: brokenStreaks, error: fetchError } = await serviceClient
+      .from('habit_streak')
+      .select('id, current_streak, last_completion_date')
+      .gt('current_streak', 0)
+      .lt('last_completion_date', yesterdayStr)
 
-    if (!habits || habits.length === 0) {
-      return NextResponse.json({ success: true, message: 'No habits to process', processed: 0 })
+    if (fetchError) {
+      throw fetchError
     }
 
-    // Get yesterday's completions
-    const { data: completions } = await serviceClient
-      .from('habit_completion')
-      .select('habit_id')
-      .gte('completed_at', `${yesterdayStr}T00:00:00`)
-      .lt('completed_at', `${yesterdayStr}T23:59:59`)
-
-    const completedHabitIds = new Set(completions?.map(c => c.habit_id) || [])
-
-    // Reset streaks for habits that weren't completed yesterday
     let resetCount = 0
-    for (const habit of habits) {
-      if (!completedHabitIds.has(habit.id) && habit.current_streak > 0) {
-        await serviceClient
-          .from('user_habit')
-          .update({ 
-            current_streak: 0,
-            longest_streak: Math.max(habit.longest_streak || 0, habit.current_streak)
-          })
-          .eq('id', habit.id)
-        resetCount++
+    if (brokenStreaks && brokenStreaks.length > 0) {
+      const ids = brokenStreaks.map((s) => s.id)
+      const { error: updateError } = await serviceClient
+        .from('habit_streak')
+        .update({ current_streak: 0, updated_at: new Date().toISOString() })
+        .in('id', ids)
+
+      if (updateError) {
+        throw updateError
       }
+      resetCount = ids.length
     }
 
-    // Log the cron execution
-    await serviceClient
-      .from('cron_job_log')
-      .insert({
-        job_id: null, // Will be linked if job exists
-        status: 'success',
-        duration: Date.now() - now.getTime(),
-        output: JSON.stringify({ processed: habits.length, reset: resetCount }),
-      })
+    // Best-effort execution log (ignore if table/policy unavailable)
+    await serviceClient.from('cron_job_log').insert({
+      status: 'success',
+      duration: Date.now() - startedAt,
+      output: JSON.stringify({ reset: resetCount }),
+    })
 
-    return NextResponse.json({ 
-      success: true, 
-      message: `Processed ${habits.length} habits, reset ${resetCount} streaks`,
-      processed: habits.length,
+    return NextResponse.json({
+      success: true,
+      message: `Reset ${resetCount} broken streak(s)`,
       reset: resetCount,
     })
   } catch (error) {
     console.error('Reset streaks cron error:', error)
-    return NextResponse.json({ 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
-    }, { status: 500 })
+    return NextResponse.json(
+      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    )
   }
 }

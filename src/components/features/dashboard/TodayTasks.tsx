@@ -80,6 +80,7 @@ export function TodayTasks() {
         const completedTask = { ...task, is_completed: true, xp_earned: data.data.total_xp }
         setTasks(prev => prev.filter(t => t.id !== task.id))
         setCompletedTasks(prev => [completedTask, ...prev])
+        window.dispatchEvent(new CustomEvent('taskUpdated'))
       }
     } catch (error) {
       console.error('Failed to complete task:', error)

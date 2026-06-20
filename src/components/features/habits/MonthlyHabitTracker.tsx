@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, Plus, Lock, Timer, TrendingUp, Zap, CheckCircle, RefreshCw, Target } from 'lucide-react'
+import { Check, Plus, Lock, Timer, TrendingUp, Zap, CheckCircle, RefreshCw, Target, Flame, Star } from 'lucide-react'
+import { motion } from 'framer-motion'
 import * as LucideIcons from 'lucide-react'
 import { api } from '@/lib/api/client'
 
@@ -54,19 +55,28 @@ export function MonthlyHabitTracker({ year, month }: Props) {
   const [xpToast, setXpToast] = useState<{ habitId: string; xp: number; isUndo: boolean } | null>(null)
   const [hoveredCell, setHoveredCell] = useState<string | null>(null)
 
+  // Guards against the rapid undo/redo race: only the most recent fetch is
+  // allowed to write state, so a slow/stale response can't clobber newer data.
+  const fetchSeqRef = useRef(0)
+  const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   const fetchData = useCallback(async (showSyncing = false) => {
+    const seq = ++fetchSeqRef.current
     if (showSyncing) setSyncing(true)
     else setLoading(true)
     try {
       const monthStr = `${year}-${String(month).padStart(2, '0')}`
       const res = await fetch(`/api/habits/monthly?month=${monthStr}`)
       const json = await res.json()
-      if (json.success) setData(json.data)
+      // Ignore out-of-order responses
+      if (json.success && seq === fetchSeqRef.current) setData(json.data)
     } catch (error) {
       console.error('Failed to fetch monthly data:', error)
     } finally {
-      setLoading(false)
-      setSyncing(false)
+      if (seq === fetchSeqRef.current) {
+        setLoading(false)
+        setSyncing(false)
+      }
     }
   }, [year, month])
 
@@ -78,13 +88,19 @@ export function MonthlyHabitTracker({ year, month }: Props) {
     fetchData()
   }, [fetchData])
 
-  // Listen for habit updates from other components (like HabitsList)
+  // Listen for habit updates from other components (like HabitsList).
+  // Debounced so a burst of rapid toggles collapses into a single refetch
+  // after the server writes settle (prevents duplicate/flicker glitch).
   useEffect(() => {
     const handleHabitUpdate = () => {
-      fetchData()
+      if (refetchTimerRef.current) clearTimeout(refetchTimerRef.current)
+      refetchTimerRef.current = setTimeout(() => fetchData(), 600)
     }
     window.addEventListener('habitUpdated', handleHabitUpdate)
-    return () => window.removeEventListener('habitUpdated', handleHabitUpdate)
+    return () => {
+      if (refetchTimerRef.current) clearTimeout(refetchTimerRef.current)
+      window.removeEventListener('habitUpdated', handleHabitUpdate)
+    }
   }, [fetchData])
 
   const today = useMemo(() => {
@@ -167,6 +183,24 @@ export function MonthlyHabitTracker({ year, month }: Props) {
     })
   }, [data, today])
 
+  // Creative month summary: perfect days, best day, longest "on-track" run
+  const monthStats = useMemo(() => {
+    const rates = data?.dailyRates || []
+    const perfectDays = rates.filter(d => d.total > 0 && d.completed >= d.total).length
+    const bestDay = rates.reduce((max, d) => Math.max(max, d.rate), 0)
+    let bestStreak = 0, run = 0
+    for (const d of rates) {
+      if (d.rate >= 80) { run++; bestStreak = Math.max(bestStreak, run) } else { run = 0 }
+    }
+    return {
+      overallRate: data?.stats.overallRate || 0,
+      totalCompletions: data?.stats.totalCompletions || 0,
+      perfectDays,
+      bestDay,
+      bestStreak,
+    }
+  }, [data])
+
   if (loading && !data) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -206,6 +240,60 @@ export function MonthlyHabitTracker({ year, month }: Props) {
           </Link>
         </div>
       </div>
+
+      {/* Creative month summary */}
+      {data.habits.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {/* Overall completion ring */}
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-transparent p-3">
+            <div className="relative h-11 w-11 flex-shrink-0">
+              <svg className="h-11 w-11 -rotate-90">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="4" className="text-surface" />
+                <motion.circle
+                  cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+                  className="text-primary"
+                  strokeDasharray={113}
+                  initial={{ strokeDashoffset: 113 }}
+                  animate={{ strokeDashoffset: 113 - (113 * monthStats.overallRate) / 100 }}
+                  transition={{ duration: 1, ease: 'easeOut' }}
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-foreground">{monthStats.overallRate}%</span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold leading-none text-foreground">Overall</p>
+              <p className="mt-0.5 text-[10px] text-foreground-muted">this month</p>
+            </div>
+          </div>
+
+          {/* Total completions */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+            <div className="rounded-lg bg-accent-success/10 p-1.5"><CheckCircle size={16} className="text-accent-success" /></div>
+            <div>
+              <p className="text-lg font-bold leading-none text-foreground">{monthStats.totalCompletions}</p>
+              <p className="mt-0.5 text-[10px] text-foreground-muted">completions</p>
+            </div>
+          </div>
+
+          {/* Perfect days */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+            <div className="rounded-lg bg-accent-warning/10 p-1.5"><Flame size={16} className="text-accent-warning" /></div>
+            <div>
+              <p className="text-lg font-bold leading-none text-foreground">{monthStats.perfectDays}</p>
+              <p className="mt-0.5 text-[10px] text-foreground-muted">perfect day{monthStats.perfectDays === 1 ? '' : 's'}</p>
+            </div>
+          </div>
+
+          {/* Best day */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+            <div className="rounded-lg bg-primary/10 p-1.5"><Star size={16} className="text-primary" /></div>
+            <div>
+              <p className="text-lg font-bold leading-none text-foreground">{monthStats.bestDay}%</p>
+              <p className="mt-0.5 text-[10px] text-foreground-muted">best day</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Habit Grid */}
       <div className="overflow-hidden">

@@ -17,7 +17,6 @@ export const ROUTES = {
   signup: '/signup',
   dashboard: '/dashboard',
   habits: '/habits',
-  projects: '/projects',
   analytics: '/analytics',
   settings: '/settings',
   admin: '/admin',

@@ -372,7 +372,7 @@ $$;
 CREATE OR REPLACE FUNCTION complete_task(p_user_id UUID, p_task_id UUID)
 RETURNS TABLE (task_id UUID, xp_earned INTEGER, early_bonus INTEGER, total_xp INTEGER)
 LANGUAGE plpgsql SECURITY DEFINER AS $$
-DECLARE v_task RECORD; v_xp INTEGER; v_early INTEGER := 0; v_total INTEGER;
+DECLARE v_task RECORD; v_xp INTEGER; v_early INTEGER := 0; v_total INTEGER; v_next_due DATE;
 BEGIN
   SELECT * INTO v_task FROM task WHERE id = p_task_id AND user_id = p_user_id AND is_deleted = false FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Task not found'; END IF;
@@ -384,11 +384,14 @@ BEGIN
   UPDATE task SET is_completed = true, completed_at = NOW(), xp_earned = v_total, updated_at = NOW() WHERE id = p_task_id;
   PERFORM add_reward(p_user_id, 'xp', v_total, 'task_completion', p_task_id, 'Task: ' || v_task.title);
   IF v_task.is_recurring AND v_task.recurrence_rule IS NOT NULL THEN
-    INSERT INTO task (user_id, title, description, priority, tags, is_recurring, recurrence_rule, xp_reward, due_date)
-    VALUES (p_user_id, v_task.title, v_task.description, v_task.priority, v_task.tags, true, v_task.recurrence_rule, v_task.xp_reward,
-      CASE v_task.recurrence_rule WHEN 'daily' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 1
-                                  WHEN 'weekly' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 7
-                                  WHEN 'monthly' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 30 END);
+    v_next_due := CASE v_task.recurrence_rule WHEN 'daily' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 1
+                                              WHEN 'weekly' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 7
+                                              WHEN 'monthly' THEN COALESCE(v_task.due_date, CURRENT_DATE) + 30 END;
+    -- Respect the optional repeat limit (NULL = repeat forever)
+    IF v_task.recurrence_end_date IS NULL OR v_next_due <= v_task.recurrence_end_date THEN
+      INSERT INTO task (user_id, title, description, priority, due_time, tags, is_recurring, recurrence_rule, recurrence_end_date, xp_reward, due_date)
+      VALUES (p_user_id, v_task.title, v_task.description, v_task.priority, v_task.due_time, v_task.tags, true, v_task.recurrence_rule, v_task.recurrence_end_date, v_task.xp_reward, v_next_due);
+    END IF;
   END IF;
   RETURN QUERY SELECT p_task_id, v_xp, v_early, v_total;
 END;

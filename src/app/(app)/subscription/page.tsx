@@ -75,6 +75,13 @@ const planColors: Record<string, { bg: string; text: string; border: string; but
   ultra: { bg: 'bg-purple-500/20', text: 'text-purple-400', border: 'border-purple-500', button: 'bg-purple-500 hover:bg-purple-600' },
 }
 
+const planVisuals: Record<string, { gradient: string; iconBg: string; iconText: string; button: string }> = {
+  pro: { gradient: 'from-primary/[0.07]', iconBg: 'bg-primary/10', iconText: 'text-primary', button: 'bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25' },
+  premium: { gradient: 'from-amber-500/[0.07]', iconBg: 'bg-amber-500/10', iconText: 'text-amber-500', button: 'bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-500/25' },
+  max: { gradient: 'from-amber-500/[0.07]', iconBg: 'bg-amber-500/10', iconText: 'text-amber-500', button: 'bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-500/25' },
+  ultra: { gradient: 'from-purple-500/[0.07]', iconBg: 'bg-purple-500/10', iconText: 'text-purple-400', button: 'bg-purple-500 hover:bg-purple-600 shadow-lg shadow-purple-500/25' },
+}
+
 export default function SubscriptionPage() {
   const searchParams = useSearchParams()
   const { plan, loading: planLoading, refetch } = usePlan()
@@ -260,19 +267,25 @@ export default function SubscriptionPage() {
   const currentPlanRank = getPlanRank(currentPlan)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-8">
-      <Link href="/settings" className="inline-flex items-center gap-1.5 text-sm text-foreground-muted hover:text-foreground">
+    <div className="mx-auto max-w-5xl space-y-6 pb-8">
+      <Link href="/settings" className="inline-flex items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />Back to Settings
       </Link>
 
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">Subscription</h1>
+        <p className="text-sm text-foreground-muted">Manage your plan and unlock more of Habitos.</p>
+      </div>
+
       {/* Current Plan */}
-      <div className="rounded-2xl border border-border bg-card p-6">
-        <div className="flex items-center gap-4">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/5 to-transparent p-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-wrap items-center gap-4">
           <div className={`rounded-2xl p-4 ${planColors[currentPlan]?.bg || 'bg-surface'}`}>
             {(() => { const Icon = planIcons[currentPlan] || Zap; return <Icon className={`h-8 w-8 ${planColors[currentPlan]?.text || 'text-foreground-muted'}`} /> })()}
           </div>
-          <div className="flex-1">
-            <p className="text-sm text-foreground-muted">Current Plan</p>
+          <div className="min-w-[160px] flex-1">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">Current Plan</p>
             <p className="text-2xl font-bold capitalize text-foreground">{currentPlan}</p>
             {plan?.expires_at && <p className="text-sm text-foreground-muted">{plan.status === 'cancelled' ? 'Ends' : 'Renews'} {new Date(plan.expires_at).toLocaleDateString()}</p>}
           </div>
@@ -283,7 +296,7 @@ export default function SubscriptionPage() {
                 if (result.success) { setSuccess('Subscription cancelled.'); refetch() }
                 else setError(result.error || 'Failed to cancel')
               }
-            }} className="rounded-lg border border-border px-4 py-2 text-sm text-foreground-muted hover:border-red-500 hover:text-red-500">
+            }} className="rounded-lg border border-border px-4 py-2 text-sm text-foreground-muted transition-colors hover:border-red-500 hover:text-red-500">
               Cancel Plan
             </button>
           )}
@@ -329,69 +342,79 @@ export default function SubscriptionPage() {
       )}
 
       {/* Plans Grid */}
-      <div className={`grid gap-4 ${paidPlans.length === 1 ? 'md:grid-cols-1 max-w-md mx-auto' : paidPlans.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+      <div className={`grid items-stretch gap-5 ${paidPlans.length === 1 ? 'mx-auto max-w-md' : 'sm:grid-cols-2'}`}>
         {paidPlans.map((p) => {
           const Icon = planIcons[p.key] || Crown
-          const colors = planColors[p.key] || planColors.pro
+          const v = planVisuals[p.key] || planVisuals.pro
           const price = getPrice(p)
           const planRank = getPlanRank(p.key)
           const isCurrentPlan = currentPlan === p.key
           const isUpgrade = planRank > currentPlanRank
           const isDowngrade = planRank < currentPlanRank
+          const featured = p.is_featured && currentPlan === 'free'
 
           return (
-            <div key={p.key} className={`relative overflow-hidden rounded-2xl border-2 transition-all ${isCurrentPlan ? `${colors.border} bg-opacity-5` : 'border-border bg-card hover:border-opacity-50'}`} style={isCurrentPlan ? { backgroundColor: `${colors.bg.replace('bg-', '').replace('/20', '')}10` } : {}}>
-              {p.is_featured && currentPlan === 'free' && (
-                <div className="absolute top-0 right-0 rounded-bl-xl bg-primary px-3 py-1 text-xs font-medium text-white">Popular</div>
+            <div
+              key={p.key}
+              className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-gradient-to-b ${v.gradient} to-transparent p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                featured ? 'border-transparent ring-2 ring-primary/50' : isCurrentPlan ? 'border-primary/40' : 'border-border'
+              }`}
+            >
+              {featured && (
+                <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-white shadow-md shadow-primary/30">
+                  <Sparkles className="h-3 w-3" /> Popular
+                </div>
               )}
-              <div className="p-6">
-                <div className="mb-4 flex items-center gap-3">
-                  <div className={`rounded-xl p-2.5 ${colors.bg}`}><Icon className={`h-6 w-6 ${colors.text}`} /></div>
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground">{p.name}</h3>
-                    <p className="text-sm text-foreground-muted">{p.description || ''}</p>
-                  </div>
+
+              <div className="mb-5 flex items-center gap-3">
+                <div className={`rounded-xl p-2.5 ${v.iconBg}`}><Icon className={`h-6 w-6 ${v.iconText}`} /></div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">{p.name}</h3>
+                  <p className="text-xs text-foreground-muted">{p.description || ''}</p>
                 </div>
-
-                <div className="mb-6">
-                  {appliedCoupon && currentPlan === 'free' ? (
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-4xl font-bold text-foreground">₹{getDiscountedPrice(price)}</span>
-                      <span className="text-lg text-foreground-muted line-through">₹{price}</span>
-                    </div>
-                  ) : (
-                    <span className="text-4xl font-bold text-foreground">₹{price}</span>
-                  )}
-                  <span className="text-foreground-muted">/{billingCycle === 'yearly' ? 'year' : 'month'}</span>
-                </div>
-
-                <ul className="mb-6 space-y-3">
-                  {getFeatures(p).slice(0, 6).map((feature) => (
-                    <li key={feature} className="flex items-center gap-2.5 text-sm text-foreground">
-                      <Check className="h-4 w-4 shrink-0 text-green-400" />{feature}
-                    </li>
-                  ))}
-                </ul>
-
-                {isCurrentPlan ? (
-                  <div className="space-y-2">
-                    <div className="rounded-xl bg-green-500/10 py-3 text-center text-sm font-medium text-green-400">✓ Current Plan</div>
-                    {currentPlanRank > 0 && (
-                      <button onClick={() => handleDowngrade('free')} disabled={!!upgrading} className="w-full rounded-xl border border-border py-2.5 text-sm text-foreground-muted hover:text-foreground disabled:opacity-50">
-                        <ArrowDown className="mr-1.5 inline h-4 w-4" />Downgrade to Free
-                      </button>
-                    )}
-                  </div>
-                ) : isUpgrade ? (
-                  <button onClick={() => handleUpgrade(p.key)} disabled={!!upgrading} className={`w-full rounded-xl py-3 font-medium text-white ${colors.button} disabled:opacity-50`}>
-                    {upgrading === p.key ? 'Processing...' : `Upgrade to ${p.name}`}
-                  </button>
-                ) : isDowngrade ? (
-                  <button onClick={() => handleDowngrade(p.key)} disabled={!!upgrading} className="w-full rounded-xl border border-border py-3 font-medium text-foreground-muted hover:text-foreground disabled:opacity-50">
-                    {upgrading === p.key ? 'Processing...' : <><ArrowDown className="mr-1.5 inline h-4 w-4" />Downgrade to {p.name}</>}
-                  </button>
-                ) : null}
               </div>
+
+              <div className="mb-5">
+                {appliedCoupon && currentPlan === 'free' ? (
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-extrabold text-foreground">₹{getDiscountedPrice(price).toLocaleString('en-IN')}</span>
+                    <span className="text-base text-foreground-muted line-through">₹{price.toLocaleString('en-IN')}</span>
+                  </div>
+                ) : (
+                  <span className="text-3xl font-extrabold text-foreground">₹{price.toLocaleString('en-IN')}</span>
+                )}
+                <span className="text-sm text-foreground-muted">/{billingCycle === 'yearly' ? 'year' : 'month'}</span>
+              </div>
+
+              <ul className="mb-6 flex-1 space-y-2.5">
+                {getFeatures(p).slice(0, 6).map((feature) => (
+                  <li key={feature} className="flex items-center gap-2.5 text-sm text-foreground">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-success/10">
+                      <Check className="h-3.5 w-3.5 text-accent-success" />
+                    </span>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+
+              {isCurrentPlan ? (
+                <div className="space-y-2">
+                  <div className="rounded-xl bg-accent-success/10 py-3 text-center text-sm font-medium text-accent-success">✓ Current Plan</div>
+                  {currentPlanRank > 0 && (
+                    <button onClick={() => handleDowngrade('free')} disabled={!!upgrading} className="w-full rounded-xl border border-border py-2.5 text-sm text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">
+                      <ArrowDown className="mr-1.5 inline h-4 w-4" />Downgrade to Free
+                    </button>
+                  )}
+                </div>
+              ) : isUpgrade ? (
+                <button onClick={() => handleUpgrade(p.key)} disabled={!!upgrading} className={`w-full rounded-xl py-3 font-semibold text-white transition-all ${v.button} disabled:opacity-50`}>
+                  {upgrading === p.key ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Processing...</span> : `Upgrade to ${p.name}`}
+                </button>
+              ) : isDowngrade ? (
+                <button onClick={() => handleDowngrade(p.key)} disabled={!!upgrading} className="w-full rounded-xl border border-border py-3 font-medium text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">
+                  {upgrading === p.key ? 'Processing...' : <><ArrowDown className="mr-1.5 inline h-4 w-4" />Downgrade to {p.name}</>}
+                </button>
+              ) : null}
             </div>
           )
         })}

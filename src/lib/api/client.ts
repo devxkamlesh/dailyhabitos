@@ -967,45 +967,6 @@ export const api = {
   },
 
   // ============================================
-  // CALENDAR
-  // ============================================
-  calendar: {
-    /**
-     * Get calendar data for a month
-     */
-    async getData(year: number, month: number): Promise<ApiResponse<{
-      year: number
-      month: number
-      data: Record<string, { completed: number; total: number }>
-    }>> {
-      return fetchApi(`/calendar?year=${year}&month=${month}`)
-    },
-
-    /**
-     * Get detailed day data
-     */
-    async getDayDetails(date: string): Promise<ApiResponse<{
-      date: string
-      completed: number
-      total: number
-      completionRate: number
-      isPerfectDay: boolean
-      totalXp: number
-      hasJournal: boolean
-      habits: Array<{
-        id: string
-        name: string
-        icon: string
-        completed: boolean
-        value?: number
-        target?: number
-      }>
-    }>> {
-      return fetchApi(`/calendar/day/${date}`)
-    },
-  },
-
-  // ============================================
   // FEEDBACK
   // ============================================
   feedback: {
@@ -1022,44 +983,6 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ type, title, description, email }),
       })
-    },
-  },
-
-  // ============================================
-  // ACHIEVEMENTS
-  // ============================================
-  achievements: {
-    /**
-     * Get all badges and user progress
-     */
-    async getAll(): Promise<ApiResponse<{
-      badges: Array<{
-        id: string
-        name: string
-        description: string
-        icon: string
-        category: string
-        requirement: number
-        xp_reward: number
-        earned: boolean
-        earnedAt?: string
-      }>
-      earnedCount: number
-      totalCount: number
-      totalXpFromBadges: number
-    }>> {
-      return fetchApi('/achievements')
-    },
-
-    /**
-     * Check and award new badges
-     */
-    async check(): Promise<ApiResponse<{
-      newBadges: Array<{ id: string; name: string; icon: string; xp_reward: number }>
-      xpAwarded: number
-      message: string
-    }>> {
-      return fetchApi('/achievements/check', { method: 'POST' })
     },
   },
 
