@@ -8,7 +8,6 @@ type Testimonial = {
   quote: string
   author: string
   role: string
-  company: string
   avatar: string
 }
 
@@ -16,45 +15,39 @@ const testimonials: Testimonial[] = [
   {
     quote:
       "Finally a habit tracker that doesn't make me feel guilty for missing a day. The Consistency Score completely changed how I think about building habits.",
-    author: 'Priya Sharma',
-    role: 'Software Engineer',
-    company: 'Girnar Software',
-    avatar: 'PS',
+    author: 'Aarav M.',
+    role: 'Early User',
+    avatar: 'AM',
   },
   {
     quote: "I've tried a bunch of habit apps. Daily Habitos is the only one that actually stuck.",
-    author: 'Rahul Meena',
-    role: 'Frontend Developer',
-    company: 'Auriga IT',
-    avatar: 'RM',
+    author: 'Diya S.',
+    role: 'Early User',
+    avatar: 'DS',
   },
   {
     quote: 'The journal + habits combo helped me understand my patterns better than months of planning ever did.',
-    author: 'Anjali Agarwal',
-    role: 'Product Designer',
-    company: 'Celebal Technologies',
-    avatar: 'AA',
+    author: 'Kabir R.',
+    role: 'Early User',
+    avatar: 'KR',
   },
   {
     quote: "My team's productivity noticeably improved after we started using it together. The shared accountability is brilliant.",
-    author: 'Vikram Singh',
-    role: 'Team Lead',
-    company: 'Metacube Software',
-    avatar: 'VS',
+    author: 'Ananya P.',
+    role: 'Early User',
+    avatar: 'AP',
   },
   {
     quote: 'The analytics are clean and actually useful. I look forward to my weekly report every Sunday.',
-    author: 'Sneha Gupta',
-    role: 'Marketing Associate',
-    company: 'Dotsquares',
-    avatar: 'SG',
+    author: 'Rohan K.',
+    role: 'Early User',
+    avatar: 'RK',
   },
   {
     quote: 'Simple, fast, and genuinely calming to use. It feels like a polished product, not a chore.',
-    author: 'Aditya Jain',
-    role: 'Final-year Student',
-    company: 'MNIT Jaipur',
-    avatar: 'AJ',
+    author: 'Ishita V.',
+    role: 'Early User',
+    avatar: 'IV',
   },
 ]
 
@@ -96,7 +89,7 @@ export function TestimonialsSection() {
                 <div>
                   <p className="text-sm font-medium text-foreground">{t.author}</p>
                   <p className="text-xs text-foreground-muted">
-                    {t.role} · {t.company}
+                    {t.role}
                   </p>
                 </div>
               </figcaption>

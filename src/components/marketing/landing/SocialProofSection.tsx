@@ -12,7 +12,7 @@ const stats = [
 ]
 
 const trustedBy = [
-  'Girnar Software', 'CarDekho', 'Auriga IT', 'Celebal Technologies',
+  'Beta Testers', 'Early Users', 'Indie Builders', 'Solo Founders',
 ]
 
 const badges = [
@@ -51,11 +51,11 @@ export function SocialProofSection() {
         {/* Trusted by marquee */}
         <div className="mt-14">
           <p className="text-center text-sm font-medium text-foreground-muted">
-            Trusted by people building habits at Jaipur&apos;s growing tech companies
+            Trusted by a growing community of habit builders
           </p>
           <div className="marquee-pause relative mt-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_12%,#000_88%,transparent)]">
             <div className="marquee-track flex w-max animate-marquee items-center gap-12 pr-12">
-              {/* repeat the 4 companies to fill wide screens, doubled for a seamless loop */}
+              {/* repeat the labels to fill wide screens, doubled for a seamless loop */}
               {[...trustedBy, ...trustedBy, ...trustedBy, ...trustedBy].map((name, i) => (
                 <span
                   key={`${name}-${i}`}
