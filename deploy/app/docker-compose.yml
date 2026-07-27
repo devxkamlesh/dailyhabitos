@@ -1,0 +1,118 @@
+# Daily Habit OS - the Next.js app, running on the VPS.
+#
+# Separate from deploy/self-hosted-db/docker-compose.yml on purpose. That stack
+# owns the database and Studio and must keep running while the app is rebuilt or
+# rolled back; one compose project per lifecycle keeps `docker compose down` from
+# taking the database with it.
+#
+# Run it from the repository root on the server:
+#
+#   cd /home/ubuntu/dailyhabitos
+#   docker compose -f deploy/app/docker-compose.yml \
+#     --env-file /home/ubuntu/dailyhabitos-app/.env up -d --build
+#
+# --env-file is needed *in addition to* the service's env_file below. They do two
+# different jobs: --env-file feeds ${...} interpolation in this file, which is how
+# the NEXT_PUBLIC_* build arguments get their values, while env_file: sets the
+# variables inside the running container. Omit --env-file and the build arguments
+# come out empty, which silently ships a bundle whose client-side Google client
+# id and Razorpay key are blank.
+name: dailyhabitos-app
+
+services:
+  app:
+    build:
+      # The repository root, because the Dockerfile copies package.json and src/.
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        # Reported by /api/health and /api/ready, so a running container can be
+        # traced back to a commit. The deploy workflow passes the real SHA.
+        APP_VERSION: ${APP_VERSION:-dev}
+        # Inlined into the browser bundle at build time - they cannot be changed
+        # by restarting the container, only by rebuilding. All public values.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://dailyhabitos.online}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+        NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY:-}
+        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${NEXT_PUBLIC_RAZORPAY_KEY_ID:-}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_TRACKING_ENABLED: ${NEXT_PUBLIC_TRACKING_ENABLED:-true}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+    image: dailyhabitos-app:${APP_VERSION:-dev}
+    container_name: dailyhabitos-app
+    restart: unless-stopped
+
+    # Absolute path, deliberately outside the git checkout. Secrets in the
+    # checkout would be one `git clean -fdx` away from deletion, and one careless
+    # `git add -f` away from being published.
+    env_file:
+      - /home/ubuntu/dailyhabitos-app/.env
+
+    ports:
+      # 127.0.0.1 ONLY. nginx on the host is the single entry point, which is what
+      # gives the app TLS, the Cloudflare-only allowlist and access logs. Binding
+      # 0.0.0.0 here would expose the app on port 3020 with none of that, and
+      # bypass the Cloudflare protection the domain relies on.
+      #
+      # 3020 because 3000, 3001, 3010, 4000, 8090 and 9090 are already taken by
+      # other projects on this shared host.
+      - '127.0.0.1:3020:3000'
+
+    # Joins the database stack's network so the app can reach Postgres as `db`
+    # on 5432, container to container.
+    #
+    # This is why DATABASE_URL says `db:5432` and not `161.118.176.26:5433`. The
+    # app therefore does not depend on the public database port at all, so
+    # closing 5433 later breaks local development on your laptop and nothing in
+    # production. It also keeps database traffic off the public interface.
+    #
+    # `db` is a separate compose project, so there is no depends_on to rely on and
+    # the app must tolerate the database restarting underneath it. It does:
+    # /api/health reports the connection as down instead of crashing the process.
+    networks:
+      - dbnet
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "fetch('http://127.0.0.1:3000/api/health')
+          .then((r)=>{if(r.status!==200)throw new Error(r.status)})
+          .catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      # A cold Next.js start plus the first database connection is slower than the
+      # steady state; too short a start_period restarts a container that was only
+      # still waking up.
+      start_period: 45s
+      retries: 3
+
+    # Without a cap, one bad day of error logging fills the disk for every project
+    # on the box, not just this one.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
+    # A runaway render loop should degrade this app, not take down the database
+    # and the other projects sharing the host.
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+networks:
+  # Created by deploy/self-hosted-db/docker-compose.yml, not by this file.
+  # `external: true` means compose attaches to it and refuses to start if it is
+  # missing, rather than quietly creating an empty network where `db` does not
+  # resolve and every query fails with ENOTFOUND.
+  #
+  # Bring the database stack up first:
+  #   docker compose -f deploy/self-hosted-db/docker-compose.yml up -d
+  dbnet:
+    external: true
+    name: dailyhabitos-db_default

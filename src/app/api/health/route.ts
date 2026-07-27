@@ -13,7 +13,8 @@
 export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
+import { APP_VERSION } from '@/lib/app-version'
 
 interface HealthCheck {
   status: 'healthy' | 'unhealthy' | 'degraded'
@@ -38,18 +39,12 @@ export async function GET() {
 
   try {
     // Check database connectivity
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: { autoRefreshToken: false, persistSession: false },
-      }
-    )
+    const supabase = getServiceClient()
 
     // Simple query to check database
     const { error } = await supabase
       .from('user')
-      .select('count')
+      .select('id')
       .limit(1)
       .single()
 
@@ -61,11 +56,7 @@ export async function GET() {
     }
 
     // Check critical environment variables
-    const requiredVars = [
-      'NEXT_PUBLIC_SUPABASE_URL',
-      'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-      'SUPABASE_SERVICE_ROLE_KEY',
-    ]
+    const requiredVars = ['DATABASE_URL']
 
     const missingVars = requiredVars.filter((v) => !process.env[v])
     if (missingVars.length > 0) {
@@ -76,7 +67,7 @@ export async function GET() {
     const response: HealthCheck = {
       status,
       timestamp: new Date().toISOString(),
-      version: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev',
+      version: APP_VERSION,
       checks,
       uptime: Math.floor((Date.now() - startTime) / 1000),
     }
@@ -91,7 +82,7 @@ export async function GET() {
       {
         status: 'unhealthy',
         timestamp: new Date().toISOString(),
-        version: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev',
+        version: APP_VERSION,
         checks,
         uptime: Math.floor((Date.now() - startTime) / 1000),
         error: 'Health check failed',

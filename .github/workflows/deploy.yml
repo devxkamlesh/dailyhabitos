@@ -1,0 +1,125 @@
+name: Deploy to VPS
+
+# Manual on purpose.
+#
+# There is no `push: branches: [main]` trigger, because this VPS also hosts
+# unrelated projects and the image is built on the server itself: an automatic
+# deploy would mean any merge could spike CPU on a box that other sites are
+# serving from. Deploying is a decision, so it is a button.
+#
+# To make it automatic later, add:
+#   push:
+#     branches: [main]
+# and consider building the image in CI and pushing to a registry instead, so the
+# server only pulls.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA or branch to deploy'
+        required: false
+        default: 'main'
+
+# Two concurrent deploys would fight over the same checkout and the same compose
+# project. cancel-in-progress is deliberately false: interrupting a deploy
+# half-way through a container swap is worse than queueing.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and restart on vps-1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Resolve the commit to deploy
+        id: target
+        run: echo "sha=${{ github.event.inputs.ref || 'main' }}" >> "$GITHUB_OUTPUT"
+
+      # Plain ssh rather than a third-party action. One less dependency with
+      # access to a key that can reach the production host.
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # Pin the host key instead of StrictHostKeyChecking=no, so a
+          # man-in-the-middle cannot silently intercept the deploy.
+          printf '%s\n' "${{ secrets.VPS_HOST_KEY }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          SSH_USER: ${{ secrets.VPS_USER }}
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+          TARGET: ${{ steps.target.outputs.sha }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" \
+            "APP_TARGET=$TARGET bash -s" <<'REMOTE'
+          set -euo pipefail
+
+          REPO=/home/ubuntu/dailyhabitos
+          ENV_FILE=/home/ubuntu/dailyhabitos-app/.env
+          COMPOSE="docker compose -f deploy/app/docker-compose.yml --env-file $ENV_FILE"
+
+          cd "$REPO"
+
+          # Record what is running now, so a failed deploy can be reversed
+          # without guessing which commit was live.
+          PREVIOUS=$(git rev-parse HEAD)
+          echo "currently deployed: $PREVIOUS"
+
+          git fetch --all --tags --prune
+          # Detached checkout of an exact commit. A branch checkout would deploy
+          # whatever main happened to be at the moment the server fetched.
+          SHA=$(git rev-parse "origin/${APP_TARGET}" 2>/dev/null || git rev-parse "${APP_TARGET}")
+          git checkout --detach "$SHA"
+          echo "deploying: $SHA"
+
+          # Shell environment overrides the env file for compose interpolation,
+          # which is how the running container learns its own commit.
+          export APP_VERSION="$SHA"
+
+          sudo -E $COMPOSE up -d --build
+
+          # Wait for the container's own healthcheck rather than assuming that
+          # `up -d` returning means the app is serving. /api/health verifies the
+          # database connection too.
+          echo "waiting for health..."
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3020/api/health > /tmp/health.json 2>/dev/null; then
+              echo "healthy: $(cat /tmp/health.json)"
+              # Reclaim space from the previous build. Dangling images only -
+              # never `docker system prune -a`, which would delete images
+              # belonging to the other projects on this host.
+              sudo docker image prune -f > /dev/null
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "FAILED: app did not become healthy. Rolling back to $PREVIOUS" >&2
+          sudo docker logs --tail 60 dailyhabitos-app >&2 || true
+          git checkout --detach "$PREVIOUS"
+          export APP_VERSION="$PREVIOUS"
+          sudo -E $COMPOSE up -d --build
+          exit 1
+          REMOTE
+
+      - name: Report
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "Deployed ${{ steps.target.outputs.sha }} to https://dailyhabitos.online"
+          else
+            echo "Deploy failed and was rolled back. Check the step log above."
+          fi

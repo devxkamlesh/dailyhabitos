@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import Script from 'next/script';
-import { Analytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
@@ -395,10 +393,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </ThemeProvider>
         </ErrorBoundary>
         
-        {/* Vercel Analytics & Speed Insights */}
-        <Analytics />
-        <SpeedInsights />
-        
+        {/* Vercel Analytics and Speed Insights were removed with the move to the
+            VPS. Both only report when the app runs on Vercel's edge, so off it
+            they shipped script tags that collected nothing. Google Analytics
+            above and AnalyticsProvider cover this instead. */}
+
         {/* Dynamic Tracking Scripts from Admin Panel */}
         <TrackingScripts />
       </body>

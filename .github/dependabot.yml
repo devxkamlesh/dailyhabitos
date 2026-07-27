@@ -1,0 +1,41 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+    # Without a cap, a quiet week in the JavaScript ecosystem opens twenty pull
+    # requests and they all get ignored, which is worse than none.
+    open-pull-requests-limit: 5
+    labels: ['dependencies']
+    groups:
+      # One pull request per concern rather than per package. Grouping the
+      # framework together matters most: React, Next and their type packages have
+      # to move in step or the build breaks in ways that look unrelated.
+      framework:
+        patterns: ['next', 'react', 'react-dom', '@types/react', '@types/react-dom', 'eslint-config-next']
+      dev-tooling:
+        patterns: ['eslint*', 'prettier', 'jest', 'ts-jest', '@types/jest', 'typescript', '@playwright/test']
+      minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # Payments and the database driver are pinned exactly in package.json for a
+      # reason: an unattended bump to either takes real money or real data with
+      # it. Update these deliberately, with a manual test.
+      - dependency-name: 'razorpay'
+      - dependency-name: 'pg'
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: monthly
+    labels: ['dependencies']
+
+  - package-ecosystem: docker
+    directory: '/'
+    schedule:
+      interval: monthly
+    labels: ['dependencies']
