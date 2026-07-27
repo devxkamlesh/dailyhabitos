@@ -1,19 +1,21 @@
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
+import { revokeAllSessions } from '@/lib/auth/service'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
+    // SECURITY: this endpoint had no authorization check at all, so anyone who could
+    // reach it could ban any account by id. The check has to run before the service
+    // client is built, because that client bypasses RLS.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
+
     const { userId } = await params
     const supabase = getServiceClient()
     const body = await request.json()
@@ -22,8 +24,11 @@ export async function POST(
       ban_type = 'permanent', // 'temp' or 'permanent'
       reason = '',
       duration_hours = null, // Only for temp bans
-      admin_id = null
     } = body
+
+    // The acting admin comes from the verified session, never from the request body.
+    // A client-supplied admin_id would let the caller forge the audit trail.
+    const admin_id = authResult.context.userId
 
     // Calculate banned_until for temp bans
     let banned_until = null
@@ -81,21 +86,18 @@ export async function POST(
       )
     }
 
-    // SECURITY FIX: Revoke all active sessions for the banned user
-    // This ensures the user is immediately logged out across all devices
+    // Revoke every active session so the ban takes effect immediately rather than
+    // whenever their current session happens to expire.
+    //
+    // Belt and braces: validateSession also refuses to authenticate a banned user,
+    // so even a session that survived this delete stops working on the next
+    // request. Deleting the rows is still worth doing, so the ban is visible in
+    // the sessions table too.
     try {
-      // Use Supabase Admin API to sign out user from all sessions
-      const { error: signOutError } = await supabase.auth.admin.signOut(userId, 'global')
-      
-      if (signOutError) {
-        console.error('Failed to revoke sessions:', signOutError)
-        // Don't fail the ban operation, just log the error
-      } else {
-        console.log(`Successfully revoked all sessions for banned user: ${userId}`)
-      }
+      await revokeAllSessions(userId)
     } catch (sessionError) {
       console.error('Error revoking sessions:', sessionError)
-      // Continue with ban even if session revocation fails
+      // Continue with the ban: the is_banned flag alone already blocks access.
     }
 
     // Also invalidate any push notification subscriptions

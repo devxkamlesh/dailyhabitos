@@ -11,8 +11,8 @@
  * - user_badges → user_achievement
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { query } from '@/lib/db/pg'
 import type { ProfileStats, ActivityHeatmapEntry } from '@/types/database'
 
 // Helper: Local date formatting (not UTC)
@@ -28,16 +28,6 @@ export interface ServiceResult<T> {
   success: boolean
   data?: T
   error?: string
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 // ============================================
@@ -199,15 +189,22 @@ export const profileService = {
       // Check privacy (is_public field)
       let canView = true
       if (!profile.is_public && viewerId !== userId) {
-        // V2: Check friendship table
-        const { data: friendship } = await supabase
-          .from('friendship')
-          .select('id')
-          .or(`and(user_id.eq.${userId},friend_id.eq.${viewerId}),and(user_id.eq.${viewerId},friend_id.eq.${userId})`)
-          .eq('status', 'accepted')
-          .single()
+        // V2: Check friendship table.
+        //
+        // Was an `or(and(...),and(...))` filter. The adapter refuses nested groups
+        // rather than risk mis-parsing an OR — a wrong OR here would show a private
+        // profile to a stranger — so the pair check is explicit SQL. Both ids are bound,
+        // which the interpolated filter string was not.
+        const friendship = await query<{ id: string }>(
+          `SELECT id
+             FROM friendship
+            WHERE status = 'accepted'
+              AND ((user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1))
+            LIMIT 1`,
+          [userId, viewerId]
+        )
 
-        canView = !!friendship
+        canView = friendship.length > 0
       }
 
       if (!canView) {
@@ -343,13 +340,32 @@ export const profileService = {
     try {
       const supabase = getServiceClient()
 
-      const { data, error } = await supabase
-        .from('profile_shares')
-        .select('*, profiles(display_name, username, avatar_url)')
-        .eq('share_code', shareCode)
-        .single()
+      // Was `select('*, profiles(display_name, username, avatar_url)')`. `profiles` is not
+      // a table in this schema — the display name and avatar live on `user_profile` — so
+      // the embed could never have resolved. Joined explicitly here and aliased to
+      // `profile`, which is the key this method already returns it under.
+      //
+      // NOTE: `profile_shares` itself does not exist in the v4 schema either, so this
+      // query still fails at runtime and the catch below still answers 'Share not found'.
+      // That is unchanged behaviour; creating the table is the database's call.
+      const rows = await query<Record<string, any>>(
+        `SELECT ps.*,
+                CASE WHEN p.user_id IS NULL THEN NULL
+                     ELSE jsonb_build_object(
+                       'display_name', p.display_name,
+                       'username', p.username,
+                       'avatar_url', p.avatar_url
+                     )
+                END AS profile
+           FROM profile_shares ps
+           LEFT JOIN user_profile p ON p.user_id = ps.user_id
+          WHERE ps.share_code = $1
+          LIMIT 1`,
+        [shareCode]
+      )
 
-      if (error || !data) {
+      const data = rows[0]
+      if (!data) {
         return { success: false, error: 'Share not found' }
       }
 
@@ -367,7 +383,7 @@ export const profileService = {
       return {
         success: true,
         data: {
-          profile: data.profiles,
+          profile: data.profile,
           stats: data.metadata,
           share_type: data.share_type,
         },
@@ -388,24 +404,39 @@ export const profileService = {
     achievement: { name: string; icon: string; category: string }
   }>>> {
     try {
-      const supabase = getServiceClient()
+      // Was `select('id, achievement_key, achievement:achievement_definition(name, icon, category)')`.
+      // Explicit join, columns returned flat and re-nested below under `achievement`, so
+      // the declared return type is unchanged.
+      const rows = await query<{
+        id: string
+        achievement_key: string
+        name: string | null
+        icon: string | null
+        category: string | null
+      }>(
+        `SELECT ua.id, ua.achievement_key, ad.name, ad.icon, ad.category
+           FROM user_achievement ua
+           LEFT JOIN achievement_definition ad ON ad.key = ua.achievement_key
+          WHERE ua.user_id = $1
+          ORDER BY ua.earned_at DESC
+          LIMIT 3`,
+        [userId]
+      )
 
-      const { data, error } = await supabase
-        .from('user_achievement')
-        .select('id, achievement_key, achievement:achievement_definition(name, icon, category)')
-        .eq('user_id', userId)
-        .order('earned_at', { ascending: false })
-        .limit(3)
-
-      if (error) throw error
-
-      // Transform data to match expected type
-      const transformedData = (data || []).map(item => ({
-        id: item.id,
-        achievement_key: item.achievement_key,
-        achievement: Array.isArray(item.achievement) && item.achievement[0] 
-          ? { name: item.achievement[0].name, icon: item.achievement[0].icon || '', category: item.achievement[0].category }
-          : { name: '', icon: '', category: '' }
+      // Transform data to match expected type.
+      //
+      // The old code guarded with `Array.isArray(item.achievement)`, but a to-one embed
+      // came back as an object, so that branch never matched and every badge was
+      // returned with an empty name, icon and category. Reading the joined columns
+      // directly fixes that: same shape, now actually populated.
+      const transformedData = rows.map(row => ({
+        id: row.id,
+        achievement_key: row.achievement_key,
+        achievement: {
+          name: row.name ?? '',
+          icon: row.icon ?? '',
+          category: row.category ?? '',
+        },
       }))
 
       return { success: true, data: transformedData }

@@ -1,0 +1,182 @@
+# Daily Habit OS - self-hosted PostgreSQL
+#
+# ⚠  PUBLICLY EXPOSED on port 5433. This was an explicit decision; see
+#    PUBLIC-ACCESS.md for what that means and how to close it again.
+#
+# The exposure is narrowed three ways rather than left wide open:
+#   1. pg_hba.conf lets only the non-superuser `dhos_app` role in from outside,
+#      and only over TLS (`hostssl`). The `postgres` superuser is pinned to
+#      loopback and the Docker bridge.
+#   2. TLS is on, so credentials and rows are not sent in cleartext.
+#   3. log_connections is on, so there is a record of who connected.
+#
+# Note ufw cannot gate this: Docker publishes ports through its own iptables
+# chain, which is evaluated before ufw's rules. To restrict by source IP the rule
+# has to go in the DOCKER-USER chain (see PUBLIC-ACCESS.md).
+#
+# Also in this stack: Supabase Studio (schema/data browser) and its postgres-meta
+# backend. Studio is bound to 127.0.0.1:3010 and reached over an SSH tunnel. It
+# has no login of its own and connects as the superuser, so unlike the database
+# port it is deliberately NOT published to 0.0.0.0. See README.md.
+name: dailyhabitos-db
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: dailyhabitos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Never trust/md5. Applies to the password set during initdb.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/postgresql/certs/server.crt
+      - -c
+      - ssl_key_file=/etc/postgresql/certs/server.key
+      - -c
+      - max_connections=100
+      # An internet-facing database should keep a record of who connects.
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      # Surface anything pathological in the logs.
+      - -c
+      - log_min_duration_statement=2000
+    ports:
+      # 0.0.0.0 = the public internet. Change back to 127.0.0.1:5433:5432 to
+      # close it, then reach it over an SSH tunnel instead.
+      - '0.0.0.0:5433:5432'
+    volumes:
+      - dailyhabitos_pgdata:/var/lib/postgresql/data
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./certs:/etc/postgresql/certs:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Supabase Studio + postgres-meta: browse the schema and data in a browser.
+  #
+  # Studio is only a front end. The schema API it talks to is postgres-meta,
+  # which is the service that actually holds a Postgres connection - as the
+  # `postgres` superuser, because reading pg_catalog, policies and function
+  # bodies needs it.
+  #
+  # No pg_hba.conf change is needed for this, and none was made. meta reaches the
+  # database as container `db` on the compose network, which is
+  # dailyhabitos-db_default = 172.21.0.0/16. That is inside the 172.16.0.0/12
+  # range pg_hba already permits `postgres` from, alongside loopback. The
+  # superuser is still unreachable from the internet.
+  # ─────────────────────────────────────────────────────────────────────────────
+  meta:
+    image: supabase/postgres-meta:v0.84.2
+    container_name: dailyhabitos-pg-meta
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: ${POSTGRES_DB}
+      PG_META_DB_USER: ${POSTGRES_USER}
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+    # No ports: - Studio reaches it over the compose network. Nothing external
+    # needs it, and it is an unauthenticated superuser query API, so publishing
+    # it would be equivalent to publishing the superuser.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "require('net').connect(8080,'127.0.0.1')
+          .on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  studio:
+    # Pinned, not `latest`. With restart: unless-stopped, `latest` means a docker
+    # pull or a host reboot can silently move this to a new major version.
+    # 2026.07.07-sha-a6a04f2 is the tag upstream's own self-hosting compose ships,
+    # so it is a known-good pairing rather than the newest nightly.
+    image: supabase/studio:2026.07.07-sha-a6a04f2
+    container_name: dailyhabitos-studio
+    restart: unless-stopped
+    depends_on:
+      meta:
+        condition: service_healthy
+    environment:
+      # Next.js binds to localhost inside the container unless told otherwise,
+      # which would make the published port unreachable. This is the container's
+      # own interfaces, not the host's - the host binding below is still loopback.
+      HOSTNAME: '0.0.0.0'
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # There is deliberately no POSTGRES_USER here, because Studio ignores it.
+      # For each request it hands postgres-meta its own connection string with
+      # the role name `supabase_admin` hardcoded, which overrides meta's
+      # PG_META_DB_USER. Upstream gets away with that because it pairs Studio
+      # with the `supabase/postgres` image, where `supabase_admin` is a built-in
+      # superuser. This stack runs plain `postgres:17-alpine`, which has no such
+      # role, so every Studio panel failed with
+      #   no pg_hba.conf entry for host "172.21.0.3", user "supabase_admin"
+      # The fix is a `supabase_admin` role in the database plus a matching
+      # pg_hba.conf line restricted to the Docker bridge. See pg_hba.conf.
+      DEFAULT_ORGANIZATION_NAME: Daily Habit OS
+      DEFAULT_PROJECT_NAME: dailyhabitos
+      # No Logflare in this stack, so the log explorer would only ever error.
+      NEXT_PUBLIC_ENABLE_LOGS: 'false'
+      ENABLED_FEATURES_LOGS_ALL: 'false'
+    ports:
+      # 127.0.0.1 ONLY. Studio has no authentication of its own - it is full
+      # superuser access to the database through a web page. Reached over an SSH
+      # tunnel, never exposed to the internet:
+      #   ssh -L 3010:localhost:3010 vps-1   then   http://localhost:3010
+      - '127.0.0.1:3010:3000'
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "fetch('http://localhost:3000/api/platform/profile')
+          .then((r)=>{if(r.status!==200)throw new Error(r.status)})"
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  dailyhabitos_pgdata:
+    name: dailyhabitos_pgdata

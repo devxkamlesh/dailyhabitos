@@ -1,7 +1,5 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/db/server'
 import { LeaderboardTabs } from '@/components/features/leaderboard'
 import { LeaderboardPageSkeleton } from '@/components/features/leaderboard/LeaderboardPageSkeleton'
 
@@ -26,29 +24,16 @@ function calculateLevel(totalXp: number): number {
 
 // Server-side data fetching with parallel calls
 async function getLeaderboardData() {
-  const cookieStore = await cookies()
-  
-  // User auth client (with RLS)
-  const authClient = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
+  // Session-aware client. Resolves the caller from the self-hosted session cookie.
+  const authClient = await createClient()
 
   const { data: { user } } = await authClient.auth.getUser()
   if (!user) return null
 
-  // Service client for cross-user queries (bypasses RLS)
-  const supabase = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
+  // Cross-user reads used to need the service-role key to get past RLS. There is no
+  // RLS to get past now — `dhos_app` holds BYPASSRLS and there is no JWT to carry —
+  // so this is the same client, and every query below returns the same rows.
+  const supabase = authClient
 
   // V2: Fetch leaderboard data - top 50 users by XP
   const { data: rewardData, error: rewardError } = await supabase

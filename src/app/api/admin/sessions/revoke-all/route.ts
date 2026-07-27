@@ -5,8 +5,8 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/db/server'
+import { getUserById, revokeAllSessions } from '@/lib/auth/service'
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,33 +45,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin client with service role key
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
-
     // Get user to verify they exist
-    const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(userId)
-    
-    if (userError || !userData) {
+    const targetUser = await getUserById(userId)
+
+    if (!targetUser) {
       return NextResponse.json(
         { success: false, error: 'User not found' },
         { status: 404 }
       )
     }
 
-    // Sign out user from all sessions using admin API
-    // This will invalidate all refresh tokens for the user
-    const { error: signOutError } = await adminClient.auth.admin.signOut(userId)
-
-    if (signOutError) {
+    // Delete every session row for the user. Replaces
+    // `auth.admin.signOut(userId)`; there are no refresh tokens to invalidate any
+    // more, the session rows themselves are the credential.
+    try {
+      await revokeAllSessions(userId)
+    } catch (signOutError) {
       console.error('Error signing out user:', signOutError)
       return NextResponse.json(
         { success: false, error: 'Failed to revoke sessions' },

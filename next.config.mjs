@@ -28,7 +28,17 @@ function getCorsOrigin() {
 
 const nextConfig = {
   reactStrictMode: true,
-  
+
+  // Required for the Docker deployment on the VPS. Next traces the server code
+  // and only the node_modules it actually imports into .next/standalone, which
+  // is why the runtime image can skip `npm ci` entirely and stays around 200 MB
+  // instead of shipping the full 1 GB dependency tree.
+  //
+  // Two consequences worth knowing: the container runs `node server.js`, not
+  // `next start`, and anything read at runtime that Next cannot see statically
+  // (so `public/` and `.next/static`) has to be copied in by the Dockerfile.
+  output: 'standalone',
+
   // Enable image optimization
   images: {
     formats: ['image/avif', 'image/webp'],

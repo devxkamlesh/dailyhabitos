@@ -12,7 +12,7 @@
  * - daily_journal → journal_entry
  */
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
 
 export interface UserSettings {
   id: string
@@ -393,16 +393,10 @@ export const SettingsService = {
 
   // ==================== PASSWORD ====================
 
-  async changePassword(newPassword: string): Promise<{ success: boolean }> {
-    const supabase = await createClient()
-
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword
-    })
-
-    if (error) throw error
-    return { success: true }
-  },
+  // Password changes live in lib/auth/service.ts (`changePassword`) and are called
+  // straight from /api/settings/password. Routing them through here as well would
+  // mean two code paths for one security-critical operation, and the version in
+  // this file could not verify the current password.
 
 
   // ==================== ACCOUNT DELETION ====================

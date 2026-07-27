@@ -5,8 +5,8 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/db/server'
+import { getUserById, listSessions } from '@/lib/auth/service'
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,36 +45,25 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Create admin client with service role key
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
-
     // Get user to verify they exist
-    const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(userId)
-    
-    if (userError || !userData) {
+    const targetUser = await getUserById(userId)
+
+    if (!targetUser) {
       return NextResponse.json(
         { success: false, error: 'User not found' },
         { status: 404 }
       )
     }
 
-    // Note: Supabase doesn't provide a way to list user sessions via API
-    // Return empty array for now
+    // Sessions are rows in auth.session now, so they can actually be listed. The
+    // Supabase GoTrue admin API had no equivalent, which is why this used to return
+    // an empty array. No current cookie is passed: the admin is looking at someone
+    // else's sessions, so none of them are "current".
+    const sessions = await listSessions(userId, undefined)
+
     return NextResponse.json({
       success: true,
-      data: { 
-        sessions: [],
-        message: 'Session listing not available via Supabase API'
-      }
+      data: { sessions }
     })
   } catch (error) {
     console.error('Admin session fetch error:', error)

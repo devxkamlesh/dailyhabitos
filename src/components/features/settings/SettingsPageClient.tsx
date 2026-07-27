@@ -93,7 +93,9 @@ export function SettingsPageClient({
   }
 
   const changePassword = async (currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> => {
-    const response = await api.settings.changePassword(newPassword, newPassword)
+    // currentPassword was previously accepted and thrown away, which is why the
+    // endpoint never verified it. It is now sent and checked server-side.
+    const response = await api.settings.changePassword(currentPassword, newPassword, newPassword)
     if (response.success) {
       return { success: true }
     }

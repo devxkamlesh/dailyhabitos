@@ -1,56 +1,36 @@
 /**
- * Current User API Route
- * GET /api/auth/me - Get current authenticated user
+ * GET /api/auth/me - the current user, or null
+ *
+ * Answers 200 with `data: null` when signed out rather than 401: the client uses
+ * this to decide what to render, and "not signed in" is a normal state, not an
+ * error worth logging.
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { validateAuth } from '@/lib/middleware/auth'
-import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
+import { validateSession } from '@/lib/auth/service'
+import { sessionCookieName } from '@/lib/auth/session'
+import { isDatabaseConfigured } from '@/lib/db/pg'
+import { logger } from '@/lib/middleware/logging'
 
 export async function GET(request: NextRequest) {
-      let userId: string | undefined
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json(
+      { success: false, error: 'Database not configured' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    )
+  }
 
   try {
-    // Rate limiting
-    const rateLimitResult = await rateLimit(request, 'api')
-    if (!rateLimitResult.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Too many requests' },
-        { status: 429, headers: getRateLimitHeaders(rateLimitResult) }
-      )
-    }
-
-    // Authentication
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json(
-        { success: false, error: authResult.error },
-        { status: authResult.status || 401 }
-      )
-    }
-
-    const { user } = authResult.context!
-    userId = user.id
+    const user = await validateSession(request.cookies.get(sessionCookieName())?.value)
 
     return NextResponse.json(
-      {
-        success: true,
-        data: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          avatarUrl: user.avatarUrl,
-          plan: user.plan,
-          isAdmin: user.isAdmin,
-        },
-      },
-      { headers: getRateLimitHeaders(rateLimitResult) }
+      { success: true, data: user },
+      { headers: { 'Cache-Control': 'no-store' } }
     )
-  } catch (error: any) {
-    console.error('Get current user error:', error)
+  } catch (error) {
+    logger.error('Session lookup error', error)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }
-

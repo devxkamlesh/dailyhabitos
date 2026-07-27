@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import { api } from '@/lib/api/client'
+import { useAuth } from '@/components/providers/AuthProvider'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { Logo } from '@/components/shared/Logo'
 import {
@@ -34,9 +34,13 @@ export function Header() {
   const [showMobileNav, setShowMobileNav] = useState(false)
   const { proRoutes, premiumRoutes, enabledRoutes, managedRoutes } = useSidebarFeatures()
   const router = useRouter()
+    const { signOut } = useAuth()
 
   const handleLogout = async () => {
-    await api.auth.logout()
+    // Goes through the provider rather than the raw API call, so the shared auth
+    // state clears too. Calling the endpoint directly left the sidebar still
+    // showing the signed-out user's name until a hard reload.
+    await signOut()
     router.push('/login')
     router.refresh()
   }

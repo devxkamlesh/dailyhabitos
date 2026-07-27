@@ -3,12 +3,19 @@
 import { useState } from 'react'
 import { Lock, Eye, EyeOff, Check, AlertCircle, KeyRound } from 'lucide-react'
 
+/** Matches the server-side floor in /api/settings/password. */
+const MIN_LENGTH = 10
+
 interface PasswordChangeProps {
-  onChangePassword: (newPassword: string, confirmPassword: string) => Promise<{ success: boolean; error?: string }>
+  onChangePassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ success: boolean; error?: string }>
   saving: boolean
 }
 
 export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps) {
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,8 +28,8 @@ export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps
     setError('')
     setSuccess(false)
 
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters')
+    if (newPassword.length < MIN_LENGTH) {
+      setError(`Password must be at least ${MIN_LENGTH} characters`)
       return
     }
 
@@ -32,11 +39,12 @@ export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps
     }
 
     setLoading(true)
-    const result = await onChangePassword(newPassword, confirmPassword)
+    const result = await onChangePassword(currentPassword, newPassword)
     setLoading(false)
-    
+
     if (result.success) {
       setSuccess(true)
+      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
       setTimeout(() => setSuccess(false), 3000)
@@ -48,7 +56,7 @@ export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps
   // Password strength indicator
   const getPasswordStrength = () => {
     if (!newPassword) return { level: 0, label: '', color: '' }
-    if (newPassword.length < 8) return { level: 1, label: 'Weak', color: 'bg-red-500' }
+    if (newPassword.length < MIN_LENGTH) return { level: 1, label: 'Weak', color: 'bg-red-500' }
     if (newPassword.length < 12) return { level: 2, label: 'Fair', color: 'bg-yellow-500' }
     if (/[A-Z]/.test(newPassword) && /[0-9]/.test(newPassword) && /[^A-Za-z0-9]/.test(newPassword)) {
       return { level: 4, label: 'Strong', color: 'bg-green-500' }
@@ -71,6 +79,24 @@ export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <label htmlFor="settings-current-password" className="text-xs font-medium text-foreground-muted">
+            Current Password
+          </label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
+            <input
+              id="settings-current-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => { setCurrentPassword(e.target.value); setError('') }}
+              className="w-full rounded-xl border border-border bg-surface pl-10 py-3 text-sm text-foreground placeholder:text-foreground-muted/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder="Enter your current password"
+            />
+          </div>
+        </div>
+
         <div className="space-y-2">
           <label className="text-xs font-medium text-foreground-muted">New Password</label>
           <div className="relative">
@@ -144,7 +170,7 @@ export function PasswordChange({ onChangePassword, saving }: PasswordChangeProps
 
         <button
           type="submit"
-          disabled={loading || saving || !newPassword || !confirmPassword}
+          disabled={loading || saving || !currentPassword || !newPassword || !confirmPassword}
           className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading || saving ? 'Updating...' : 'Update Password'}

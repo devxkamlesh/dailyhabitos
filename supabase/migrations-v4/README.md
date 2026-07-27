@@ -1,16 +1,24 @@
 # Daily Habit OS — Database Schema V4
 
-Clean, performance-first, consolidated schema. Run files **in order `000 → 022`**
-on a fresh Supabase project.
+Clean, performance-first, consolidated schema. Run files **in order `000 → 026`**
+on a fresh database. This is the only migration lineage; `supabase/self-hosted/`
+no longer exists, its five real migrations were folded in here (see
+[Consolidation](#consolidation-what-moved-where)).
 
 > ⚠️ `000_reset.sql` **drops the entire `public` schema**. Only run on a DB you
 > intend to reset permanently.
+
+**`000` now creates the roles it grants to.** It creates `anon`,
+`authenticated` and `service_role` before the first `GRANT`, plus the `auth`
+schema, `auth.users` and `auth.uid()`. There is no manual pre-step any more: the
+lineage runs on a bare PostgreSQL instance as well as on Supabase, where the
+idempotent blocks adopt the platform's existing objects instead of fighting them.
 
 ## Run order
 
 | File | Domain |
 |------|--------|
-| 000_reset | Drop & recreate public schema |
+| 000_reset | **Prerequisites** (`anon`/`authenticated`/`service_role` roles, `auth` schema, `auth.users`, `auth.uid()`/`role()`/`email()`) **+** drop & recreate public schema |
 | 001_extensions | Extensions + `update_updated_at_column()` |
 | 002_identity | user, user_profile, user_setting (notif prefs JSONB) |
 | 003_rewards | balance, ledger, achievements (rarity incl. mythic) |
@@ -33,6 +41,45 @@ on a fresh Supabase project.
 | 020_views | `mv_leaderboard` materialized view + refresh |
 | 021_seed | roles, plans, achievements, shop, status, config |
 | 022_grants | **table/sequence/function grants to anon/authenticated/service_role** (required — the schema reset wipes default privileges; without this you get error 42501) |
+| 023_interview_prep | interview prep content tables |
+| 024_auth_sessions | self-hosted auth: `dhos_app` role guard, `auth.users` password/lockout columns, `auth.session`, `auth.verification_token`, `auth.prune_expired()` |
+| 025_auth_google | Google sign-in: `auth.users.google_sub` + partial unique index, `password_algorithm` accepts NULL |
+| 026_functions_restored | the 16 `.rpc()` functions no earlier migration created — 4 ported from `migrations-v3/`, 12 reconstructed from their call sites — plus `EXECUTE` grants to `dhos_app` |
+
+`022_grants` is no longer literally last, but it does not need to be: it grants on
+`public`, and 023–026 create objects in `public` (023) and `auth` (024–026) with
+their own grants. 023 is covered by the `ALTER DEFAULT PRIVILEGES` in 022.
+
+## Consolidation: what moved where
+
+`supabase/self-hosted/` held a parallel lineage of five migrations plus fifteen
+hand-run diagnostic scripts. The diagnostics are deleted; the migrations are here:
+
+| Was | Now | Why |
+|---|---|---|
+| `000_supabase_compat.sql` | **merged into `000_reset.sql`** | Fixes a real ordering bug. `000_reset` ran `GRANT ALL ON SCHEMA public TO anon, authenticated, service_role` while nothing in v4 created those roles, so on a fresh Postgres it failed at line 13 with `role "anon" does not exist`. Keeping the prerequisites in a separate file that had to be remembered first was the bug. |
+| `004_fix_update_habit_streak_atomic.sql` | **merged into `019_functions.sql`** | True duplicate — it redefined `update_habit_streak_atomic`, which 019 already defines. The fix (alias `habit_streak` as `hs`, qualify the three columns, pin `search_path`) is applied in place at 019, so the lineage holds exactly one definition. |
+| `001_auth.sql` | `024_auth_sessions.sql` | No overlap; new numbered migration. |
+| `002_oauth.sql` | `025_auth_google.sql` | No overlap; new numbered migration. |
+| `003_functions.sql` | `026_functions_restored.sql` | All 16 function names checked against 019 first — none is defined twice, so this is a genuine addition rather than a redefinition. All `PROVENANCE` comments preserved; they are the only record of which functions were reconstructed rather than ported. |
+
+### The `update_habit_streak_atomic` bug, in one line
+
+`RETURNS TABLE(..., longest_streak, ...)` makes `longest_streak` a plpgsql
+variable, and the body selected an unqualified `longest_streak` from
+`habit_streak` — ambiguous under the default `plpgsql.variable_conflict = error`,
+so every call aborted. It was invisible because the database had no habit rows to
+exercise it. Both callers hit it: `habit-service.ts` on each completion, and
+`complete_habit()`.
+
+### `dhos_app`
+
+019, 024 and 026 grant to `dhos_app`, the role the application connects as, so
+`000` creates it alongside the three Supabase roles — `NOLOGIN` and
+**only if absent**. On the server the real role is created by
+`deploy/self-hosted-db/enable-public-access.sh` with `LOGIN`, `BYPASSRLS` and a
+password generated on the box. Because `000` never `ALTER`s an existing role, the
+live role's attributes are untouched and no credential enters this repo.
 
 ## What changed vs V3
 - **Removed tables:** `system_setting` (→ `app_config`), `user_purchase`

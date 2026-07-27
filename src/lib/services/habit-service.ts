@@ -19,8 +19,8 @@
  * - user_rewards → reward_balance
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { queryOne } from '@/lib/db/pg'
 import {
   validate,
   createHabitSchema,
@@ -75,19 +75,6 @@ export interface HabitAnalytics {
   best_category: HabitCategory | null
   best_time_of_day: string | null
   weekly_data: { date: string; completed: number; total: number }[]
-}
-
-// ============================================
-// SUPABASE CLIENT (Server-side with service role)
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
 }
 
 // ============================================
@@ -282,11 +269,19 @@ export const habitService = {
         .single()
       
       if (userError || !user) {
-        // Try to create user records
-        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
-        if (authUser?.user) {
-          const email = authUser.user.email || ''
-          const displayName = authUser.user.user_metadata?.full_name || email.split('@')[0]
+        // Try to create user records.
+        //
+        // This used to be supabase.auth.admin.getUserById(). There is no admin API
+        // any more: the auth record lives in auth.users in the same database, so it
+        // is a plain read. Schema-qualified, so it goes through query() rather than
+        // the adapter's .from(), which only takes a bare table name.
+        const authUser = await queryOne<{ email: string | null; raw_user_meta_data: { full_name?: string } | null }>(
+          'SELECT email, raw_user_meta_data FROM auth.users WHERE id = $1',
+          [userId]
+        )
+        if (authUser) {
+          const email = authUser.email || ''
+          const displayName = authUser.raw_user_meta_data?.full_name || email.split('@')[0]
           
           // V2: Create user record
           await supabase.from('user').upsert({
@@ -681,18 +676,21 @@ export const habitService = {
 
       // CRITICAL FIX: Use atomic function to prevent race conditions
       // This replaces the manual streak calculation with a database function
-      const { data: streakResult, error: streakError } = await supabase
+      const { data: streakRows, error: streakError } = await supabase
         .rpc('update_habit_streak_atomic', {
           p_habit_id: habitId,
           p_user_id: userId,
           p_completion_date: today
         })
-        .single()
 
       if (streakError) {
         console.error('Error updating streak atomically:', streakError)
         // Fallback to manual calculation if RPC fails
       }
+
+      // PostgREST let you chain .single() onto an rpc() call; the adapter returns the
+      // raw result set, so unwrap the first row here to keep `streakResult` an object.
+      const streakResult = Array.isArray(streakRows) ? streakRows[0] : streakRows
 
       const newStreak = (streakResult as any)?.new_streak || currentStreak?.current_streak || 1
       const newLongestStreak = (streakResult as any)?.longest_streak || currentStreak?.longest_streak || 1

@@ -27,7 +27,8 @@ interface Revision {
 export default function EditBlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params)
   const router = useRouter()
-  const { session } = useAuth()
+  // Session cookie carries auth; the server checks the admin role.
+  const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
@@ -61,14 +62,12 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ slug: s
   useEffect(() => {
     fetchPost()
     fetchCategories()
-  }, [slug, session])
+  }, [slug, user])
 
   async function fetchPost() {
-    if (!session?.access_token) return
+    if (!user) return
     try {
-      const res = await fetch(`/api/blog/${slug}?view=false`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
+      const res = await fetch(`/api/blog/${slug}?view=false`)
       const data = await res.json()
       if (data.success && data.data) {
         const post = data.data
@@ -140,10 +139,7 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ slug: s
     try {
       const res = await fetch(`/api/blog/${slug}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
           newSlug: formData.slug !== slug ? formData.slug : undefined,
@@ -174,10 +170,7 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ slug: s
     if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) return
     
     try {
-      const res = await fetch(`/api/blog/${slug}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${session?.access_token}` },
-      })
+      const res = await fetch(`/api/blog/${slug}`, { method: 'DELETE' })
       if (res.ok) {
         router.push('/admin/blog')
       }

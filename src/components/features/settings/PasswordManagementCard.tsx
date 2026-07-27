@@ -4,63 +4,57 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Lock, AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/components/providers/AuthProvider'
+import { api } from '@/lib/api/client'
+
+/** Matches the server-side floor in /api/auth/update-password. */
+const MIN_PASSWORD_LENGTH = 10
 
 export function PasswordManagementCard() {
+  const { user, loading: authLoading } = useAuth()
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
-  const [userEmail, setUserEmail] = useState('')
+  // Every account is email + password now: Google sign-in has not been
+  // reimplemented on self-hosted auth, so there is no OAuth-only case to handle.
   const [isOAuthOnly, setIsOAuthOnly] = useState(false)
-  const [checkingAuth, setCheckingAuth] = useState(true)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
-  // Get user info on mount
+  const userEmail = user?.email ?? ''
+  const checkingAuth = authLoading
+
   useEffect(() => {
-    const getUserInfo = async () => {
-      try {
-        const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        
-        if (user) {
-          setUserEmail(user.email || '')
-          
-          // Check if user is OAuth-only (has google provider but no email provider)
-          const identities = user.identities || []
-          const hasGoogle = identities.some(i => i.provider === 'google')
-          const hasEmail = identities.some(i => i.provider === 'email')
-          
-          console.log('🔍 PasswordManagementCard - User identities:', {
-            email: user.email,
-            identities: identities.map(i => ({ provider: i.provider, id: i.id })),
-            hasGoogle,
-            hasEmail
-          })
-          
-          setIsOAuthOnly(hasGoogle && !hasEmail)
+    let cancelled = false
+
+    // Asks the server rather than inspecting a client-side token: the client can
+    // no longer see its own session, which is the point of the httpOnly cookie.
+    fetch('/api/auth/provider-status', { credentials: 'same-origin' })
+      .then((response) => response.json())
+      .then((payload) => {
+        if (!cancelled && payload?.success) {
+          setIsOAuthOnly(Boolean(payload.data?.isOAuthOnly))
         }
-      } catch (err) {
-        console.error('Error getting user info:', err)
-      } finally {
-        setCheckingAuth(false)
-      }
+      })
+      .catch(() => undefined)
+
+    return () => {
+      cancelled = true
     }
-    
-    getUserInfo()
   }, [])
 
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (newPassword !== confirmPassword) {
       setError('Passwords do not match')
       return
     }
 
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters')
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
       return
     }
 
@@ -68,39 +62,27 @@ export function PasswordManagementCard() {
     setError('')
     setSuccess('')
 
-    try {
-      const supabase = createClient()
-      const { error } = await supabase.auth.updateUser({ password: newPassword })
+    // The current password is required whenever one exists, even though the session
+    // already proves identity, so that a borrowed logged-in browser cannot be used
+    // to lock the real owner out. A Google-only account has no password yet, so the
+    // server accepts the first one on the strength of the session alone.
+    const result = await api.auth.updatePassword(isOAuthOnly ? '' : currentPassword, newPassword)
 
-      if (error) {
-        console.error('Update password error:', error)
-        setError(error.message || 'Failed to set password')
-      } else {
-        setSuccess(
-          isOAuthOnly 
-            ? 'Password set successfully! You can now sign in with email and password.'
-            : 'Password updated successfully!'
-        )
-        setShowPasswordForm(false)
-        setNewPassword('')
-        setConfirmPassword('')
-        
-        // Update OAuth status after setting password
-        if (isOAuthOnly) {
-          setIsOAuthOnly(false)
-        }
-        
-        // Trigger a refresh of the security overview with password status
-        window.dispatchEvent(new CustomEvent('password-updated', { 
-          detail: { hasPassword: true } 
-        }))
-      }
-    } catch (err) {
-      console.error('Set password error:', err)
-      setError('Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
+    if (!result.success) {
+      setError(result.error || 'Failed to update password')
+    } else {
+      setSuccess(result.data?.message || 'Password updated successfully.')
+      setShowPasswordForm(false)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+
+      window.dispatchEvent(
+        new CustomEvent('password-updated', { detail: { hasPassword: true } })
+      )
     }
+
+    setLoading(false)
   }
 
   if (checkingAuth) {
@@ -207,28 +189,53 @@ export function PasswordManagementCard() {
           </>
         ) : (
           <form onSubmit={handleSetPassword} className="space-y-4">
+            {/* Hidden for Google-only accounts: there is no current password to
+                enter, and asking for one would make it impossible to set the first. */}
+            {!isOAuthOnly && (
+              <div>
+                <label htmlFor="current-password" className="mb-2 block text-sm font-medium text-foreground">
+                  Current Password
+                </label>
+                <input
+                  id="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter your current password"
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  required
+                  disabled={loading}
+                />
+              </div>
+            )}
+
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor="new-password" className="mb-2 block text-sm font-medium text-foreground">
                 New Password
               </label>
               <input
+                id="new-password"
                 type="password"
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password (min 8 characters)"
+                placeholder={`Enter new password (min ${MIN_PASSWORD_LENGTH} characters)`}
                 className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
                 disabled={loading}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium text-foreground">
                 Confirm Password
               </label>
               <input
+                id="confirm-password"
                 type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"

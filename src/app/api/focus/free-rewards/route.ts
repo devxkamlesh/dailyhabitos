@@ -18,20 +18,13 @@ import { z } from 'zod'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 const freeRewardsSchema = z.object({
   duration_minutes: z.number().min(1).max(180),
   xp: z.number().min(0).max(100),
   coins: z.number().min(0).max(5),
 })
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 export async function POST(req: NextRequest) {
   const requestId = generateRequestId()

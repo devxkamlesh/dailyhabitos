@@ -1,6 +1,6 @@
 import webpush from 'web-push'
 import { Resend } from 'resend'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
 
 // Initialize VAPID
 if (process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {

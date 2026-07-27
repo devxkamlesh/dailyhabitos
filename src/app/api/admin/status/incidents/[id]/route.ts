@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 // GET - Get single incident
 export async function GET(
@@ -7,6 +8,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // SECURITY: this had no check at all. /api/status is the public endpoint.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
+
     const { id } = await params
     const supabase = createServiceClient()
     
@@ -37,14 +44,14 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const userSupabase = await createClient()
-    const { data: { user } } = await userSupabase.auth.getUser()
-    
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    // SECURITY: this only checked that the caller was signed in, so any registered
+    // user could rewrite or resolve a public status incident.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
 
+    const { id } = await params
     const body = await request.json()
     const { status, message, severity } = body
 
@@ -75,7 +82,7 @@ export async function PATCH(
           incident_id: id,
           message,
           status: status || 'monitoring',
-          created_by: user.id,
+          created_by: authResult.context.userId,
         })
     }
 
@@ -92,14 +99,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const userSupabase = await createClient()
-    const { data: { user } } = await userSupabase.auth.getUser()
-    
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    // SECURITY: this only checked that the caller was signed in, so any registered
+    // user could delete a status incident.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
 
+    const { id } = await params
     const supabase = createServiceClient()
 
     const { error } = await supabase

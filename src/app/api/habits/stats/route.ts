@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,11 +22,7 @@ export async function GET(request: NextRequest) {
 
     const { userId } = authResult.context!
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
+    const supabase = getServiceClient()
 
     // Get active habits count (V2 schema)
     const { data: habits } = await supabase

@@ -4,20 +4,12 @@
  * Send emails to users directly
  */
 
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAdminAuth } from '@/lib/middleware/admin-auth'
-import { createClient } from '@supabase/supabase-js'
 import { sendEmailNotification } from '@/lib/notifications/service'
 
 export const dynamic = 'force-dynamic'
-
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
 
 export async function POST(request: NextRequest) {
   const authResult = await validateAdminAuth(request)

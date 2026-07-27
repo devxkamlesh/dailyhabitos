@@ -12,19 +12,8 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 import crypto from 'crypto'
-
-function getServiceClient() {
-  // SECURITY: Only use service key, never fall back to anon key for payment processing
-  if (!env.SUPABASE_SERVICE_KEY) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for payment processing')
-  }
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 /**
  * SECURITY FIX: Constant-time signature verification to prevent timing attacks

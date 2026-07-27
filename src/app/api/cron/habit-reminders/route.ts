@@ -7,7 +7,7 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
 import { verifyCronSecret } from '@/lib/middleware/cron-auth'
 
 function addMinutes(time: string, minutes: number): string {

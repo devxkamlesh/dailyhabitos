@@ -1,32 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
-function getServiceClient() {
-  return createSupabaseClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
-
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    // SECURITY: was a hand-rolled role lookup that ignored expires_at, so an admin
+    // whose grant had lapsed could still read the admin roster. validateAdminAuth
+    // checks expiry, the IP allowlist and 2FA, and writes the access to audit_log.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
 
     const serviceClient = getServiceClient()
-    
-    // Check if requester is admin
-    const { data: requesterRole } = await serviceClient
-      .from('user_admin_role')
-      .select('role_key')
-      .eq('user_id', user.id)
-      .single()
-    
-    if (!requesterRole || !['super_admin', 'admin'].includes(requesterRole.role_key)) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
-    }
 
     // Get all admins with user info
     const { data: admins, error } = await serviceClient
@@ -78,22 +64,16 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-
-    const serviceClient = getServiceClient()
-    
-    // Check if requester is super_admin or admin
-    const { data: requesterRole } = await serviceClient
-      .from('user_admin_role')
-      .select('role_key')
-      .eq('user_id', user.id)
-      .single()
-    
-    if (!requesterRole || !['super_admin', 'admin'].includes(requesterRole.role_key)) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    // SECURITY: granting an admin role is the highest-privilege write in the app, and
+    // the previous inline check ignored expires_at — a lapsed admin could still grant
+    // roles, including re-granting their own.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
+
+    const requesterRole = { role_key: authResult.context.role }
+    const serviceClient = getServiceClient()
 
     const body = await request.json()
     const { user_email, role_key, expires_at } = body
@@ -135,13 +115,30 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: targetUser.id,
         role_key,
-        granted_by: user.id,
+        granted_by: authResult.context.userId,
         expires_at: expires_at || null,
       })
       .select()
       .single()
 
     if (error) throw error
+
+    // Granting admin is destructive in the sense that matters: it changes who can
+    // reach every other admin endpoint. It has to leave a trail.
+    await serviceClient.from('audit_log').insert({
+      actor_id: authResult.context.userId,
+      actor_type: 'admin',
+      action: 'admin_role_granted',
+      target_type: 'user_admin_role',
+      target_id: newRole.id,
+      metadata: {
+        target_user_id: targetUser.id,
+        target_user_email: user_email,
+        role_key,
+        expires_at: expires_at || null,
+        granted_by_role: authResult.context.role,
+      },
+    })
 
     return NextResponse.json({ success: true, data: newRole })
   } catch (error) {

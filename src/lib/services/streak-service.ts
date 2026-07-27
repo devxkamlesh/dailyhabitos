@@ -11,8 +11,7 @@
  * PERFORMANCE FIX: Added in-memory caching for streak data
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 // Helper: Local date formatting (not UTC)
 function getLocalDateString(date: Date = new Date()): string {
@@ -144,16 +143,6 @@ async function loadMilestonesFromDatabase() {
       { key: 'streak_365', name: 'Year Legend', xp: 2000, coins: 1000, days: 365 },
     ]
   }
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 // ============================================

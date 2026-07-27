@@ -22,7 +22,9 @@ const priorityColors = {
 }
 
 export function TodayTasks() {
-  const { session } = useAuth()
+  // The session cookie authenticates these fetches; `user` only gates when to
+  // start fetching.
+  const { user } = useAuth()
   const [tasks, setTasks] = useState<Task[]>([])
   const [completedTasks, setCompletedTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
@@ -31,13 +33,11 @@ export function TodayTasks() {
   const [showCompleted, setShowCompleted] = useState(false)
 
   const fetchTasks = useCallback(async (isRefresh = false) => {
-    if (!session?.access_token) return
+    if (!user) return
     if (isRefresh) setRefreshing(true)
 
     try {
-      const res = await fetch('/api/tasks?filter=today_all', {
-        headers: { Authorization: `Bearer ${session.access_token}` }
-      })
+      const res = await fetch('/api/tasks?filter=today_all')
       const data = await res.json()
       if (data.success) {
         const allTasks = data.data || []
@@ -56,7 +56,7 @@ export function TodayTasks() {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [session?.access_token])
+  }, [user])
 
   useEffect(() => {
     fetchTasks()
@@ -69,10 +69,7 @@ export function TodayTasks() {
     try {
       const res = await fetch('/api/tasks/complete', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ task_id: task.id })
       })
       const data = await res.json()

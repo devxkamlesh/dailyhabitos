@@ -3,8 +3,11 @@
  * POST /api/extension/habits/[id]/toggle - Toggle habit completion
  */
 
+export const dynamic = 'force-dynamic'
+
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/db/server'
+import { validateAuth } from '@/lib/middleware/auth'
 
 export async function POST(
   request: NextRequest,
@@ -12,25 +15,19 @@ export async function POST(
 ) {
   try {
     const { id: habitId } = await params
-    const authHeader = request.headers.get('authorization')
-    
-    if (!authHeader?.startsWith('Bearer ')) {
+
+    // Accepts the session cookie or `Authorization: Bearer <session>`.
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const token = authHeader.split(' ')[1]
+    const user = authResult.context.user
     const { completed } = await request.json()
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { global: { headers: { Authorization: `Bearer ${token}` } } }
-    )
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    // Service client: no Supabase JWT exists to drive RLS any more. The habit
+    // ownership check below (.eq('user_id', user.id)) is what enforces access.
+    const supabase = createServiceClient()
 
     // Get today's date
     const now = new Date()

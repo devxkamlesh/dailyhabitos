@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@/lib/db/server'
 import { ProgressPageSkeleton } from '@/components/features/progress/ProgressPageSkeleton'
 import { ProgressPageClient } from '@/components/features/progress'
 
@@ -23,20 +22,7 @@ const MILESTONE_REWARDS: Record<number, { xp: number; coins: number }> = {
 
 // Server-side data fetching
 async function getProgressData() {
-  const cookieStore = await cookies()
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll() {},
-      },
-    }
-  )
+  const supabase = await createClient()
 
   const {
     data: { user },

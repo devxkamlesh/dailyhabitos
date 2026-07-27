@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
 
 export async function GET(req: NextRequest) {
   const requestId = generateRequestId()

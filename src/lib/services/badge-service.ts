@@ -11,8 +11,8 @@
  * - focus_sessions → focus_session
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { query } from '@/lib/db/pg'
 import type { Badge, UserBadge, BadgeRarity, BadgeCategory } from '@/types/database'
 
 // ============================================
@@ -34,13 +34,47 @@ export interface ServiceResult<T> {
 }
 
 // ============================================
-// SUPABASE CLIENT
+// JOINS
 // ============================================
 
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
+/**
+ * `user_achievement` rows with the matching `achievement_definition` nested under
+ * `badge`, which is what `select('*, badge:achievement_definition(*)')` used to produce.
+ *
+ * The adapter has no join planner, so the embed becomes an explicit LEFT JOIN and
+ * `to_jsonb` rebuilds the nested object. Callers keep reading `row.badge.name`.
+ *
+ * ORDER BY and the featured filter come from a closed set of options rather than from
+ * caller strings, so nothing is interpolated into the SQL but the two literal fragments
+ * chosen here. The user id is bound.
+ */
+async function fetchUserAchievements(
+  userId: string,
+  options: {
+    featuredOnly?: boolean
+    orderBy: 'earned_at' | 'display_order'
+    ascending: boolean
+    limit?: number
+  }
+): Promise<Array<Record<string, any>>> {
+  const params: unknown[] = [userId]
+  let sql = `SELECT ua.*,
+                    CASE WHEN ad.key IS NULL THEN NULL ELSE to_jsonb(ad.*) END AS badge
+               FROM user_achievement ua
+               LEFT JOIN achievement_definition ad ON ad.key = ua.achievement_key
+              WHERE ua.user_id = $1`
+
+  if (options.featuredOnly) sql += ' AND ua.is_featured = true'
+
+  const orderColumn = options.orderBy === 'display_order' ? 'ua.display_order' : 'ua.earned_at'
+  sql += ` ORDER BY ${orderColumn} ${options.ascending ? 'ASC' : 'DESC'}`
+
+  if (options.limit !== undefined) {
+    params.push(options.limit)
+    sql += ` LIMIT $${params.length}`
+  }
+
+  return query<Record<string, any>>(sql, params)
 }
 
 // ============================================
@@ -136,17 +170,10 @@ export const badgeService = {
    */
   async getUserBadges(userId: string): Promise<ServiceResult<UserBadge[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_achievement')
-        .select('*, badge:achievement_definition(*)')
-        .eq('user_id', userId)
-        .order('earned_at', { ascending: false })
-
-      if (error) {
-        console.error('Error fetching user badges:', error)
-        return { success: true, data: [] }
-      }
+      const data = await fetchUserAchievements(userId, {
+        orderBy: 'earned_at',
+        ascending: false,
+      })
 
       // Map to UserBadge type (V2 doesn't have is_featured/display_order)
       const userBadges = (data || []).map(d => ({
@@ -171,25 +198,24 @@ export const badgeService = {
    */
   async getFeaturedBadges(userId: string): Promise<ServiceResult<UserBadge[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_achievement')
-        .select('*, badge:achievement_definition(*)')
-        .eq('user_id', userId)
-        .eq('is_featured', true)
-        .order('display_order', { ascending: true })
-        .limit(3)
+      let data: Array<Record<string, any>>
 
-      if (error) {
+      try {
+        data = await fetchUserAchievements(userId, {
+          featuredOnly: true,
+          orderBy: 'display_order',
+          ascending: true,
+          limit: 3,
+        })
+      } catch (error) {
         console.error('Error fetching featured badges:', error)
         // Fallback: return first 3 earned badges if is_featured column doesn't exist
-        const { data: fallbackData } = await supabase
-          .from('user_achievement')
-          .select('*, badge:achievement_definition(*)')
-          .eq('user_id', userId)
-          .order('earned_at', { ascending: false })
-          .limit(3)
-        
+        const fallbackData = await fetchUserAchievements(userId, {
+          orderBy: 'earned_at',
+          ascending: false,
+          limit: 3,
+        })
+
         const userBadges = (fallbackData || []).map((d, index) => ({
           id: d.id,
           user_id: d.user_id,
@@ -340,7 +366,7 @@ export const badgeService = {
       }
 
       // V2: Award badge to user_achievement
-      const { data: userBadge, error } = await supabase
+      const { data: inserted, error } = await supabase
         .from('user_achievement')
         .insert({
           user_id: userId,
@@ -348,10 +374,15 @@ export const badgeService = {
           is_featured: false,
           display_order: 0,
         })
-        .select('*, badge:achievement_definition(*)')
+        .select('*')
         .single()
 
       if (error) throw error
+
+      // The RETURNING clause used to carry `badge:achievement_definition(*)` with it.
+      // That definition row is already in scope as `badge`, loaded above, so nest it
+      // rather than paying for a second read. Same `userBadge.badge` shape as before.
+      const userBadge = { ...inserted, badge }
 
       // Award XP and coins using add_reward RPC with fallback
       if (badge.xp_reward > 0) {
@@ -520,11 +551,21 @@ export const badgeService = {
     try {
       const supabase = getServiceClient()
 
-      const [rewardsData, completionsData, focusData, categoryData, streakData] = await Promise.all([
+      const [rewardsData, completionsData, focusData, categoryRows, streakData] = await Promise.all([
         supabase.from('reward_balance').select('*').eq('user_id', userId).single(),
         supabase.from('habit_completion').select('id', { count: 'exact' }).eq('user_id', userId),
         supabase.from('focus_session').select('duration_minutes').eq('user_id', userId).eq('status', 'completed'),
-        supabase.from('habit_completion').select('habit(category)').eq('user_id', userId),
+        // Was `select('habit(category)')`, whose only purpose was the category of the
+        // parent habit. An explicit join returns it flat, so the tally below reads
+        // `row.category` instead of `row.habit.category`. Nothing outside this method
+        // sees either shape.
+        query<{ category: string | null }>(
+          `SELECT h.category
+             FROM habit_completion hc
+             JOIN habit h ON h.id = hc.habit_id
+            WHERE hc.user_id = $1`,
+          [userId]
+        ),
         supabase.from('habit_streak').select('current_streak, longest_streak').eq('user_id', userId),
       ])
 
@@ -538,8 +579,8 @@ export const badgeService = {
         : 0
 
       const categoryCounts: Record<string, number> = {}
-      for (const log of categoryData.data || []) {
-        const category = (log as { habit?: { category?: string } }).habit?.category
+      for (const log of categoryRows) {
+        const category = log.category
         if (category) {
           categoryCounts[category] = (categoryCounts[category] || 0) + 1
         }

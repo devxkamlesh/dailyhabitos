@@ -1,13 +1,15 @@
 /**
  * Rate Limiting Middleware (V2 Schema)
  * Uses rate_limit_bucket table for distributed rate limiting
- * 
- * SECURITY FIX: Uses anon key only (no service key needed for rate limiting)
- * The rate_limit_bucket table has RLS policies that allow public access
+ *
+ * Backed by the self-hosted Postgres via the PostgREST-shaped adapter. Falls back to
+ * the in-memory bucket (at half the limit) when DATABASE_URL is absent or the query
+ * fails, so a database blip degrades rather than opens the gate.
  */
 
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
+import { isDatabaseConfigured } from '@/lib/db/pg'
 
 // In-memory store for rate limiting (fallback when DB unavailable)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
@@ -132,27 +134,22 @@ function hashString(str: string): string {
 /**
  * Database-backed rate limiting using rate_limit_bucket table (V2)
  * Uses token bucket algorithm
- * 
- * SECURITY: Uses anon key only - rate_limit_bucket table has public RLS policies
- * This is intentional as rate limiting doesn't require elevated privileges
+ *
+ * Runs as `dhos_app` against the self-hosted Postgres. There is no anon/service
+ * split any more, and RLS does not apply, so the bucket key is the whole scope —
+ * which is what it always effectively was.
  */
 async function checkRateLimitDistributed(
   key: string,
   config: RateLimitConfig
 ): Promise<RateLimitResult | null> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    // SECURITY FIX: Only use anon key for rate limiting (no service key needed)
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-    if (!supabaseUrl || !supabaseKey) {
-      console.warn('Rate limiting: Supabase not configured, using in-memory fallback')
+    if (!isDatabaseConfigured()) {
+      console.warn('Rate limiting: DATABASE_URL not configured, using in-memory fallback')
       return null
     }
 
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    })
+    const supabase = getServiceClient()
 
     const now = new Date()
     const nowMs = now.getTime()

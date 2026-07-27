@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
+import { createServiceClient } from '@/lib/db/server'
 import { PLAN_PRICING } from '@/lib/services/plan-service'
 
 export const dynamic = 'force-dynamic'

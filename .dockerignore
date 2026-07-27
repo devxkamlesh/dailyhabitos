@@ -1,0 +1,50 @@
+# Keeps the build context small and, more importantly, keeps secrets out of it.
+# Anything listed here cannot end up in an image layer even by accident.
+
+# Secrets. The build takes public values via --build-arg; real credentials arrive
+# at run time from the compose env file and must never be baked into a layer,
+# because layers are readable by anyone who can pull the image.
+.env
+.env.*
+!.env.local.example
+
+# Installed inside the image by `npm ci` for the right platform. Copying a
+# Windows or macOS node_modules in would break sharp's native binary.
+node_modules
+
+# Build output - regenerated in the builder stage.
+.next
+out
+build
+
+# Version control and CI
+.git
+.github
+.gitignore
+
+# Tests and their output: not run in the image, and they would invalidate the
+# build cache on every edit.
+tests
+coverage
+playwright-report
+test-results
+playwright.config.ts
+jest.config.js
+
+# Docs, deployment configs and database migrations. Migrations are applied with
+# psql against the database, not by the app container.
+docs
+deploy
+supabase
+scripts
+*.md
+!README.md
+
+# Editor and OS noise
+.vscode
+.idea
+.DS_Store
+*.log
+*.bak
+Dockerfile
+.dockerignore

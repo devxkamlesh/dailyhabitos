@@ -3,15 +3,12 @@
  * POST /api/admin/newsletter/campaigns/[id]/send
  */
 
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 import { Resend } from 'resend'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+const supabase = getServiceClient()
 
 // Initialize Resend for email sending
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null

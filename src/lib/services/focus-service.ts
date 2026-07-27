@@ -15,7 +15,7 @@
  * - Abandoned sessions are cleaned up automatically
  */
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
 
 export interface FocusSession {
   id: string

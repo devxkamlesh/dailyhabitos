@@ -8,20 +8,13 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 import { z } from 'zod'
 
 const upgradeSchema = z.object({
   plan: z.enum(['pro', 'premium']),
   durationMonths: z.number().min(1).max(12).default(1),
 })
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 export async function POST(request: NextRequest) {
   try {

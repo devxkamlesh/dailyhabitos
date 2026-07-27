@@ -14,8 +14,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { getServiceClient, type ServerClient } from '@/lib/db/server'
+import { validateSession } from '@/lib/auth/service'
+import { sessionCookieName } from '@/lib/auth/session'
 import { validateIPAllowlist, isIPAllowlistEnabled } from './ip-allowlist'
 
 export type AdminRole = 'super_admin' | 'admin' | 'moderator' | 'support'
@@ -74,26 +75,10 @@ function isRoleExpired(expiresAt: string | null): boolean {
 }
 
 /**
- * Get service client for admin operations
- */
-function getServiceClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  
-  if (!url || !key) {
-    throw new Error('Missing Supabase configuration for admin operations')
-  }
-  
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  })
-}
-
-/**
  * Log admin authentication attempt for audit trail
  */
 async function logAdminAuthAttempt(
-  serviceClient: SupabaseClient,
+  serviceClient: ServerClient,
   userId: string,
   success: boolean,
   role: string | null,
@@ -148,7 +133,7 @@ export async function validateAdminAuth(
   requiredRole: AdminRole = 'admin'
 ): Promise<AdminAuthResult> {
   let userId: string | null = null
-  let serviceClient: SupabaseClient | null = null
+  let serviceClient: ServerClient | null = null
 
   try {
     // 0. Check IP allowlist (if enabled)
@@ -167,26 +152,13 @@ export async function validateAdminAuth(
       }
     }
 
-    // Create Supabase client with request cookies
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll()
-          },
-          setAll() {
-            // Read-only for validation
-          },
-        },
-      }
-    )
+    // 1. Verify user is authenticated against the self-hosted session.
+    //
+    // validateSession also rejects banned accounts, so a banned admin loses access
+    // here as well as on the normal API surface.
+    const user = await validateSession(request.cookies.get(sessionCookieName())?.value)
 
-    // 1. Verify user is authenticated
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    
-    if (authError || !user) {
+    if (!user) {
       return {
         success: false,
         error: 'Unauthorized',

@@ -7,19 +7,28 @@ import {
   LayoutDashboard, CheckSquare, Timer, BookOpen, TrendingUp,
   Award, ShoppingCart, Trophy, Users, Bell,
   MessageSquare, Settings, ChevronDown, User, Crown, Package,
-  LogOut, ListTodo, ChevronLeft, ChevronRight,
+  LogOut, ListTodo, ChevronLeft, ChevronRight, BrainCircuit,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useRewards } from '@/lib/hooks/use-rewards'
 import { calculateLevelFromXP } from '@/lib/utils/level-calculator'
-import { createClient } from '@/lib/supabase/client'
+import { api } from '@/lib/api/client'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Logo } from '@/components/shared/Logo'
 import type { AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
 
-interface NavItem { href: string; label: string; icon: React.ComponentType<{ className?: string }> }
+/**
+ * The icon slot accepts the svg props lucide actually takes, so decorative icons can
+ * be marked `aria-hidden` without a cast. Every icon here is decorative: the label
+ * next to it, or the link's aria-label when collapsed, carries the meaning.
+ */
+interface NavItem {
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>
+}
 interface NavSection { title: string; items: NavItem[] }
 
 const navSections: NavSection[] = [
@@ -32,6 +41,7 @@ const navSections: NavSection[] = [
     { href: '/tasks', label: 'Tasks', icon: ListTodo },
     { href: '/focus', label: 'Focus Timer', icon: Timer },
     { href: '/journal', label: 'Journal', icon: BookOpen },
+    { href: '/my-roadmap', label: 'My Roadmap', icon: BrainCircuit },
   ]},
   { title: 'Achievements', items: [
     { href: '/achievements', label: 'Badges', icon: Award },
@@ -83,18 +93,25 @@ const NavSectionComponent = memo(function NavSectionComponent({
 
           return (
             <div key={item.href} className="relative group">
+              {/*
+                Collapsed, the visible label is a hover-only tooltip, which a screen
+                reader and a keyboard user never see. aria-label is the only name this
+                link has.
+              */}
               <Link
                 href={item.href}
-                className={`flex items-center justify-center rounded-xl p-3 transition-all ${
+                aria-label={planTag ? `${item.label} (${planTag === 'pro' ? 'Pro' : 'Premium'} plan)` : item.label}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center justify-center rounded-xl p-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isActive 
                     ? 'bg-primary text-white shadow-lg shadow-primary/20' 
                     : 'text-foreground hover:bg-surface'
                 }`}
               >
-                <Icon className="h-7 w-7" {...({ strokeWidth: 1.5 } as any)} />
+                <Icon className="h-7 w-7" strokeWidth={1.5} aria-hidden />
               </Link>
-              {/* Tooltip */}
-              <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+              {/* Tooltip. Decorative duplicate of the aria-label above. */}
+              <div aria-hidden className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                 <span className="text-xs font-medium text-foreground">{item.label}</span>
                 {planTag && (
                   <span className={`ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded ${
@@ -115,13 +132,16 @@ const NavSectionComponent = memo(function NavSectionComponent({
   return (
     <div className="mb-1">
       <button
+        type="button"
         onClick={onToggle}
-        className={`flex w-full items-center justify-between px-3 py-2 text-xs font-semibold tracking-wide rounded-xl transition-colors ${
+        aria-expanded={isOpen}
+        className={`flex w-full items-center justify-between px-3 py-2 text-xs font-semibold tracking-wide rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           hasActiveItem ? 'text-primary' : 'text-foreground-muted hover:text-foreground'
         }`}
       >
         <span>{section.title}</span>
         <motion.div
+          aria-hidden
           animate={{ rotate: isOpen ? 0 : -90 }}
           transition={{ duration: 0.2 }}
         >
@@ -147,13 +167,14 @@ const NavSectionComponent = memo(function NavSectionComponent({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                       isActive 
                         ? 'bg-primary text-white shadow-lg shadow-primary/20' 
                         : 'text-foreground hover:bg-surface hover:scale-[1.02]'
                     }`}
                   >
-                    <Icon className="h-[18px] w-[18px]" />
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
                     <span className="flex-1">{item.label}</span>
                     {planTag === 'pro' && !isActive && (
                       <span className="px-1.5 py-0.5 bg-accent-purple/15 text-accent-purple text-[10px] font-semibold rounded-md">PRO</span>
@@ -175,7 +196,7 @@ const NavSectionComponent = memo(function NavSectionComponent({
 
 export function Sidebar() {
   const { enabledRoutes, managedRoutes, planTags } = useSidebarFeatures()
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
   const { rewards } = useRewards()
   const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits & Goals'])
   const [mounted, setMounted] = useState(false)
@@ -222,28 +243,33 @@ export function Sidebar() {
     localStorage.setItem('sidebar_collapsed', String(newCollapsed))
   }
 
-  // Fetch avatar config and display name from user_profile
+  // Avatar config and display name live on user_profile, which the browser cannot
+  // read directly any more. GET /api/profile returns both, resolved from the session
+  // cookie server-side, so there is no user id to pass.
   useEffect(() => {
     if (!user?.id) return
 
-    const fetchProfileData = async () => {
-      const supabase = createClient()
-      const { data } = await supabase
-        .from('user_profile')
-        .select('avatar_config, display_name, username')
-        .eq('user_id', user.id)
-        .single()
+    let cancelled = false
 
-      if (data) {
-        if (data.avatar_config) {
-          setAvatarConfig(data.avatar_config as { style: AvatarStyle; seed: string })
-        }
-        // Priority: display_name → username → fullName from auth → email
-        setDisplayName(data.display_name || data.username || user.fullName || user.email?.split('@')[0] || 'User')
+    const fetchProfileData = async () => {
+      const response = await api.profile.get()
+      if (cancelled || !response.success || !response.data) return
+
+      const profile = response.data
+      if (profile.avatar_config) {
+        setAvatarConfig(profile.avatar_config as { style: AvatarStyle; seed: string })
       }
+      // Priority: display_name → username → fullName from auth → email
+      setDisplayName(
+        profile.display_name || profile.username || user.fullName || user.email?.split('@')[0] || 'User'
+      )
     }
 
-    fetchProfileData()
+    void fetchProfileData()
+
+    return () => {
+      cancelled = true
+    }
   }, [user?.id, user?.fullName, user?.email])
 
   useEffect(() => {
@@ -259,9 +285,11 @@ export function Sidebar() {
   }
 
   const handleLogout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    // Deletes the session row server-side, not just a local cookie, so the token
+    // is dead even if a copy of it was captured.
+    await signOut()
     router.push('/login')
+    router.refresh()
   }
 
   // Get user initials for avatar
@@ -286,7 +314,7 @@ export function Sidebar() {
   // Prevent hydration mismatch by not rendering until mounted
   if (!mounted) {
     return (
-      <aside className="hidden h-screen w-64 flex-shrink-0 border-r border-border bg-background lg:block">
+      <aside aria-label="Sidebar" aria-busy="true" className="hidden h-screen w-64 flex-shrink-0 border-r border-border bg-background lg:block">
         <div className="flex h-full flex-col">
           {/* Logo Skeleton */}
           <div className="flex h-14 items-center border-b border-border px-5">
@@ -332,7 +360,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className={`hidden h-screen flex-shrink-0 border-r border-border bg-background lg:block transition-[width] duration-200 ease-in-out ${
+    <aside aria-label="Sidebar" className={`hidden h-screen flex-shrink-0 border-r border-border bg-background lg:block transition-[width] duration-200 ease-in-out ${
       isCollapsed ? 'w-20' : 'w-64'
     }`}>
       <div className="flex h-full flex-col">
@@ -340,20 +368,23 @@ export function Sidebar() {
         <div className="flex h-14 items-center border-b border-border px-3 justify-between">
           {!isCollapsed && <Logo href="/dashboard" size="md" />}
           <button
+            type="button"
             onClick={toggleCollapse}
-            className={`p-2 rounded-lg hover:bg-surface transition-colors ${isCollapsed ? 'mx-auto' : ''}`}
+            aria-label={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
+            aria-expanded={!isCollapsed}
+            className={`p-2 rounded-lg hover:bg-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isCollapsed ? 'mx-auto' : ''}`}
             title={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
           >
             {isCollapsed ? (
-              <ChevronRight className="h-5 w-5 text-foreground-muted" />
+              <ChevronRight className="h-5 w-5 text-foreground-muted" aria-hidden />
             ) : (
-              <ChevronLeft className="h-5 w-5 text-foreground-muted" />
+              <ChevronLeft className="h-5 w-5 text-foreground-muted" aria-hidden />
             )}
           </button>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto scrollbar-slim p-3">
+        <nav aria-label="Main" className="flex-1 overflow-y-auto scrollbar-slim p-3">
           {navSections.map((section, index) => (
             <NavSectionComponent 
               key={section.title} 
@@ -415,22 +446,25 @@ export function Sidebar() {
           {isCollapsed ? (
             <div className="relative group">
               <button
+                type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center justify-center rounded-xl p-3 text-red-500 hover:bg-red-500/10 transition-colors"
+                aria-label="Logout"
+                className="w-full flex items-center justify-center rounded-xl p-3 text-accent-error hover:bg-accent-error/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-error"
               >
-                <LogOut className="h-7 w-7" strokeWidth={1.5} />
+                <LogOut className="h-7 w-7" strokeWidth={1.5} aria-hidden />
               </button>
-              {/* Tooltip */}
-              <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
-                <span className="text-xs font-medium text-red-500">Logout</span>
+              {/* Tooltip. Decorative duplicate of the aria-label above. */}
+              <div aria-hidden className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                <span className="text-xs font-medium text-accent-error">Logout</span>
               </div>
             </div>
           ) : (
             <button
+              type="button"
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+              className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm text-accent-error hover:bg-accent-error/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-error"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden />
               <span>Logout</span>
             </button>
           )}

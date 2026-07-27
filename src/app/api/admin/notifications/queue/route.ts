@@ -7,28 +7,14 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
-import { validateAuth } from '@/lib/middleware/auth'
-
-async function isAdmin(userId: string): Promise<boolean> {
-  const supabase = createServiceClient()
-  const { data } = await supabase
-    .from('user_admin_role')
-    .select('role_key')
-    .eq('user_id', userId)
-    .single()
-  return data?.role_key === 'super_admin' || data?.role_key === 'admin'
-}
+import { createServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 export async function GET(req: NextRequest) {
   try {
-    const authResult = await validateAuth(req)
+    const authResult = await validateAdminAuth(req)
     if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!(await isAdmin(authResult.context.userId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return adminAuthError(authResult)
     }
 
     const supabase = createServiceClient()
@@ -54,13 +40,9 @@ export async function GET(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const authResult = await validateAuth(req)
+    const authResult = await validateAdminAuth(req)
     if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!(await isAdmin(authResult.context.userId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return adminAuthError(authResult)
     }
 
     const supabase = createServiceClient()

@@ -1,36 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
-
-function getServiceClient() {
-  return createSupabaseClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
+import { getServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-
-    const serviceClient = getServiceClient()
-    
-    // Check if requester is super_admin or admin
-    const { data: requesterRole } = await serviceClient
-      .from('user_admin_role')
-      .select('role_key')
-      .eq('user_id', user.id)
-      .single()
-    
-    if (!requesterRole || !['super_admin', 'admin'].includes(requesterRole.role_key)) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    // SECURITY: the previous inline check ignored expires_at, so an admin whose grant
+    // had lapsed could still edit admin roles.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
+
+    const { id } = await params
+    const requesterRole = { role_key: authResult.context.role }
+    const serviceClient = getServiceClient()
 
     // Get target admin role
     const { data: targetRole } = await serviceClient
@@ -68,6 +54,21 @@ export async function PUT(
 
     if (error) throw error
 
+    await serviceClient.from('audit_log').insert({
+      actor_id: authResult.context.userId,
+      actor_type: 'admin',
+      action: 'admin_role_updated',
+      target_type: 'user_admin_role',
+      target_id: id,
+      metadata: {
+        target_user_id: targetRole.user_id,
+        previous_role_key: targetRole.role_key,
+        new_role_key: role_key || targetRole.role_key,
+        expires_at: expires_at ?? null,
+        updated_by_role: authResult.context.role,
+      },
+    })
+
     return NextResponse.json({ success: true, data: updated })
   } catch (error) {
     console.error('Error updating admin:', error)
@@ -80,23 +81,15 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
-
-    const serviceClient = getServiceClient()
-    
-    // Check if requester is super_admin or admin
-    const { data: requesterRole } = await serviceClient
-      .from('user_admin_role')
-      .select('role_key')
-      .eq('user_id', user.id)
-      .single()
-    
-    if (!requesterRole || !['super_admin', 'admin'].includes(requesterRole.role_key)) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    // SECURITY: revoking an admin role previously ran behind an inline check that
+    // ignored expires_at.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
+
+    const { id } = await params
+    const serviceClient = getServiceClient()
 
     // Get target admin role
     const { data: targetRole } = await serviceClient
@@ -115,7 +108,7 @@ export async function DELETE(
     }
 
     // Cannot delete yourself
-    if (targetRole.user_id === user.id) {
+    if (targetRole.user_id === authResult.context.userId) {
       return NextResponse.json({ success: false, error: 'Cannot remove yourself' }, { status: 400 })
     }
 
@@ -125,6 +118,19 @@ export async function DELETE(
       .eq('id', id)
 
     if (error) throw error
+
+    await serviceClient.from('audit_log').insert({
+      actor_id: authResult.context.userId,
+      actor_type: 'admin',
+      action: 'admin_role_revoked',
+      target_type: 'user_admin_role',
+      target_id: id,
+      metadata: {
+        target_user_id: targetRole.user_id,
+        revoked_role_key: targetRole.role_key,
+        revoked_by_role: authResult.context.role,
+      },
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

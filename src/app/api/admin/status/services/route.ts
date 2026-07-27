@@ -1,9 +1,16 @@
-import { NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { createServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 // GET - List all services
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    // SECURITY: this had no check at all. The public status page reads /api/status.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
+
     const supabase = createServiceClient()
     
     const { data: services, error } = await supabase

@@ -1,163 +1,111 @@
+/**
+ * GET /auth/callback - Google redirects back here
+ *
+ * Replaces the Supabase version, which called `exchangeCodeForSession` and let
+ * Supabase own the session. This exchanges the code with Google directly and issues
+ * our own session cookie.
+ *
+ * The path is unchanged so the redirect URI already registered in Google Cloud
+ * Console keeps working.
+ *
+ * Note: if you are reading this because an old tab hit this URL with a UUID-looking
+ * `code`, that was a Supabase PKCE code, not a Google one. Those cannot be redeemed
+ * any more and land on /login with an error.
+ */
+
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
+import {
+  exchangeCode,
+  googleConfig,
+  OAUTH_RETURN_COOKIE,
+  OAUTH_STATE_COOKIE,
+  OAUTH_VERIFIER_COOKIE,
+  statesMatch,
+} from '@/lib/auth/google'
+import { signInWithGoogle } from '@/lib/auth/service'
+import { sessionCookieName, sessionCookieOptions } from '@/lib/auth/session'
+import { clientIp } from '@/lib/auth/request'
+import { logger } from '@/lib/middleware/logging'
 
-// Generate username from name
-function generateUsername(fullName: string, email: string): string {
-  if (!fullName || fullName.trim() === '') {
-    return email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '')
+/** Clears the three flow cookies. They are single-use whatever the outcome. */
+function clearFlowCookies(response: NextResponse): NextResponse {
+  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, OAUTH_RETURN_COOKIE]) {
+    response.cookies.set(name, '', { path: '/', maxAge: 0 })
   }
-  const nameParts = fullName.trim().split(/\s+/)
-  if (nameParts.length >= 2) {
-    return `${nameParts[0]}${nameParts[nameParts.length - 1]}`.toLowerCase().replace(/[^a-z0-9_]/g, '')
-  }
-  return nameParts[0].toLowerCase().replace(/[^a-z0-9_]/g, '')
+  return response
 }
 
-// Ensure username is unique
-async function ensureUniqueUsername(supabase: any, baseUsername: string): Promise<string> {
-  let username = baseUsername.slice(0, 20)
-  let attempts = 0
-  while (attempts < 5) {
-    const { data: existing } = await supabase
-      .from('user_profile')
-      .select('user_id')
-      .eq('username', username)
-      .single()
-    if (!existing) return username
-    username = `${baseUsername.slice(0, 15)}${Math.floor(Math.random() * 9999)}`
-    attempts++
-  }
-  return `${baseUsername.slice(0, 14)}${Date.now().toString().slice(-6)}`
+function fail(request: NextRequest, reason: string): NextResponse {
+  const url = new URL('/login', request.url)
+  url.searchParams.set('error', reason)
+  return clearFlowCookies(NextResponse.redirect(url))
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url)
-  const code = searchParams.get('code')
-  const type = searchParams.get('type')
-  const next = searchParams.get('next') ?? '/dashboard'
-  const error = searchParams.get('error')
-  const errorDescription = searchParams.get('error_description')
+  const params = request.nextUrl.searchParams
 
-  // Handle errors from Supabase
-  if (error) {
-    console.error('Auth callback error:', error, errorDescription)
-    return NextResponse.redirect(`${origin}/login?error=${error}`)
+  // The user pressed Cancel, or Google refused.
+  const oauthError = params.get('error')
+  if (oauthError) {
+    return fail(request, oauthError === 'access_denied' ? 'google_cancelled' : 'google_failed')
   }
 
-  // Handle password recovery flow - redirect to reset password page
-  // Recovery links use hash-based tokens, so we redirect to the page that will handle them
-  if (type === 'recovery') {
-    return NextResponse.redirect(`${origin}/reset-password?mode=update`)
+  const config = googleConfig()
+  if (!config) return fail(request, 'google_unavailable')
+
+  const code = params.get('code')
+  if (!code) return fail(request, 'google_failed')
+
+  // CSRF check. Without it, an attacker can feed a victim's browser their own
+  // authorization code and have the victim silently signed into the attacker's
+  // account.
+  const stateCookie = request.cookies.get(OAUTH_STATE_COOKIE)?.value
+  if (!statesMatch(params.get('state'), stateCookie)) {
+    logger.error('Google callback state mismatch')
+    return fail(request, 'google_state')
   }
 
-  if (code) {
-    const supabase = await createClient()
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-    
-    if (!error && data.user) {
-      // Check if user has 2FA enabled
-      try {
-        const serviceClient = createServiceClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-        )
+  const codeVerifier = request.cookies.get(OAUTH_VERIFIER_COOKIE)?.value
+  if (!codeVerifier) return fail(request, 'google_expired')
 
-        const { data: twoFactorData } = await serviceClient
-          .from('user_two_factor')
-          .select('is_enabled, is_verified')
-          .eq('user_id', data.user.id)
-          .single()
+  try {
+    const identity = await exchangeCode(config, code, codeVerifier)
+    if (!identity) return fail(request, 'google_failed')
 
-        if (twoFactorData?.is_enabled && twoFactorData?.is_verified) {
-          // User has 2FA enabled, redirect to 2FA validation page
-          return NextResponse.redirect(`${origin}/auth/2fa-verify?next=${encodeURIComponent(next)}`)
-        }
-      } catch (twoFactorError) {
-        console.error('2FA check error:', twoFactorError)
-        // Continue without 2FA if check fails
-      }
+    const result = await signInWithGoogle({
+      sub: identity.sub,
+      email: identity.email,
+      emailVerified: identity.emailVerified,
+      name: identity.name,
+      picture: identity.picture,
+      userAgent: request.headers.get('user-agent'),
+      ipAddress: clientIp(request),
+    })
 
-      // Ensure profile exists (in case trigger didn't fire)
-      try {
-        const serviceClient = createServiceClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-        )
-
-        // Check if user exists in v2 schema
-        const { data: existingUser } = await serviceClient
-          .from('user')
-          .select('id')
-          .eq('id', data.user.id)
-          .single()
-
-        if (!existingUser) {
-          // Get full name from OAuth metadata
-          const fullName = data.user.user_metadata?.full_name || 
-                          data.user.user_metadata?.name || 
-                          `${data.user.user_metadata?.given_name || ''} ${data.user.user_metadata?.family_name || ''}`.trim() ||
-                          data.user.email?.split('@')[0] || 'User'
-
-          // Generate unique username
-          const baseUsername = generateUsername(fullName, data.user.email || '')
-          const username = await ensureUniqueUsername(serviceClient, baseUsername)
-
-          // Create user record
-          await serviceClient.from('user').insert({
-            id: data.user.id,
-            email: data.user.email,
-            created_at: new Date().toISOString(),
-          })
-
-          // Create user_profile with all fields
-          await serviceClient.from('user_profile').insert({
-            user_id: data.user.id,
-            username: username,
-            display_name: fullName,
-            bio: null,
-            avatar_url: data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null,
-            avatar_config: { style: 'adventurer', seed: username },
-            timezone: 'UTC',
-            social_links: {},
-            privacy_level: 'public',
-            show_on_leaderboard: true,
-            is_public: true,
-          })
-
-          // Create reward_balance
-          await serviceClient.from('reward_balance').insert({
-            user_id: data.user.id,
-            xp: 0,
-            total_xp: 0,
-            coins: 100,
-            gems: 0,
-            level: 1,
-            version: 1,
-          })
-
-          // Create user_setting
-          await serviceClient.from('user_setting').insert({
-            user_id: data.user.id,
-            theme: 'system',
-            language: 'en',
-            notifications_enabled: true,
-            email_notifications: true,
-            sound_enabled: true,
-            haptic_enabled: true,
-          })
-        }
-      } catch (profileError) {
-        console.error('Profile creation error:', profileError)
-        // Continue anyway - profile might exist
-      }
-
-      return NextResponse.redirect(`${origin}${next}`)
+    if (!result.success || !result.data) {
+      // Covers a banned account, an unverified Google address, and an email already
+      // linked to a different Google account. Reported as one generic failure: the
+      // distinctions would tell an attacker which addresses are registered.
+      return fail(request, 'google_denied')
     }
-  }
 
-  // Return the user to an error page with instructions
-  return NextResponse.redirect(`${origin}/login?error=auth_failed`)
+    const returnTo = request.cookies.get(OAUTH_RETURN_COOKIE)?.value
+    const destination =
+      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/dashboard'
+
+    const response = NextResponse.redirect(new URL(destination, request.url))
+
+    response.cookies.set(
+      sessionCookieName(),
+      result.data.cookieValue,
+      sessionCookieOptions(new Date(result.data.expiresAt))
+    )
+
+    return clearFlowCookies(response)
+  } catch (error) {
+    logger.error('Google callback failed', error)
+    return fail(request, 'google_failed')
+  }
 }

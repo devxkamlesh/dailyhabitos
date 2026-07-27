@@ -59,7 +59,10 @@ interface FormState {
 const emptyForm: FormState = { title: '', description: '', priority: 'medium', dueDate: '', dueTime: '', tags: [], tagInput: '', recurring: false, recurrenceRule: 'daily', recurrenceEnd: '' }
 
 export default function TasksPage() {
-  const { session } = useAuth()
+  // No Authorization header on the fetches below: the session is an httpOnly
+  // cookie the browser attaches to same-origin requests on its own. `user` is
+  // only a "is the session loaded yet" gate for rendering.
+  const { user } = useAuth()
   const [tasks, setTasks] = useState<Task[]>([])
   const [stats, setStats] = useState<Stats>({ total: 0, completed: 0, today_xp: 0 })
   const [loading, setLoading] = useState(true)
@@ -92,21 +95,21 @@ export default function TasksPage() {
   }
 
   const fetchTasks = useCallback(async () => {
-    if (!session?.access_token) return
+    if (!user) return
     try {
-      const res = await fetch('/api/tasks?filter=all', { headers: { Authorization: `Bearer ${session.access_token}` } })
+      const res = await fetch('/api/tasks?filter=all')
       const data = await res.json()
       if (data.success) { setTasks(data.data || []); setStats(data.stats || { total: 0, completed: 0, today_xp: 0 }) }
     } catch (e) { console.error('Failed to fetch tasks:', e) }
     finally { setLoading(false) }
-  }, [session?.access_token])
+  }, [user])
 
   useEffect(() => { fetchTasks() }, [fetchTasks])
 
   const fetchPastTasks = async (date: string) => {
-    if (!session?.access_token) return
+    if (!user) return
     try {
-      const res = await fetch(`/api/tasks?filter=date&date=${date}`, { headers: { Authorization: `Bearer ${session.access_token}` } })
+      const res = await fetch(`/api/tasks?filter=date&date=${date}`)
       const data = await res.json()
       if (data.success) setPastTasks(data.data || [])
     } catch (e) { console.error(e) }
@@ -114,11 +117,11 @@ export default function TasksPage() {
 
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!quickAddTitle.trim() || !session?.access_token) return
+    if (!quickAddTitle.trim() || !user) return
     try {
       const res = await fetch('/api/tasks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: quickAddTitle.trim(), priority: 'medium', due_date: today })
       })
       const data = await res.json()
@@ -132,11 +135,11 @@ export default function TasksPage() {
 
   const handleFormAdd = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.title.trim() || !session?.access_token) return
+    if (!formData.title.trim() || !user) return
     try {
       const res = await fetch('/api/tasks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: formData.title.trim(), description: formData.description.trim() || undefined,
           priority: formData.priority, due_date: formData.dueDate || today, due_time: formData.dueTime || undefined,
@@ -169,7 +172,7 @@ export default function TasksPage() {
     setProcessing(prev => new Set(prev).add(task.id))
     try {
       if (task.is_completed) {
-        const res = await fetch(`/api/tasks/complete?task_id=${task.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${session?.access_token}` } })
+        const res = await fetch(`/api/tasks/complete?task_id=${task.id}`, { method: 'DELETE' })
         const data = await res.json()
         if (res.ok && data.success !== false) {
           setTasks(prev => prev.map(t => t.id === task.id ? { ...t, is_completed: false, xp_earned: 0 } : t))
@@ -177,7 +180,7 @@ export default function TasksPage() {
         } else if (data.error) showToast(data.error, 'error')
       } else {
         const res = await fetch('/api/tasks/complete', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ task_id: task.id })
         })
         const data = await res.json()
@@ -199,7 +202,7 @@ export default function TasksPage() {
 
   const handleDeleteTask = async (taskId: string) => {
     try {
-      const res = await fetch(`/api/tasks?id=${taskId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${session?.access_token}` } })
+      const res = await fetch(`/api/tasks?id=${taskId}`, { method: 'DELETE' })
       if (res.ok) {
         const deletedTask = tasks.find(t => t.id === taskId)
         setTasks(prev => prev.filter(t => t.id !== taskId))
@@ -210,10 +213,10 @@ export default function TasksPage() {
   }
 
   const handleDuplicateTask = async (task: Task) => {
-    if (!session?.access_token) return
+    if (!user) return
     try {
       const res = await fetch('/api/tasks', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: task.title, description: task.description, priority: task.priority, due_date: today, due_time: task.due_time, tags: task.tags })
       })
       const data = await res.json()
@@ -222,9 +225,9 @@ export default function TasksPage() {
   }
 
   const handleMoveTask = async (taskId: string, newDueDate: string) => {
-    if (!session?.access_token) return
+    if (!user) return
     try {
-      const res = await fetch('/api/tasks', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ id: taskId, due_date: newDueDate }) })
+      const res = await fetch('/api/tasks', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: taskId, due_date: newDueDate }) })
       if (res.ok) { setTasks(prev => prev.map(t => t.id === taskId ? { ...t, due_date: newDueDate } : t)); showToast('Task moved!', 'success') }
     } catch (e) { console.error(e) }
   }

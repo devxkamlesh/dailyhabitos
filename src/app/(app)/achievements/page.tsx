@@ -1,23 +1,11 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@/lib/db/server'
 import { AchievementsPageSkeleton } from '@/components/features/achievements/AchievementsPageSkeleton'
 import { AchievementsPageClient } from '@/components/features/achievements'
 
 // Server-side data fetching
 async function getAchievementsData() {
-  const cookieStore = await cookies()
-  
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
+  const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null

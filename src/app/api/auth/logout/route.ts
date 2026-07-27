@@ -1,53 +1,32 @@
 /**
- * Logout API Route
- * POST /api/auth/logout - Logout user
+ * POST /api/auth/logout - end the current session
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { signOut } from '@/lib/auth/service'
+import { sessionCookieName, sessionCookieOptions } from '@/lib/auth/session'
+import { logger } from '@/lib/middleware/logging'
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
+    const cookieValue = request.cookies.get(sessionCookieName())?.value
 
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll()
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options)
-            })
-          },
-        },
-      }
-    )
+    // Deletes the server-side row as well as the cookie, so the token is dead
+    // even if a copy of it was captured.
+    await signOut(cookieValue)
 
-    const { error } = await supabase.auth.signOut()
-
-    if (error) {
-      console.error('Logout error:', error)
-      // Still return success - user wants to log out
-    }
-
-    // Create response that clears auth cookies
-    const response = NextResponse.json({ success: true })
-
-    // Clear Supabase auth cookies
-    response.cookies.delete('sb-access-token')
-    response.cookies.delete('sb-refresh-token')
-
+    const response = NextResponse.json({ success: true, data: null })
+    response.cookies.set(sessionCookieName(), '', { ...sessionCookieOptions(), maxAge: 0 })
     return response
   } catch (error) {
-    console.error('Logout error:', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    logger.error('Logout error', error)
+
+    // Even on failure, clear the cookie: leaving the user apparently signed in
+    // after they clicked sign out is the worse outcome.
+    const response = NextResponse.json({ success: true, data: null })
+    response.cookies.set(sessionCookieName(), '', { ...sessionCookieOptions(), maxAge: 0 })
+    return response
   }
 }
-

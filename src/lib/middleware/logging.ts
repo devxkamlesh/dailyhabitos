@@ -9,7 +9,7 @@
  */
 
 import { NextRequest } from 'next/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
@@ -49,20 +49,6 @@ interface PendingApiLog {
 const pendingLogs = new Map<string, PendingApiLog>()
 
 /**
- * Get Supabase service client for logging
- */
-function getServiceClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-  if (!supabaseUrl || !supabaseServiceKey) return null
-
-  return createSupabaseClient(supabaseUrl, supabaseServiceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
-
-/**
  * Get client IP from request
  */
 function getClientIp(request: NextRequest): string | null {
@@ -96,7 +82,6 @@ async function saveApiLogToDb(log: {
   if (log.path.includes('/api/admin/api-logs')) return
 
   const supabase = getServiceClient()
-  if (!supabase) return
 
   try {
     await supabase.from('api_logs').insert(log)
@@ -375,7 +360,6 @@ export const logger = {
     metadata?: Record<string, unknown>
   ): Promise<void> {
     const supabase = getServiceClient()
-    if (!supabase) return
 
     try {
       await supabase.from('security_audit_log').insert({

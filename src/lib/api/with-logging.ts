@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient, createClient } from '@/lib/supabase/server'
+import { createServiceClient, createClient } from '@/lib/db/server'
 
 type ApiHandler = (
   request: NextRequest,

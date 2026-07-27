@@ -12,8 +12,7 @@
  * - Constant-time comparison for codes
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 import crypto from 'crypto'
 import { TOTP } from 'otpauth'
 import QRCode from 'qrcode'
@@ -41,15 +40,6 @@ interface TwoFactorStatus {
   verified: boolean
   backupCodesRemaining: number
   lastUsed: string | null
-}
-
-function getServiceClient() {
-  if (!env.SUPABASE_SERVICE_KEY) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required')
-  }
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 /**
@@ -175,8 +165,19 @@ function getEncryptionKey(): Buffer {
     // CRITICAL: This is a fallback for development only
     // In production, this MUST be set via environment variable
     console.warn('TWO_FACTOR_ENCRYPTION_KEY not set, using derived key (INSECURE for production)')
-    
-    // Derive from service key (not ideal, but better than hardcoded)
+
+    // Derive from service key (not ideal, but better than hardcoded).
+    //
+    // MIGRATION HAZARD, DELIBERATELY LEFT ALONE. Every 2FA secret already in the
+    // database was encrypted with sha256 of whatever this returned at the time. Change
+    // the input and those secrets stop decrypting — every admin locked out of their own
+    // account, with no way back except re-enrolment. So the Supabase variable stays
+    // referenced here even though nothing else reads it.
+    //
+    // The fix is to set TWO_FACTOR_ENCRYPTION_KEY explicitly and re-encrypt the existing
+    // rows in one migration. Until then: keep SUPABASE_SERVICE_ROLE_KEY present in the
+    // deployment environment, unchanged, or 2FA breaks. Dropping it silently falls
+    // through to the hardcoded literal below, which is both a wrong key and a public one.
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'development-fallback-key'
     return crypto.createHash('sha256').update(serviceKey).digest()
   }

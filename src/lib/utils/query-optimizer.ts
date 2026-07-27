@@ -1,9 +1,12 @@
 /**
  * Database Query Optimization Utilities
- * Helper functions for optimizing Supabase queries
+ *
+ * Generic helpers written against the PostgREST-shaped client from @/lib/db/postgrest.
+ * `ServerClient` (what getServiceClient() returns) satisfies `PostgresClient`, so the
+ * call sites pass straight through.
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgresClient } from '@/lib/db/postgrest'
 
 // ============================================
 // Query Batching
@@ -152,7 +155,7 @@ export function paginateQuery<T>(
  * Get total count for pagination
  */
 export async function getPaginatedData<T>(
-  supabase: SupabaseClient,
+  supabase: PostgresClient,
   tableName: string,
   options: PaginationOptions,
   filters?: Record<string, any>
@@ -237,8 +240,8 @@ export function optimizeFilters(
 /**
  * Batch insert/update operations
  */
-export async function batchUpsert<T>(
-  supabase: SupabaseClient,
+export async function batchUpsert<T extends Record<string, any>>(
+  supabase: PostgresClient,
   tableName: string,
   records: T[],
   batchSize: number = 100
@@ -266,7 +269,7 @@ export async function batchUpsert<T>(
  * Prevents N+1 query problem
  */
 export async function fetchWithRelations<T, R>(
-  supabase: SupabaseClient,
+  supabase: PostgresClient,
   mainTable: string,
   relatedTable: string,
   foreignKey: string,

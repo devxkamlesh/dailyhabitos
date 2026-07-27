@@ -9,18 +9,8 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { validateAuth } from '@/lib/middleware/auth'
-
-async function isAdmin(userId: string): Promise<boolean> {
-  const supabase = createServiceClient()
-  const { data } = await supabase
-    .from('user_admin_role')
-    .select('role_key')
-    .eq('user_id', userId)
-    .single()
-  return data?.role_key === 'super_admin' || data?.role_key === 'admin'
-}
+import { createServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 const updateSchema = z.object({
   key: z.string().min(1).max(50).regex(/^[a-z_]+$/).optional(),
@@ -37,13 +27,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await validateAuth(req)
+    const authResult = await validateAdminAuth(req)
     if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!(await isAdmin(authResult.context.userId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return adminAuthError(authResult)
     }
 
     const { id } = await params
@@ -70,13 +56,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await validateAuth(req)
+    const authResult = await validateAdminAuth(req)
     if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!(await isAdmin(authResult.context.userId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return adminAuthError(authResult)
     }
 
     const { id } = await params
@@ -110,13 +92,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await validateAuth(req)
+    const authResult = await validateAdminAuth(req)
     if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!(await isAdmin(authResult.context.userId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return adminAuthError(authResult)
     }
 
     const { id } = await params

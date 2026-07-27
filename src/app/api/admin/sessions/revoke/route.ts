@@ -5,8 +5,8 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/db/server'
+import { revokeAllSessions } from '@/lib/auth/service'
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,22 +45,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create admin client with service role key
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
-
-    // Sign out the user (this will invalidate all their sessions)
-    const { error } = await adminClient.auth.admin.signOut(userId)
-
-    if (error) {
+    // Sign out the user (this will invalidate all their sessions).
+    //
+    // Behaviour is unchanged from the GoTrue `auth.admin.signOut(userId)` this
+    // replaces: that call also killed every session, not just `sessionId`, which is
+    // why the body's sessionId has never been used.
+    try {
+      await revokeAllSessions(userId)
+    } catch (error) {
       console.error('Error revoking session:', error)
       return NextResponse.json(
         { success: false, error: 'Failed to revoke session' },

@@ -1,0 +1,96 @@
+name: CI
+
+# Runs on every push and pull request. Nothing here touches the VPS or the
+# database - see deploy.yml for that.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A second push to the same branch cancels the first. Without this, pushing three
+# times in a minute runs three full builds and the slowest one reports last.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # 22, matching the Dockerfile. Deliberately not `latest`: passing CI on
+          # a Node version production does not run is a false green.
+          node-version: '22'
+          cache: 'npm'
+
+      # `npm ci` fails if package.json and package-lock.json disagree, which is
+      # the point - a lockfile that drifted from the manifest means the deployed
+      # dependency tree is not the reviewed one.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run type-check
+
+      # Errors fail the build; warnings do not. There are ~500 warnings inherited
+      # from the period when `next lint` was broken under Next 16 and nothing was
+      # being checked. eslint.config.mjs documents which rules are downgraded and
+      # why. Errors are held at zero.
+      - name: Lint
+        run: npm run lint
+
+      # Unit tests only. tests/integration/* connect to the real Postgres and
+      # would need production credentials in CI; that trade is not worth it, so
+      # they are run manually against the database instead.
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          # Placeholders. The build imports route modules to collect metadata and
+          # the db layer throws when DATABASE_URL is absent, but nothing connects
+          # during a build, so these only have to parse. No secret is needed to
+          # verify that the app compiles.
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci?sslmode=disable
+          SESSION_SECRET: ci-placeholder-session-secret-000000000000
+          NEXT_PUBLIC_APP_URL: https://dailyhabitos.online
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Only after the code is known good; a broken build should be reported as a
+    # build failure, not as a confusing Docker error.
+    needs: verify
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Builds the real production image so a Dockerfile mistake is caught here
+      # rather than during a deploy. Not pushed anywhere: the VPS builds its own
+      # image, so there is no registry to authenticate against.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+          # GitHub's layer cache, so later runs reuse `npm ci` instead of
+          # redownloading the dependency tree every time.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -46,6 +46,12 @@ export interface SignupRequest {
   fullName: string
 }
 
+/**
+ * The authenticated user as the client sees it.
+ *
+ * Canonical shape: the API routes, the api client, and AuthProvider all use this
+ * one definition so they cannot drift apart.
+ */
 export interface AuthUser {
   id: string
   email: string
@@ -53,22 +59,21 @@ export interface AuthUser {
   avatarUrl: string | null
   plan: 'free' | 'pro' | 'premium'
   isAdmin: boolean
+  isBanned: boolean
+  emailVerified: boolean
   createdAt: string
 }
 
+/**
+ * Login and signup return the user and nothing else.
+ *
+ * There is no token in the body: the session is an httpOnly cookie set on the
+ * response, so it is unreadable from JavaScript and there is nothing to persist
+ * client-side. Sessions are opaque and server-side, so there is no refresh token
+ * either; the cookie's expiry slides forward as it is used.
+ */
 export interface LoginResponse {
   user: AuthUser
-  session: {
-    accessToken: string
-    refreshToken: string
-    expiresAt: number
-  }
-}
-
-export interface RefreshTokenResponse {
-  accessToken: string
-  refreshToken: string
-  expiresAt: number
 }
 
 // ============================================

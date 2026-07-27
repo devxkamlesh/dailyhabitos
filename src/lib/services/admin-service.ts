@@ -13,8 +13,8 @@
  * This service is ADMIN ONLY - all methods require admin verification.
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { query } from '@/lib/db/pg'
 
 // ============================================
 // TYPES
@@ -141,19 +141,6 @@ export interface PaginatedResult<T> {
 
 
 // ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
-}
-
-// ============================================
 // ADMIN SERVICE
 // ============================================
 
@@ -189,19 +176,24 @@ export const adminService = {
    */
   async getAdminDetails(userId: string): Promise<ServiceResult<{ role: string; permissions: string[] }>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_admin_role')
-        .select('role_key, admin_role:role_key(permissions)')
-        .eq('user_id', userId)
-        .or('expires_at.is.null,expires_at.gt.now()')
-        .limit(1)
-        .single()
+      // Was `.select('role_key, admin_role:role_key(permissions)')`. The adapter has no
+      // join planner, so the role -> permissions lookup is an explicit JOIN. Only
+      // `{ role, permissions }` ever left this method, so no caller shape changes.
+      const rows = await query<{ role_key: string; permissions: unknown }>(
+        `SELECT r.role_key, ar.permissions
+           FROM user_admin_role r
+           LEFT JOIN admin_role ar ON ar.key = r.role_key
+          WHERE r.user_id = $1
+            AND (r.expires_at IS NULL OR r.expires_at > NOW())
+          LIMIT 1`,
+        [userId]
+      )
 
-      if (error) throw error
+      const row = rows[0]
+      if (!row) throw new Error('Not an admin')
 
-      const permissions = (data.admin_role as { permissions?: string[] })?.permissions || []
-      return { success: true, data: { role: data.role_key, permissions } }
+      const permissions = Array.isArray(row.permissions) ? (row.permissions as string[]) : []
+      return { success: true, data: { role: row.role_key, permissions } }
     } catch {
       return { success: false, error: 'Not an admin' }
     }
@@ -230,36 +222,78 @@ export const adminService = {
     }
   ): Promise<ServiceResult<PaginatedResult<AdminUser>>> {
     try {
-      const supabase = getServiceClient()
       const offset = (page - 1) * pageSize
 
-      // V2: Query user table with joins to user_profile, user_subscription, habit
-      let query = supabase
-        .from('user')
-        .select('*, user_profile(*), user_subscription(plan), habit(count)', { count: 'exact' })
+      // Was `select('*, user_profile(*), user_subscription(plan), habit(count)')`. The
+      // adapter has no join planner, so this is explicit SQL that rebuilds the same row
+      // shape the embed produced: `user_profile` a nested object, `user_subscription` and
+      // `habit` arrays. The mapping below is therefore untouched.
+      //
+      // `SELECT u.*` rather than a column list on purpose: the mapping reads
+      // ban_reason / banned_at / last_sign_in, which are not columns on `user` in the v4
+      // schema. A star keeps them undefined exactly as before instead of turning a known
+      // schema gap into a hard query error.
+      const conditions: string[] = []
+      const params: unknown[] = []
 
-      // Apply filters
       if (filters?.search) {
-        query = query.or(`email.ilike.%${filters.search}%,user_profile.display_name.ilike.%${filters.search}%,user_profile.username.ilike.%${filters.search}%`)
+        params.push(`%${filters.search}%`)
+        const placeholder = `$${params.length}`
+        conditions.push(
+          `(u.email ILIKE ${placeholder} OR p.display_name ILIKE ${placeholder} OR p.username ILIKE ${placeholder})`
+        )
       }
 
       if (filters?.status === 'banned') {
-        query = query.eq('is_banned', true)
+        conditions.push('u.is_banned = true')
       } else if (filters?.status === 'active') {
-        query = query.eq('is_banned', false)
+        conditions.push('u.is_banned = false')
       }
 
-      // Sorting
-      const sortBy = filters?.sortBy || 'created_at'
-      const sortOrder = filters?.sortOrder || 'desc'
-      query = query.order(sortBy, { ascending: sortOrder === 'asc' })
+      const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
-      // Pagination
-      query = query.range(offset, offset + pageSize - 1)
+      // ORDER BY cannot be parameterised, so the sort key is resolved through a map.
+      // An unexpected value falls back to created_at instead of reaching the query.
+      const sortColumns: Record<string, string> = {
+        created_at: 'u.created_at',
+        last_sign_in: 'u.last_sign_in',
+        habits_count: 'habits_count',
+      }
+      const sortColumn = sortColumns[filters?.sortBy ?? 'created_at'] ?? 'u.created_at'
+      const sortDirection = filters?.sortOrder === 'asc' ? 'ASC' : 'DESC'
 
-      const { data, error, count } = await query
+      const data = await query<Record<string, any>>(
+        `SELECT u.*,
+                CASE WHEN p.user_id IS NULL THEN NULL ELSE to_jsonb(p.*) END AS user_profile,
+                COALESCE(s.subscriptions, '[]'::jsonb) AS user_subscription,
+                jsonb_build_array(jsonb_build_object('count', h.habits_count)) AS habit,
+                h.habits_count
+           FROM "user" u
+           LEFT JOIN user_profile p ON p.user_id = u.id
+           LEFT JOIN LATERAL (
+             SELECT jsonb_agg(jsonb_build_object('plan_key', us.plan_key) ORDER BY us.created_at DESC) AS subscriptions
+               FROM user_subscription us
+              WHERE us.user_id = u.id
+           ) s ON TRUE
+           LEFT JOIN LATERAL (
+             SELECT count(*)::int AS habits_count FROM habit hh WHERE hh.user_id = u.id
+           ) h ON TRUE
+           ${where}
+          ORDER BY ${sortColumn} ${sortDirection}
+          LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, pageSize, offset]
+      )
 
-      if (error) throw error
+      // Counted separately so LIMIT does not truncate the total, which is what the
+      // `count: 'exact'` option used to do.
+      const countRows = await query<{ count: number }>(
+        `SELECT count(*)::int AS count
+           FROM "user" u
+           LEFT JOIN user_profile p ON p.user_id = u.id
+           ${where}`,
+        params
+      )
+      const count = countRows[0]?.count ?? 0
 
       const users: AdminUser[] = (data || []).map((user) => ({
         id: user.id,
@@ -301,14 +335,21 @@ export const adminService = {
     try {
       const supabase = getServiceClient()
 
-      // V2: Get user with profile
-      const { data: userData, error: userError } = await supabase
-        .from('user')
-        .select('*, user_profile(*)')
-        .eq('id', userId)
-        .single()
+      // V2: Get user with profile.
+      // Was `select('*, user_profile(*)')`; the embed becomes a LEFT JOIN and the profile
+      // is folded back into a nested `user_profile` object, so the merge below is unchanged.
+      const userRows = await query<Record<string, any>>(
+        `SELECT u.*,
+                CASE WHEN p.user_id IS NULL THEN NULL ELSE to_jsonb(p.*) END AS user_profile
+           FROM "user" u
+           LEFT JOIN user_profile p ON p.user_id = u.id
+          WHERE u.id = $1
+          LIMIT 1`,
+        [userId]
+      )
 
-      if (userError) throw userError
+      const userData = userRows[0]
+      if (!userData) throw new Error('User not found')
 
       // V2: Get rewards from reward_balance
       const { data: rewards } = await supabase
@@ -539,14 +580,16 @@ export const adminService = {
         .select('*', { count: 'exact', head: true })
         .gte('created_at', monthAgo)
 
-      // V2: Plan distribution from user_subscription
+      // V2: Plan distribution from user_subscription.
+      // The column is plan_key, not plan. Under PostgREST the wrong name came back as a
+      // 400 that this code swallowed, so the distribution always read 100% free.
       const { data: planData } = await supabase
         .from('user_subscription')
-        .select('plan')
+        .select('plan_key')
 
       const byPlan: Record<string, number> = { free: 0, pro: 0, premium: 0 }
       planData?.forEach((p) => {
-        byPlan[p.plan] = (byPlan[p.plan] || 0) + 1
+        byPlan[p.plan_key] = (byPlan[p.plan_key] || 0) + 1
       })
       byPlan.free = (totalUsers || 0) - (byPlan.pro || 0) - (byPlan.premium || 0)
 

@@ -8,7 +8,6 @@ import {
   FileText, Star, Settings, Sparkles, AlertCircle, CheckCircle,
   Calendar, Link2, Share2, BarChart3
 } from 'lucide-react'
-import { useAuth } from '@/lib/hooks/use-auth'
 
 interface Category {
   id: string
@@ -19,7 +18,6 @@ interface Category {
 
 export default function NewBlogPostPage() {
   const router = useRouter()
-  const { session } = useAuth()
   const [saving, setSaving] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [activeTab, setActiveTab] = useState<'content' | 'seo' | 'social' | 'settings'>('content')
@@ -168,10 +166,7 @@ export default function NewBlogPostPage() {
 
       const res = await fetch('/api/blog', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submitData),
       })
 

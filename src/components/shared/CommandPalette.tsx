@@ -19,6 +19,7 @@ import {
   History,
   TrendingUp,
   Command,
+  BrainCircuit,
 } from 'lucide-react'
 
 interface SearchItem {
@@ -40,6 +41,11 @@ const searchItems: SearchItem[] = [
   { id: 'shop', title: 'Shop', description: 'Spend your coins', icon: ShoppingBag, href: '/shop', keywords: ['store', 'buy', 'coins'] },
   { id: 'streak', title: 'Streak', description: 'View your streaks', icon: Flame, href: '/streak', keywords: ['consecutive', 'days', 'chain'] },
   { id: 'journal', title: 'Journal', description: 'Write daily entries', icon: BookOpen, href: '/journal', keywords: ['diary', 'notes', 'write'] },
+  // 'interview' stays in the keywords: the feature is still interview prep, the
+  // route just is not called that any more, and people search for what it does.
+  { id: 'my-roadmap', title: 'My Roadmap', description: 'Spaced-repetition study roadmap', icon: BrainCircuit, href: '/my-roadmap', keywords: ['roadmap', 'interview', 'prep', 'revision', 'flashcards', 'spaced', 'fsrs', 'dsa', 'react', 'learn', 'study'] },
+  { id: 'roadmap-review', title: 'Review due topics', description: 'Start a spaced repetition session', icon: BrainCircuit, href: '/my-roadmap/review', keywords: ['review', 'due', 'recall', 'practice', 'roadmap'] },
+  { id: 'roadmap-mock', title: 'Mock interview', description: 'Run a timed, scored round', icon: BrainCircuit, href: '/my-roadmap/mock', keywords: ['mock', 'timed', 'test', 'exam', 'practice', 'interview'] },
   { id: 'history', title: 'History', description: 'View past activity', icon: History, href: '/history', keywords: ['past', 'log', 'records'] },
   { id: 'friends', title: 'Friends', description: 'Manage your friends', icon: Users, href: '/friends', keywords: ['social', 'connections'] },
   { id: 'leaderboard', title: 'Leaderboard', description: 'See rankings', icon: Trophy, href: '/leaderboard', keywords: ['rank', 'top', 'competition'] },

@@ -8,21 +8,23 @@ function getEnvVar(key: string, required = true): string {
 }
 
 export const env = {
-  SUPABASE_URL: getEnvVar('NEXT_PUBLIC_SUPABASE_URL', false) || '',
-  SUPABASE_ANON_KEY: getEnvVar('NEXT_PUBLIC_SUPABASE_ANON_KEY', false) || '',
-  SUPABASE_SERVICE_KEY: getEnvVar('SUPABASE_SERVICE_ROLE_KEY', false) || '',
   APP_URL: getEnvVar('NEXT_PUBLIC_APP_URL', false) || 'http://localhost:3000',
   NODE_ENV: process.env.NODE_ENV || 'development',
   IS_PRODUCTION: process.env.NODE_ENV === 'production',
 } as const;
 
-// Required env vars for different features
+// Required env vars for different features.
+//
+// `core` used to be the two Supabase keys and `admin` the service-role key. Both are
+// gone: there is one connection string now, and admin work runs on the same `dhos_app`
+// role as everything else. Leaving Supabase in this list would have made the app refuse
+// to start without credentials nothing reads.
 const REQUIRED_ENV_VARS = {
-  core: ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'],
+  core: ['DATABASE_URL'],
   billing: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'],
   webhook: ['RAZORPAY_WEBHOOK_SECRET'],
   cron: ['CRON_SECRET'],
-  admin: ['SUPABASE_SERVICE_ROLE_KEY'],
+  admin: ['DATABASE_URL'],
 } as const;
 
 /**

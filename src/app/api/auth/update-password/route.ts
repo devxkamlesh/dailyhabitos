@@ -1,19 +1,35 @@
 /**
- * Update Password API Route
- * POST /api/auth/update-password - Update password (after reset or authenticated)
+ * POST /api/auth/update-password - change password while signed in
+ *
+ * Requires the current password. The old Supabase version did not: it accepted a
+ * session and a new password, so anyone who reached an unlocked browser could
+ * take the account over permanently.
+ *
+ * On success every OTHER session is revoked and this one is re-issued, which is
+ * how a password change evicts a device you no longer control.
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { z } from 'zod'
+import { changePassword, signOutEverywhereElse } from '@/lib/auth/service'
+import { sessionCookieName } from '@/lib/auth/session'
+import { validateAuth } from '@/lib/middleware/auth'
+import { assertSameOrigin } from '@/lib/auth/request'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { validate, updatePasswordSchema } from '@/lib/validation'
+import { logger } from '@/lib/middleware/logging'
+
+const schema = z.object({
+  // No minimum length: a Google-only account has no current password, and
+  // changePassword decides whether one is required by looking at the stored hash
+  // rather than trusting the request.
+  currentPassword: z.string().max(200),
+  password: z.string().min(10).max(200),
+})
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limiting
     const rateLimitResult = await rateLimit(request, 'auth')
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
@@ -22,70 +38,56 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
-
-    // Validate input
-    const validation = validate(updatePasswordSchema, body)
-    if (!validation.success) {
-      return NextResponse.json(
-        { success: false, error: validation.errors.join(', ') },
-        { status: 400 }
-      )
+    const originError = assertSameOrigin(request)
+    if (originError) {
+      return NextResponse.json({ success: false, error: 'Request rejected' }, { status: 403 })
     }
 
-    const { password } = validation.data
-
-    // Create Supabase client with cookies
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll()
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options)
-            })
-          },
-        },
-      }
-    )
-
-    // Check if user is authenticated
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-
-    if (userError || !user) {
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
       return NextResponse.json(
         { success: false, error: 'Not authenticated' },
-        { status: 401 }
+        { status: authResult.status || 401 }
       )
     }
 
-    // Update password
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
+    const body = await request.json().catch(() => null)
+    const parsed = schema.safeParse(body)
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: error.message },
+        { success: false, error: 'New password must be at least 10 characters.' },
         { status: 400 }
       )
     }
+
+    const userId = authResult.context.userId
+    const result = await changePassword(userId, parsed.data.currentPassword, parsed.data.password)
+
+    if (!result.success) {
+      if (result.error === 'weak_password') {
+        return NextResponse.json(
+          { success: false, error: 'New password must be at least 10 characters.' },
+          { status: 400 }
+        )
+      }
+      return NextResponse.json(
+        { success: false, error: 'Your current password is not correct.' },
+        { status: 400 }
+      )
+    }
+
+    // Keep this browser signed in, drop everything else.
+    await signOutEverywhereElse(userId, request.cookies.get(sessionCookieName())?.value)
 
     return NextResponse.json(
       {
         success: true,
-        message: 'Password updated successfully',
+        data: { message: 'Password updated. Other devices have been signed out.' },
       },
       { headers: getRateLimitHeaders(rateLimitResult) }
     )
   } catch (error) {
-    console.error('Update password error:', error)
+    logger.error('Update password error', error)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }
-
