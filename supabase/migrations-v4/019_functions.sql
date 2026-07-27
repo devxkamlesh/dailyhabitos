@@ -85,17 +85,40 @@ $$;
 -- ---------------------------------------------
 -- update_habit_streak_atomic: streak calc + history + milestones
 -- returns new_streak, longest_streak, streak_bonus
+--
+-- The SELECT ... INTO below reads through the alias `hs`, and that is load-bearing.
+-- This function declares RETURNS TABLE(new_streak, longest_streak, streak_bonus), so
+-- longest_streak is an OUT parameter and therefore a plpgsql variable. An earlier
+-- version selected an unqualified `longest_streak` out of habit_streak; under the
+-- default plpgsql.variable_conflict = error that is ambiguous and every call aborted
+-- with:
+--
+--   ERROR:  column reference "longest_streak" is ambiguous
+--   DETAIL: It could refer to either a PL/pgSQL variable or a table column.
+--
+-- It went unnoticed because the database held no application rows, so nothing had
+-- ever executed this path. Both callers hit it: habit-service.ts on every habit
+-- completion, and complete_habit() below. Aliasing habit_streak as hs and qualifying
+-- the three columns resolves them to columns rather than OUT parameters.
+--
+-- search_path is pinned because this is SECURITY DEFINER and a definer with a
+-- mutable search_path is a privilege-escalation vector.
+--   (Previously carried as supabase/self-hosted/004_fix_update_habit_streak_atomic.sql;
+--    folded in here so the lineage holds exactly one definition of this function.)
 -- ---------------------------------------------
 CREATE OR REPLACE FUNCTION update_habit_streak_atomic(
   p_habit_id UUID, p_user_id UUID, p_completion_date DATE
 ) RETURNS TABLE (new_streak INTEGER, longest_streak INTEGER, streak_bonus INTEGER)
-LANGUAGE plpgsql SECURITY DEFINER AS $$
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE v_last DATE; v_cur INTEGER; v_long INTEGER; v_new INTEGER;
         v_yesterday DATE; v_type VARCHAR(20); v_bonus INTEGER := 0;
 BEGIN
   v_yesterday := p_completion_date - INTERVAL '1 day';
-  SELECT current_streak, longest_streak, last_completion_date
-    INTO v_cur, v_long, v_last FROM habit_streak WHERE habit_id = p_habit_id FOR UPDATE;
+  SELECT hs.current_streak, hs.longest_streak, hs.last_completion_date
+    INTO v_cur, v_long, v_last
+    FROM habit_streak hs WHERE hs.habit_id = p_habit_id FOR UPDATE;
 
   IF NOT FOUND THEN v_cur := 0; v_long := 0; v_last := NULL; END IF;
 
@@ -135,6 +158,16 @@ BEGIN
   RETURN QUERY SELECT v_new, v_long, v_bonus;
 END;
 $$;
+
+-- Explicit rather than relying on Postgres granting EXECUTE to PUBLIC by default,
+-- so the app keeps working if that default is ever revoked. dhos_app is created by
+-- the role block in 000_reset.sql.
+GRANT EXECUTE ON FUNCTION update_habit_streak_atomic(UUID, UUID, DATE) TO dhos_app;
+
+COMMENT ON FUNCTION update_habit_streak_atomic(UUID, UUID, DATE) IS
+'Atomically advances a habit streak. The body selects through the alias hs: an earlier
+version selected an unqualified longest_streak that collided with its own OUT
+parameter, so every call raised "column reference is ambiguous".';
 
 -- ---------------------------------------------
 -- complete_habit: completion + rewards (one transaction)

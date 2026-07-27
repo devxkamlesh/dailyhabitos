@@ -9,7 +9,7 @@
  * - notification settings → user_notification_setting (primary source)
  */
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
 
 export type NotificationType = 
   | 'habit_reminder' 

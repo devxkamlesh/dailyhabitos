@@ -3,8 +3,8 @@
  * Following SHOP_FEATURE_SPECIFICATION.md
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { query } from '@/lib/db/pg'
 import type {
   ShopItem,
   UserInventoryItem,
@@ -31,13 +31,55 @@ export interface PurchaseResult {
 }
 
 // ============================================
-// SUPABASE CLIENT
+// JOINS
 // ============================================
 
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+/**
+ * `user_inventory` rows with the `shop_item` row nested under `item`, which is what
+ * `select('*, item:shop_item(*)')` produced. The adapter rejects embed syntax because it
+ * has no join planner, so the join is explicit and `to_jsonb` rebuilds the nested object.
+ * Callers keep reading `row.item.type`, `row.item.config`, and so on.
+ *
+ * `userId` is required, not optional: every read of this table is user-owned, and
+ * `dhos_app` holds BYPASSRLS, so this filter is the only thing scoping the result. Making
+ * it a required parameter means a future call site cannot forget it.
+ *
+ * Rows come back as `any`, matching what the Supabase client returned, so the call sites
+ * that reach into `item` keep type-checking exactly as they did.
+ */
+async function fetchInventoryWithItem(options: {
+  userId: string
+  inventoryId?: string
+  equippedOnly?: boolean
+  itemIds?: string[]
+  newestFirst?: boolean
+}): Promise<any[]> {
+  const params: unknown[] = [options.userId]
+  const conditions = ['ui.user_id = $1']
+
+  if (options.inventoryId !== undefined) {
+    params.push(options.inventoryId)
+    conditions.push(`ui.id = $${params.length}`)
+  }
+
+  if (options.equippedOnly) conditions.push('ui.is_equipped = true')
+
+  if (options.itemIds !== undefined) {
+    params.push(options.itemIds)
+    conditions.push(`ui.item_id = ANY($${params.length})`)
+  }
+
+  let sql = `SELECT ui.*,
+                    CASE WHEN si.id IS NULL THEN NULL ELSE to_jsonb(si.*) END AS item
+               FROM user_inventory ui
+               LEFT JOIN shop_item si ON si.id = ui.item_id
+              WHERE ${conditions.join(' AND ')}`
+
+  if (options.newestFirst) sql += ' ORDER BY ui.purchased_at DESC'
+
+  return query<Record<string, any>>(sql, params)
 }
 
 // ============================================
@@ -169,14 +211,7 @@ export const shopService = {
    */
   async getInventory(userId: string): Promise<ServiceResult<UserInventoryItem[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_inventory')
-        .select('*, item:shop_item(*)')
-        .eq('user_id', userId)
-        .order('purchased_at', { ascending: false })
-
-      if (error) throw error
+      const data = await fetchInventoryWithItem({ userId, newestFirst: true })
 
       return { success: true, data: data || [] }
     } catch (error) {
@@ -190,14 +225,7 @@ export const shopService = {
    */
   async getEquippedItems(userId: string): Promise<ServiceResult<UserInventoryItem[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_inventory')
-        .select('*, item:shop_item(*)')
-        .eq('user_id', userId)
-        .eq('is_equipped', true)
-
-      if (error) throw error
+      const data = await fetchInventoryWithItem({ userId, equippedOnly: true })
 
       return { success: true, data: data || [] }
     } catch (error) {
@@ -218,12 +246,7 @@ export const shopService = {
       const supabase = getServiceClient()
 
       // Get the item to check its type
-      const { data: invItem } = await supabase
-        .from('user_inventory')
-        .select('*, item:shop_item(*)')
-        .eq('id', inventoryId)
-        .eq('user_id', userId)
-        .single()
+      const [invItem] = await fetchInventoryWithItem({ userId, inventoryId })
 
       if (!invItem) {
         return { success: false, error: 'Item not found in inventory' }
@@ -306,14 +329,9 @@ export const shopService = {
       const supabase = getServiceClient()
 
       // Get the inventory item
-      const { data: invItem, error: fetchError } = await supabase
-        .from('user_inventory')
-        .select('*, item:shop_item(*)')
-        .eq('id', inventoryId)
-        .eq('user_id', userId)
-        .single()
+      const [invItem] = await fetchInventoryWithItem({ userId, inventoryId })
 
-      if (fetchError || !invItem) {
+      if (!invItem) {
         return { success: false, error: 'Item not found' }
       }
 
@@ -364,15 +382,19 @@ export const shopService = {
     limit: number = 50
   ): Promise<ServiceResult<ShopTransaction[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('shop_transaction')
-        .select('*, item:shop_item(*)')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(limit)
-
-      if (error) throw error
+      // Was `select('*, item:shop_item(*)')`; explicit join, same nested `item` key.
+      // Typed loosely for the same reason as fetchInventoryWithItem: the rows carry a
+      // nested jsonb object and the callers were written against the client's `any`.
+      const data: any[] = await query<Record<string, any>>(
+        `SELECT st.*,
+                CASE WHEN si.id IS NULL THEN NULL ELSE to_jsonb(si.*) END AS item
+           FROM shop_transaction st
+           LEFT JOIN shop_item si ON si.id = st.item_id
+          WHERE st.user_id = $1
+          ORDER BY st.created_at DESC
+          LIMIT $2`,
+        [userId, limit]
+      )
 
       return { success: true, data: data || [] }
     } catch (error) {
@@ -441,14 +463,10 @@ export const shopService = {
       }
       
       const iconPackIds = iconPackItems.map(item => item.id)
-      
-      const { data, error } = await supabase
-        .from('user_inventory')
-        .select('item:shop_item(config)')
-        .eq('user_id', userId)
-        .in('item_id', iconPackIds)
 
-      if (error) throw error
+      // Was `select('item:shop_item(config)')`. Uses the shared join, which returns the
+      // whole item rather than just `config`; the loop below only reads `config`.
+      const data = await fetchInventoryWithItem({ userId, itemIds: iconPackIds })
 
       const icons: string[] = []
       for (const inv of data || []) {

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
 
 export async function GET(req: NextRequest) {
   try {

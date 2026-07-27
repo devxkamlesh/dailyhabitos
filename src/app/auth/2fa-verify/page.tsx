@@ -1,32 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TwoFactorValidation } from '@/components/features/settings/TwoFactorValidation'
-import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/components/providers/AuthProvider'
 
 export default function TwoFactorVerifyPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [loading, setLoading] = useState(true)
+  const { user, loading, signOut } = useAuth()
 
   useEffect(() => {
-    // Check if user is logged in
-    const checkAuth = async () => {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      
-      if (!user) {
-        // Not logged in, redirect to login
-        router.push('/login')
-        return
-      }
-      
-      setLoading(false)
+    // The provider has already asked the server who this is; only redirect once
+    // that answer has arrived, or a signed-in user gets bounced to /login on a
+    // slow first paint.
+    if (!loading && !user) {
+      router.push('/login')
     }
-    
-    checkAuth()
-  }, [router])
+  }, [loading, user, router])
 
   const handleSuccess = () => {
     const next = searchParams.get('next') || '/dashboard'
@@ -35,13 +26,11 @@ export default function TwoFactorVerifyPage() {
   }
 
   const handleCancel = async () => {
-    // Log out user and redirect to login
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    await signOut()
     router.push('/login')
   }
 
-  if (loading) {
+  if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-foreground-muted">Loading...</div>

@@ -1,25 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+export const dynamic = 'force-dynamic'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+import { NextRequest, NextResponse } from 'next/server'
+import { getServiceClient } from '@/lib/db/server'
+import { validateAuth } from '@/lib/middleware/auth'
+
+const supabase = getServiceClient()
 
 // POST /api/tasks/complete - Complete a task
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const { task_id } = await request.json()
 
@@ -29,7 +26,7 @@ export async function POST(request: NextRequest) {
 
     // Use the database function for atomic completion
     const { data, error } = await supabase.rpc('complete_task', {
-      p_user_id: user.id,
+      p_user_id: userId,
       p_task_id: task_id
     })
 
@@ -60,17 +57,14 @@ export async function POST(request: NextRequest) {
 // DELETE /api/tasks/complete - Uncomplete a task
 export async function DELETE(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const { searchParams } = new URL(request.url)
     const task_id = searchParams.get('task_id')
@@ -80,7 +74,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc('uncomplete_task', {
-      p_user_id: user.id,
+      p_user_id: userId,
       p_task_id: task_id
     })
 

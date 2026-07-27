@@ -15,7 +15,9 @@
  * PERFORMANCE FIX: Added default limits to prevent unbounded result sets
  */
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/db/server'
+// Aliased: several methods here take a `query` string parameter of their own.
+import { query as dbQuery } from '@/lib/db/pg'
 
 // PERFORMANCE FIX: Default limits to prevent unbounded result sets
 const DEFAULT_LIMITS = {
@@ -244,11 +246,18 @@ export const SocialService = {
       return { success: false, error: 'Cannot send friend request to yourself' }
     }
 
-    // Check if already friends or request exists (in either direction)
-    const { data: existing } = await supabase
-      .from('friendship')
-      .select('id, status, user_id, friend_id')
-      .or(`and(user_id.eq.${fromUserId},friend_id.eq.${toUserId}),and(user_id.eq.${toUserId},friend_id.eq.${fromUserId})`)
+    // Check if already friends or request exists (in either direction).
+    //
+    // Was `or(and(...),and(...))`. The adapter refuses nested filter groups instead of
+    // risking a mis-parsed OR, so the either-direction lookup is explicit SQL with both
+    // ids bound.
+    const existing = await dbQuery<{ id: string; status: string; user_id: string; friend_id: string }>(
+      `SELECT id, status, user_id, friend_id
+         FROM friendship
+        WHERE (user_id = $1 AND friend_id = $2)
+           OR (user_id = $2 AND friend_id = $1)`,
+      [fromUserId, toUserId]
+    )
 
     if (existing && existing.length > 0) {
       const record = existing[0]
@@ -372,12 +381,16 @@ export const SocialService = {
    * V2: Deletes both friendship records
    */
   async removeFriend(userId: string, friendId: string): Promise<{ success: boolean }> {
-    const supabase = await createClient()
-
-    await supabase
-      .from('friendship')
-      .delete()
-      .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`)
+    // Was a DELETE with `or(and(...),and(...))`. Worth being explicit about why this one
+    // matters: the adapter refuses nested filter groups, and this call ignored its
+    // result, so the delete would have thrown away its own error and still reported
+    // success while removing nothing. Explicit SQL, both ids bound, both directions.
+    await dbQuery(
+      `DELETE FROM friendship
+        WHERE (user_id = $1 AND friend_id = $2)
+           OR (user_id = $2 AND friend_id = $1)`,
+      [userId, friendId]
+    )
 
     return { success: true }
   },
@@ -415,12 +428,19 @@ export const SocialService = {
 
     if (!profiles || profiles.length === 0) return []
 
-    // Get friendships for these users
+    // Get friendships for these users.
+    //
+    // Was `or(and(user_id.eq.X,friend_id.in.(...)),and(...))`, which needed both nested
+    // groups and an id list spliced into the filter string. Explicit SQL instead: the
+    // list is bound as a single array parameter, so a value can never terminate it.
     const profileIds = profiles.map(p => p.user_id)
-    const { data: friendships } = await supabase
-      .from('friendship')
-      .select('friend_id, user_id, status')
-      .or(`and(user_id.eq.${userId},friend_id.in.(${profileIds.join(',')})),and(friend_id.eq.${userId},user_id.in.(${profileIds.join(',')}))`)
+    const friendships = await dbQuery<{ friend_id: string; user_id: string; status: string }>(
+      `SELECT friend_id, user_id, status
+         FROM friendship
+        WHERE (user_id = $1 AND friend_id = ANY($2))
+           OR (friend_id = $1 AND user_id = ANY($2))`,
+      [userId, profileIds]
+    )
 
     // Build a map of user_id -> status
     const friendMap = new Map<string, string>()

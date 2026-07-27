@@ -1,16 +1,36 @@
 /**
  * API Route Auth Middleware
- * Following HABITOS_MASTER_ARCHITECTURE.md - Section 3 Backend API Layers
  *
- * Layer 2: Authentication
- * - JWT Validation
- * - Session Management
- * - Token Revocation
+ * Self-hosted replacement for the Supabase implementation. The exported shape is
+ * deliberately unchanged (`validateAuth`, `validateAdminAuth`, `validateApiKey`,
+ * `AuthContext`, `AuthResult`), because roughly 35 route handlers call these.
+ * Swapping the implementation behind the same signatures is what lets the whole
+ * API move off Supabase without touching those files.
+ *
+ * Two differences worth knowing:
+ *   * `isAdmin` and `plan` are now real values, resolved in the same query as the
+ *     user. The Supabase version hardcoded `plan: 'free'` and `isAdmin: false`
+ *     with a comment saying to fetch them later, which meant plan gating in
+ *     route handlers was reading a lie.
+ *   * A banned user now fails authentication outright, so every API route
+ *     rejects them. Previously the ban was only enforced on page navigations.
  */
 
+import { createHash } from 'node:crypto'
 import { NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { type AuthUser } from '@/lib/services/auth-service'
+import { query, queryOne } from '@/lib/db/pg'
+import { getUserById, validateSession, type SessionUser } from '@/lib/auth/service'
+import { sessionCookieName } from '@/lib/auth/session'
+
+export interface AuthUser {
+  id: string
+  email: string
+  fullName: string | null
+  avatarUrl: string | null
+  plan: 'free' | 'pro' | 'premium'
+  isAdmin: boolean
+  createdAt: string
+}
 
 export interface AuthContext {
   user: AuthUser
@@ -25,325 +45,124 @@ export interface AuthResult {
   status?: number
 }
 
+function toAuthUser(user: SessionUser): AuthUser {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    avatarUrl: user.avatarUrl,
+    plan: user.plan,
+    isAdmin: user.isAdmin,
+    createdAt: user.createdAt,
+  }
+}
+
+const UNAUTHORIZED: AuthResult = { success: false, error: 'Unauthorized', status: 401 }
+
 /**
- * Validate authentication for API routes
- * Returns user context if authenticated, error otherwise
- * 
- * OPTIMIZED: Combined queries to reduce database round trips
+ * Validates the session cookie for an API route.
+ *
+ * Also accepts `Authorization: Bearer <session-token>` so API clients and tests
+ * can authenticate without a cookie jar. It is the same opaque session token, not
+ * a JWT, so there is nothing to forge and revocation applies identically.
  */
 export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   try {
-    // Check for Bearer token in Authorization header (for API testing tools like Postman)
-    const bearerToken = extractBearerToken(request)
-    
-    let supabase
-    if (bearerToken) {
-      // Use Bearer token authentication
-      const { createClient } = await import('@supabase/supabase-js')
-      supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-          global: {
-            headers: {
-              Authorization: `Bearer ${bearerToken}`
-            }
-          }
-        }
-      )
-    } else {
-      // Use cookie-based authentication (default for browser requests)
-      supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-          cookies: {
-            getAll() {
-              return request.cookies.getAll()
-            },
-            setAll() {
-              // Read-only for validation
-            },
-          },
-        }
-      )
-    }
+    const cookieValue =
+      request.cookies.get(sessionCookieName())?.value ?? extractBearerToken(request) ?? undefined
 
-    // Get user from session - this is the only required call
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser(bearerToken || undefined)
+    const user = await validateSession(cookieValue)
+    if (!user) return UNAUTHORIZED
 
-    if (error || !user) {
-      return {
-        success: false,
-        error: 'Unauthorized',
-        status: 401,
-      }
-    }
-
-    // SECURITY: Validate JWT expiry explicitly
-    // Supabase validates this, but we add explicit check for defense in depth
-    if (bearerToken) {
-      try {
-        const payload = JSON.parse(Buffer.from(bearerToken.split('.')[1], 'base64').toString())
-        const exp = payload.exp
-        
-        if (exp && exp * 1000 < Date.now()) {
-          console.warn('Expired JWT token detected:', { userId: user.id, exp })
-          return {
-            success: false,
-            error: 'Token expired',
-            status: 401,
-          }
-        }
-      } catch (jwtError) {
-        // If we can't parse JWT, let Supabase handle it
-        console.error('JWT parsing error:', jwtError)
-      }
-    }
-
-    // Return minimal context - skip extra DB calls for performance
-    // Full user data can be fetched lazily when needed
     return {
       success: true,
-      context: {
-        user: {
-          id: user.id,
-          email: user.email || '',
-          fullName: user.user_metadata?.full_name || null,
-          avatarUrl: user.user_metadata?.avatar_url || null,
-          plan: 'free' as const, // Default, can be fetched when needed
-          isAdmin: false, // Default, can be checked when needed
-          createdAt: user.created_at || new Date().toISOString(),
-        },
-        userId: user.id,
-        isAdmin: false, // Default for regular auth - use validateAdminAuth for admin checks
-      },
+      context: { user: toAuthUser(user), userId: user.id, isAdmin: user.isAdmin },
     }
   } catch (error) {
     console.error('Auth validation error:', error)
-    return {
-      success: false,
-      error: 'Authentication failed',
-      status: 500,
-    }
+    return { success: false, error: 'Authentication failed', status: 500 }
   }
 }
 
 /**
- * Validate admin access for API routes
- * FIXED: Actually queries the database for is_admin status instead of relying on validateAuth
+ * Same as validateAuth, then requires an active admin role.
+ *
+ * The admin role is resolved in the user query (with its expiry checked), so this
+ * costs no extra round trip.
  */
-export async function validateAdminAuth(
-  request: NextRequest
-): Promise<AuthResult> {
-  try {
-    // Create Supabase client with request cookies
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll()
-          },
-          setAll() {
-            // Read-only for validation
-          },
-        },
-      }
-    )
+export async function validateAdminAuth(request: NextRequest): Promise<AuthResult> {
+  const result = await validateAuth(request)
+  if (!result.success) return result
 
-    // Get user from session
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser()
-
-    if (error || !user) {
-      return {
-        success: false,
-        error: 'Unauthorized',
-        status: 401,
-      }
-    }
-
-    // CRITICAL: Actually query the database for admin status (V2 schema)
-    // V2: role_key instead of role, no is_active, uses expires_at
-    const { data: adminRole, error: adminError } = await supabase
-      .from('user_admin_role')
-      .select('role_key')
-      .eq('user_id', user.id)
-      .or('expires_at.is.null,expires_at.gt.now()')
-      .limit(1)
-      .single()
-
-    if (adminError && adminError.code !== 'PGRST116') {
-      console.error('Error fetching admin status:', adminError)
-      return {
-        success: false,
-        error: 'Failed to verify admin status',
-        status: 500,
-      }
-    }
-
-    const isAdmin = !!adminRole
-
-    if (!isAdmin) {
-      return {
-        success: false,
-        error: 'Admin access required',
-        status: 403,
-      }
-    }
-
-    return {
-      success: true,
-      context: {
-        user: {
-          id: user.id,
-          email: user.email || '',
-          fullName: user.user_metadata?.full_name || null,
-          avatarUrl: user.user_metadata?.avatar_url || null,
-          plan: 'free' as const,
-          isAdmin: true,
-          createdAt: user.created_at || new Date().toISOString(),
-        },
-        userId: user.id,
-        isAdmin: true,
-      },
-    }
-  } catch (error) {
-    console.error('Admin auth validation error:', error)
-    return {
-      success: false,
-      error: 'Authentication failed',
-      status: 500,
-    }
+  if (!result.context?.isAdmin) {
+    return { success: false, error: 'Admin access required', status: 403 }
   }
+
+  return result
 }
 
-/**
- * Extract bearer token from Authorization header
- */
 export function extractBearerToken(request: NextRequest): string | null {
-  const authHeader = request.headers.get('Authorization')
-  if (!authHeader?.startsWith('Bearer ')) {
-    return null
-  }
-  return authHeader.slice(7)
+  const header = request.headers.get('Authorization')
+  if (!header?.startsWith('Bearer ')) return null
+  return header.slice(7)
 }
 
 /**
- * Validate API key for external integrations
- * API keys are hashed with SHA-256 and stored in the api_key table
+ * Validates an API key for external integrations.
+ *
+ * Keys are compared by SHA-256 hash, so the plaintext key is never stored.
  */
 export async function validateApiKey(request: NextRequest): Promise<AuthResult> {
   const apiKey = request.headers.get('X-API-Key')
+  if (!apiKey) return { success: false, error: 'API key required', status: 401 }
 
-  if (!apiKey) {
-    return {
-      success: false,
-      error: 'API key required',
-      status: 401,
-    }
-  }
-
-  // Validate API key format (should start with dhOS_ prefix)
   if (!apiKey.startsWith('dhOS_') || apiKey.length < 32) {
-    return {
-      success: false,
-      error: 'Invalid API key format',
-      status: 401,
-    }
+    return { success: false, error: 'Invalid API key format', status: 401 }
   }
 
   try {
-    // Create service client for API key validation
-    const { createClient } = await import('@supabase/supabase-js')
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    const keyHash = createHash('sha256').update(apiKey).digest('hex')
+
+    const record = await queryOne<{
+      id: string
+      user_id: string
+      is_active: boolean
+      expires_at: Date | null
+    }>(
+      `SELECT id, user_id, is_active, expires_at FROM api_key WHERE key_hash = $1 LIMIT 1`,
+      [keyHash]
     )
 
-    // Hash the API key for comparison
-    const crypto = await import('crypto')
-    const keyHash = crypto.createHash('sha256').update(apiKey).digest('hex')
-
-    // Look up the API key by hash
-    const { data: apiKeyRecord, error } = await supabase
-      .from('api_key')
-      .select('id, user_id, name, scopes, rate_limit_per_minute, expires_at, is_active')
-      .eq('key_hash', keyHash)
-      .single()
-
-    if (error || !apiKeyRecord) {
-      return {
-        success: false,
-        error: 'Invalid API key',
-        status: 401,
-      }
+    if (!record) return { success: false, error: 'Invalid API key', status: 401 }
+    if (!record.is_active) return { success: false, error: 'API key is disabled', status: 401 }
+    if (record.expires_at && record.expires_at.getTime() < Date.now()) {
+      return { success: false, error: 'API key has expired', status: 401 }
     }
 
-    // Check if key is active
-    if (!apiKeyRecord.is_active) {
-      return {
-        success: false,
-        error: 'API key is disabled',
-        status: 401,
-      }
-    }
+    const user = await getUserById(record.user_id)
+    if (!user || user.isBanned) return UNAUTHORIZED
 
-    // Check if key has expired
-    if (apiKeyRecord.expires_at && new Date(apiKeyRecord.expires_at) < new Date()) {
-      return {
-        success: false,
-        error: 'API key has expired',
-        status: 401,
-      }
-    }
+    // Usage logging is best-effort: it must never delay or fail the request.
+    void query(
+      `INSERT INTO api_key_usage_log (api_key_id, endpoint, method, ip_address, user_agent)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        record.id,
+        request.nextUrl.pathname,
+        request.method,
+        request.headers.get('cf-connecting-ip') ??
+          request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+          'unknown',
+        request.headers.get('user-agent') ?? 'unknown',
+      ]
+    ).catch((error: Error) => console.error('API key usage log error:', error.message))
 
-    // Log API key usage (async, don't wait)
-    const endpoint = request.nextUrl.pathname
-    const method = request.method
-    const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0] || 
-                      request.headers.get('x-real-ip') || 'unknown'
-    const userAgent = request.headers.get('user-agent') || 'unknown'
-
-    // Log API key usage asynchronously (don't wait)
-    Promise.resolve(supabase.from('api_key_usage_log').insert({
-      api_key_id: apiKeyRecord.id,
-      endpoint,
-      method,
-      ip_address: ipAddress,
-      user_agent: userAgent,
-    })).catch((err: Error) => console.error('API key usage log error:', err))
-
-    // Return success with user context
     return {
       success: true,
-      context: {
-        user: {
-          id: apiKeyRecord.user_id,
-          email: '',
-          fullName: null,
-          avatarUrl: null,
-          plan: 'free' as const,
-          isAdmin: false,
-          createdAt: new Date().toISOString(),
-        },
-        userId: apiKeyRecord.user_id,
-        isAdmin: false,
-      },
+      context: { user: toAuthUser(user), userId: user.id, isAdmin: user.isAdmin },
     }
   } catch (error) {
     console.error('API key validation error:', error)
-    return {
-      success: false,
-      error: 'API key validation failed',
-      status: 500,
-    }
+    return { success: false, error: 'API key validation failed', status: 500 }
   }
 }

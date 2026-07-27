@@ -47,7 +47,9 @@ const statusConfig = {
 }
 
 export default function AdminBlogPage() {
-  const { session } = useAuth()
+  // Admin API calls authenticate via the session cookie; validateAdminAuth on the
+  // server side is what actually checks the admin role.
+  const { user } = useAuth()
   const [posts, setPosts] = useState<BlogPost[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -61,10 +63,10 @@ export default function AdminBlogPage() {
   useEffect(() => {
     fetchPosts()
     fetchCategories()
-  }, [session, page, statusFilter, categoryFilter, search])
+  }, [user, page, statusFilter, categoryFilter, search])
 
   async function fetchPosts() {
-    if (!session?.access_token) return
+    if (!user) return
     setLoading(true)
     try {
       const params = new URLSearchParams({
@@ -75,9 +77,7 @@ export default function AdminBlogPage() {
       if (categoryFilter !== 'all') params.set('category', categoryFilter)
       if (search) params.set('search', search)
 
-      const res = await fetch(`/api/blog?${params}`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
+      const res = await fetch(`/api/blog?${params}`)
       const data = await res.json()
       if (data.success) {
         setPosts(data.data || [])
@@ -112,10 +112,7 @@ export default function AdminBlogPage() {
   async function deletePost(slug: string) {
     if (!confirm('Are you sure you want to delete this post?')) return
     try {
-      const res = await fetch(`/api/blog/${slug}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${session?.access_token}` },
-      })
+      const res = await fetch(`/api/blog/${slug}`, { method: 'DELETE' })
       if (res.ok) fetchPosts()
     } catch (error) {
       console.error('Failed to delete post:', error)
@@ -126,10 +123,7 @@ export default function AdminBlogPage() {
     try {
       await fetch(`/api/blog/${post.slug}`, {
         method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}` 
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_featured: !post.is_featured }),
       })
       fetchPosts()

@@ -9,20 +9,13 @@
  * - habit_logs → habit_completion
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
 import { validate, createJournalSchema, updateJournalSchema } from '@/lib/validation'
 import type { JournalEntry, JournalStats } from '@/types/database'
 
 // Helper: Local date formatting (not UTC)
 function getLocalDateString(date: Date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-// Service client with service role key for backend operations
-function getServiceClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-  return createClient(supabaseUrl, supabaseServiceKey)
 }
 
 interface ServiceResult<T> {

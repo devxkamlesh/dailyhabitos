@@ -9,8 +9,7 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,11 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabase = createClient(
-      env.SUPABASE_URL,
-      env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
+    const supabase = getServiceClient()
 
     // Find and publish scheduled posts that are due
     const now = new Date().toISOString()

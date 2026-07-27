@@ -4,8 +4,7 @@
  * Handles XP, levels, titles, and level rewards
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 import type { LevelTitle, LevelReward, UserLevelClaim } from '@/types/database'
 
 // ============================================
@@ -86,16 +85,6 @@ function getTitleForLevel(level: number): LevelTitle {
   if (level >= 26) return 'Practitioner'
   if (level >= 11) return 'Apprentice'
   return 'Beginner'
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 // ============================================

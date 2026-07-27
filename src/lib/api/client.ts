@@ -8,6 +8,7 @@
 
 import type {
   ApiResponse,
+  AuthUser,
   HabitResponse,
   CreateHabitRequest,
   UpdateHabitRequest,
@@ -18,6 +19,29 @@ import type {
   CreateJournalRequest,
   JournalStatsResponse,
 } from '@/types/api'
+import type { Topic } from '@/types/content'
+import type {
+  InterviewCard,
+  InterviewMockRun,
+  InterviewPrepOverview,
+  InterviewTopicProgress,
+  MockQuestionResult,
+  ProgressStatus,
+  TopicWithState,
+} from '@/types/interview-prep'
+
+/** Static roadmap shape returned alongside the overview. */
+interface RoadmapSummaryItem {
+  slug: string
+  title: string
+  summary: string
+  badge: string
+  track: string
+  order: number
+  topic_count: number
+  answered_count: number
+  minutes: number
+}
 
 const API_BASE = '/api'
 
@@ -31,6 +55,11 @@ async function fetchApi<T>(
   try {
     const response = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
+      // The session is an httpOnly cookie, so it is the only credential these
+      // requests carry. Stated explicitly rather than relying on the default,
+      // because a request that omits it reads as "signed out" instead of failing
+      // loudly.
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
@@ -65,15 +94,16 @@ export const api = {
   // ============================================
   auth: {
     /**
-     * Login with email/password
+     * Login with email/password.
+     *
+     * Returns only the user. The session is an httpOnly cookie set by the
+     * response, so there is deliberately no token here for JavaScript to read,
+     * store, or leak.
      */
     async login(
       email: string,
       password: string
-    ): Promise<ApiResponse<{
-      user: { id: string; email: string }
-      session: { accessToken: string; refreshToken: string; expiresAt: number }
-    }>> {
+    ): Promise<ApiResponse<{ user: AuthUser }>> {
       return fetchApi('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
@@ -81,16 +111,13 @@ export const api = {
     },
 
     /**
-     * Create new account
+     * Create new account. Signs the user in on success.
      */
     async signup(
       email: string,
       password: string,
       fullName: string
-    ): Promise<ApiResponse<{
-      user: { id: string; email: string }
-      message: string
-    }>> {
+    ): Promise<ApiResponse<{ user: AuthUser }>> {
       return fetchApi('/auth/signup', {
         method: 'POST',
         body: JSON.stringify({ email, password, fullName }),
@@ -115,60 +142,58 @@ export const api = {
     },
 
     /**
-     * Update password (authenticated)
+     * Complete a password reset using the token from the emailed link.
+     * Unauthenticated by design: the token is the credential.
+     */
+    async confirmPasswordReset(
+      token: string,
+      password: string
+    ): Promise<ApiResponse<{ message: string }>> {
+      return fetchApi('/auth/reset-password/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ token, password }),
+      })
+    },
+
+    /**
+     * Change password while signed in.
+     *
+     * The current password is required even though the session already proves
+     * identity: it stops someone with a borrowed logged-in browser from locking
+     * the real owner out of their account.
      */
     async updatePassword(
-      password: string,
-      confirmPassword: string
+      currentPassword: string,
+      password: string
     ): Promise<ApiResponse<{ message: string }>> {
       return fetchApi('/auth/update-password', {
         method: 'POST',
-        body: JSON.stringify({ password, confirmPassword }),
+        body: JSON.stringify({ currentPassword, password }),
       })
     },
 
     /**
-     * Refresh access token
+     * Get current user. Resolves to `data: null` when signed out.
      */
-    async refresh(
-      refreshToken: string
-    ): Promise<ApiResponse<{
-      accessToken: string
-      refreshToken: string
-      expiresAt: number
-    }>> {
-      return fetchApi('/auth/refresh', {
-        method: 'POST',
-        body: JSON.stringify({ refreshToken }),
-      })
-    },
-
-    /**
-     * Get current user
-     */
-    async me(): Promise<ApiResponse<{
-      id: string
-      email: string
-      fullName: string | null
-      avatarUrl: string | null
-      plan: string
-      isAdmin: boolean
-    }>> {
+    async me(): Promise<ApiResponse<AuthUser | null>> {
       return fetchApi('/auth/me')
     },
 
     /**
-     * Create user profile after signup
+     * Confirm an email address from the emailed link.
      */
-    async createProfile(
-      userId: string,
-      email: string,
-      fullName: string
-    ): Promise<ApiResponse<{ success: boolean }>> {
-      return fetchApi('/auth/profile', {
+    async verifyEmail(token: string): Promise<ApiResponse<{ message: string }>> {
+      return fetchApi('/auth/verify', {
         method: 'POST',
-        body: JSON.stringify({ userId, email, fullName }),
+        body: JSON.stringify({ token }),
       })
+    },
+
+    /**
+     * Re-send the confirmation email for the signed-in user.
+     */
+    async resendVerification(): Promise<ApiResponse<{ message: string }>> {
+      return fetchApi('/auth/verify/resend', { method: 'POST' })
     },
   },
 
@@ -1618,10 +1643,18 @@ export const api = {
     /**
      * Change password
      */
-    async changePassword(newPassword: string, confirmPassword: string): Promise<ApiResponse<{ message: string }>> {
+    async changePassword(
+      currentPassword: string,
+      newPassword: string,
+      confirmPassword: string
+    ): Promise<ApiResponse<{ message: string }>> {
       return fetchApi('/settings/password', {
         method: 'POST',
-        body: JSON.stringify({ new_password: newPassword, confirm_password: confirmPassword }),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+        }),
       })
     },
 
@@ -1762,6 +1795,130 @@ export const api = {
       required_plan?: string
     }>>> {
       return fetchApi('/features/sidebar')
+    },
+  },
+
+  // ============================================
+  // INTERVIEW PREP
+  // ============================================
+  interviewPrep: {
+    /**
+     * Readiness overview: per-module scores, what is due, roadmap shape
+     */
+    async getOverview(): Promise<ApiResponse<InterviewPrepOverview & { roadmap: RoadmapSummaryItem[] }>> {
+      return fetchApi('/my-roadmap')
+    },
+
+    /**
+     * Every topic in a module, joined with the user's status and FSRS card
+     */
+    async getModule(slug: string): Promise<ApiResponse<TopicWithState[]>> {
+      return fetchApi<TopicWithState[]>(`/my-roadmap/modules/${slug}`)
+    },
+
+    /**
+     * Set self-assessed confidence for one topic
+     */
+    async setStatus(topicId: string, status: ProgressStatus): Promise<ApiResponse<InterviewTopicProgress>> {
+      return fetchApi<InterviewTopicProgress>('/my-roadmap/progress', {
+        method: 'PUT',
+        body: JSON.stringify({ topic_id: topicId, status }),
+      })
+    },
+
+    /**
+     * Build a review session. Most overdue first, then unseen topics.
+     */
+    async getReviewQueue(options?: { module?: string; limit?: number }): Promise<ApiResponse<Array<{
+      topic: Topic
+      card: InterviewCard | null
+      reason: 'due' | 'new'
+      overdue_days: number
+    }>>> {
+      const params = new URLSearchParams()
+      if (options?.module) params.set('module', options.module)
+      if (options?.limit) params.set('limit', String(options.limit))
+      return fetchApi(`/my-roadmap/review?${params}`)
+    },
+
+    /**
+     * Record one rating. XP is only awarded when the card was actually due,
+     * so reviewing ahead of schedule updates the schedule but earns nothing.
+     */
+    async submitReview(data: {
+      topicId: string
+      rating: 1 | 2 | 3 | 4
+      durationMs?: number
+      source?: 'review' | 'mock' | 'manual'
+    }): Promise<ApiResponse<{
+      card: InterviewCard
+      xp_earned: number
+      rewarded: boolean
+      next_due: string
+    }>> {
+      return fetchApi('/my-roadmap/review', {
+        method: 'POST',
+        body: JSON.stringify({
+          topic_id: data.topicId,
+          rating: data.rating,
+          duration_ms: data.durationMs,
+          source: data.source,
+        }),
+      })
+    },
+
+    /**
+     * Recent mock interview rounds
+     */
+    async getMockRuns(limit = 10): Promise<ApiResponse<InterviewMockRun[]>> {
+      return fetchApi<InterviewMockRun[]>(`/my-roadmap/mock?limit=${limit}`)
+    },
+
+    /**
+     * Pick the questions for a mock round. Selection is server-side so the
+     * weighting can use the full review history.
+     */
+    async startMockRound(config: {
+      moduleSlugs: string[]
+      questionCount: number
+      minutesPerQuestion: number
+      weakFirst: boolean
+      excludeMastered: boolean
+    }): Promise<ApiResponse<{ questions: Topic[]; pool_size: number; budget_ms: number }>> {
+      return fetchApi('/my-roadmap/mock/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          module_slugs: config.moduleSlugs,
+          question_count: config.questionCount,
+          minutes_per_question: config.minutesPerQuestion,
+          weak_first: config.weakFirst,
+          exclude_mastered: config.excludeMastered,
+        }),
+      })
+    },
+
+    /**
+     * Store a finished mock round
+     */
+    async saveMockRun(data: {
+      startedAt: string
+      endedAt: string
+      moduleSlugs: string[]
+      budgetMs: number
+      questions: MockQuestionResult[]
+      abandoned: boolean
+    }): Promise<ApiResponse<InterviewMockRun>> {
+      return fetchApi<InterviewMockRun>('/my-roadmap/mock', {
+        method: 'POST',
+        body: JSON.stringify({
+          started_at: data.startedAt,
+          ended_at: data.endedAt,
+          module_slugs: data.moduleSlugs,
+          budget_ms: data.budgetMs,
+          questions: data.questions,
+          abandoned: data.abandoned,
+        }),
+      })
     },
   },
 

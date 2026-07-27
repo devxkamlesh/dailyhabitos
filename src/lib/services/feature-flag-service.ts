@@ -4,8 +4,8 @@
  * V2 Schema: feature_flag table with simplified structure
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { isDatabaseConfigured } from '@/lib/db/pg'
 
 // ============================================
 // TYPES (V2 Schema)
@@ -42,16 +42,6 @@ export interface ServiceResult<T> {
   success: boolean
   data?: T
   error?: string
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 // ============================================
@@ -290,6 +280,76 @@ export const featureFlagService = {
     } catch (error) {
       console.error('Error deleting feature flag:', error)
       return { success: false, error: 'Failed to delete feature flag' }
+    }
+  },
+
+  /**
+   * Decides whether a signed-in user may open a route.
+   *
+   * This used to live in middleware. It cannot any more: the edge runtime has no
+   * database connection, and the answer needs both the feature_flag row and the
+   * user's active subscription. It is called from the (app) layout instead, which
+   * runs on the server for every page under that segment.
+   *
+   * Matching is exact, not prefix, which preserves the previous behaviour: gating
+   * /shop did not gate /shop/badges, and each subroute carries its own flag.
+   *
+   * Fails OPEN on an unexpected error. That is the deliberate choice for a feature
+   * flag: a transient database blip should degrade to "feature visible", not lock
+   * every user out of the app. Authentication and authorisation, where the cost of
+   * being wrong is inverted, fail closed instead.
+   */
+  async checkRouteAccess(
+    pathname: string,
+    userId: string,
+    userPlan: PlanType
+  ): Promise<{ allowed: true } | { allowed: false; feature: string; reason: 'disabled' | 'plan_required'; requiredPlan: string | null }> {
+    const route = SIDEBAR_ROUTES.find((entry) => entry.route === pathname)
+    if (!route) return { allowed: true }
+
+    // Nothing to check against, and this must never be the reason a page fails to
+    // render. Checked before the try so a missing config is a quiet skip rather than
+    // a logged error on every navigation.
+    // No database configured (e.g. a build-time render) means nothing to gate on:
+    // fail open rather than locking every route. Same posture as before, different env var.
+    if (!isDatabaseConfigured()) return { allowed: true }
+
+    try {
+      const supabase = getServiceClient()
+
+      const { data: flag } = await supabase
+        .from('feature_flag')
+        .select('is_enabled, target_plans')
+        .eq('key', route.feature_key)
+        .maybeSingle()
+
+      // No flag row means the feature is not centrally controlled.
+      if (!flag) return { allowed: true }
+
+      if (!flag.is_enabled) {
+        return {
+          allowed: false,
+          feature: route.feature_name,
+          reason: 'disabled',
+          requiredPlan: null,
+        }
+      }
+
+      const targetPlans: string[] = flag.target_plans ?? []
+      if (targetPlans.length === 0 || targetPlans.includes(userPlan)) {
+        return { allowed: true }
+      }
+
+      return {
+        allowed: false,
+        feature: route.feature_name,
+        reason: 'plan_required',
+        // Lowest tier that would grant access, so the upsell names one plan.
+        requiredPlan: targetPlans.includes('pro') ? 'pro' : targetPlans[0] ?? null,
+      }
+    } catch (error) {
+      console.error('Error checking route access:', error)
+      return { allowed: true }
     }
   },
 

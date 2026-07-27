@@ -3,28 +3,27 @@
  * GET /api/extension/habits - Get today's habits for extension
  */
 
+export const dynamic = 'force-dynamic'
+
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/db/server'
+import { validateAuth } from '@/lib/middleware/auth'
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
+    // validateAuth accepts the session cookie or `Authorization: Bearer <session>`,
+    // so the extension works whether or not it can send cookies to this origin.
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const token = authHeader.split(' ')[1]
-    
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { global: { headers: { Authorization: `Bearer ${token}` } } }
-    )
+    const user = authResult.context.user
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    // Service client because there is no longer a Supabase JWT to carry RLS.
+    // Every query below is explicitly scoped with .eq('user_id', user.id), which
+    // is what actually keeps one user out of another's habits.
+    const supabase = createServiceClient()
 
     // Get today's date
     const now = new Date()

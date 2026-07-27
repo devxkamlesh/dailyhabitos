@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/db/server'
 
 const updateGoalsSchema = z.object({
   daily_minutes_goal: z.number().min(0).max(480).optional(),

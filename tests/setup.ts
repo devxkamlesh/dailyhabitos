@@ -11,7 +11,10 @@ import path from 'path'
 config({ path: path.resolve(__dirname, '../.env.local') })
 
 // Set test environment
-// @ts-ignore - NODE_ENV is read-only in TypeScript but can be set in tests
+// NODE_ENV is typed read-only, but tests have to set it.
+// Using an expect-error directive rather than an ignore directive, so that this
+// fails loudly if the type ever stops erroring instead of suppressing nothing.
+// @ts-expect-error - assigning to a read-only env property
 process.env.NODE_ENV = 'test'
 
 // Increase timeout for integration tests
@@ -29,7 +32,7 @@ global.console = {
 }
 
 // Global test utilities
-// @ts-ignore - Adding test utilities to global
+// @ts-expect-error - testUtils is not declared on globalThis
 global.testUtils = {
   generateTestId: () => `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
   sleep: (ms: number) => new Promise(resolve => setTimeout(resolve, ms)),

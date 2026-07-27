@@ -3,8 +3,7 @@
  * Following HABITOS_MASTER_ARCHITECTURE.md - Section 3 Backend API Layers
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 function getLocalDateString(date: Date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -120,14 +119,6 @@ const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     hasPrioritySupport: true,
     shopDiscountPercent: 25,
   },
-}
-
-function getServiceClient() {
-  return createClient(
-    env.SUPABASE_URL,
-    env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
 }
 
 export function getPlanLimits(planType: PlanType): PlanLimits {

@@ -10,14 +10,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
+import { getServiceClient } from '@/lib/db/server'
 
 export async function POST(request: NextRequest) {
   try {

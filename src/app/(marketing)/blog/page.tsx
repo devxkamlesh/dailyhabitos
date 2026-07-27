@@ -1,7 +1,19 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Calendar, TrendingUp, ArrowRight, Clock, FileText, Eye, Heart } from 'lucide-react'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
+
+/**
+ * Rendered per request, not at build time.
+ *
+ * This page used to prerender statically because reading Supabase over HTTPS worked
+ * from any build machine. The self-hosted PostgreSQL is not reachable from CI, and
+ * the adapter reports a failed query as `{ data: null, error }` rather than throwing
+ * — so `posts || []` would quietly bake a permanent "No posts yet" page into the
+ * build. Rendering on demand means a database problem shows up as a request that
+ * failed, not as a blog that is silently empty until the next deploy.
+ */
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Habit Tracking Blog 2026 | Tips, Guides & Best Practices',
@@ -59,11 +71,8 @@ interface Category {
 }
 
 async function getBlogData() {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
+  // Public page, no session to resolve, so this skips the cookie lookup.
+  const supabase = getServiceClient()
 
   // Fetch published posts
   const { data: posts } = await supabase

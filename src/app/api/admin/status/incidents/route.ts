@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 // GET - List all incidents
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    // SECURITY: this had no check at all. The public status page reads /api/status,
+    // which is the endpoint meant to be unauthenticated; this one is not.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
+
     const supabase = createServiceClient()
     
     const { data: incidents, error } = await supabase
@@ -29,12 +37,14 @@ export async function GET() {
 // POST - Create new incident
 export async function POST(request: NextRequest) {
   try {
-    const userSupabase = await createClient()
-    const { data: { user } } = await userSupabase.auth.getUser()
-    
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    // SECURITY: this only checked that the caller was signed in, so any registered
+    // user could post an incident to the public status page. Authentication is not
+    // authorization.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
     }
+    const adminId = authResult.context.userId
 
     const body = await request.json()
     const { title, severity, message, affectedServices } = body
@@ -52,7 +62,7 @@ export async function POST(request: NextRequest) {
         title,
         severity: severity || 'minor',
         status: 'investigating',
-        created_by: user.id,
+        created_by: adminId,
       })
       .select()
       .single()
@@ -66,7 +76,7 @@ export async function POST(request: NextRequest) {
         incident_id: incident.id,
         message,
         status: 'investigating',
-        created_by: user.id,
+        created_by: adminId,
       })
 
     // Link affected services

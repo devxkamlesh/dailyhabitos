@@ -1,29 +1,26 @@
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
+import { validateAdminAuth, adminAuthError } from '@/lib/middleware/admin-auth'
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
+    // SECURITY: this endpoint had no authorization check at all, so anyone who could
+    // reach it could lift a ban on any account. The check has to run before the
+    // service client is built, because that client bypasses RLS.
+    const authResult = await validateAdminAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return adminAuthError(authResult)
+    }
+
     const { userId } = await params
     const supabase = getServiceClient()
-    
-    let admin_id = null
-    try {
-      const body = await request.json()
-      admin_id = body.admin_id
-    } catch {
-      // No body provided, that's fine
-    }
+
+    // The acting admin comes from the verified session. This used to be read from
+    // the request body, which meant the caller chose what the audit row said.
+    const admin_id = authResult.context.userId
 
     // Build update data - start with required field
     const updateData: Record<string, unknown> = {

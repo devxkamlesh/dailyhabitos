@@ -13,8 +13,7 @@
  * Handles plan limits, feature gating, and usage tracking
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 // Helper: Local date formatting (not UTC)
 function getLocalDateString(date: Date = new Date()): string {
@@ -199,16 +198,6 @@ const DEFAULT_PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     shop_discount_percent: 25,
     level_cap: -1,
   },
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
 }
 
 // ============================================

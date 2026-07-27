@@ -1,11 +1,11 @@
+export const dynamic = 'force-dynamic'
+
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
+import { validateAuth } from '@/lib/middleware/auth'
 import { z } from 'zod'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+const supabase = getServiceClient()
 
 // Validation schemas
 const createTaskSchema = z.object({
@@ -29,17 +29,14 @@ const updateTaskSchema = createTaskSchema.partial().extend({
 // GET /api/tasks - Get user's tasks
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const { searchParams } = new URL(request.url)
     const filter = searchParams.get('filter') || 'today' // today, upcoming, completed, all
@@ -48,7 +45,7 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from('task')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .eq('is_deleted', false)
       .is('parent_id', null) // Only top-level tasks
       .order('sort_order', { ascending: true })
@@ -105,6 +102,7 @@ export async function GET(request: NextRequest) {
       const { data: subs } = await supabase
         .from('task')
         .select('*')
+        .eq('user_id', userId)
         .in('parent_id', taskIds)
         .eq('is_deleted', false)
         .order('sort_order', { ascending: true })
@@ -141,17 +139,14 @@ export async function GET(request: NextRequest) {
 // POST /api/tasks - Create new task
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const body = await request.json()
     const validation = createTaskSchema.safeParse(body)
@@ -165,7 +160,7 @@ export async function POST(request: NextRequest) {
 
     const taskData = {
       ...validation.data,
-      user_id: user.id,
+      user_id: userId,
       xp_reward: validation.data.priority === 'high' ? 5 : 
                  validation.data.priority === 'low' ? 2 : 3
     }
@@ -188,17 +183,14 @@ export async function POST(request: NextRequest) {
 // PATCH /api/tasks - Update task
 export async function PATCH(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const body = await request.json()
     const validation = updateTaskSchema.safeParse(body)
@@ -223,7 +215,7 @@ export async function PATCH(request: NextRequest) {
       .from('task')
       .update(updateData)
       .eq('id', id)
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .select()
       .single()
 
@@ -239,17 +231,14 @@ export async function PATCH(request: NextRequest) {
 // DELETE /api/tasks - Soft delete task
 export async function DELETE(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
+      return NextResponse.json(
+        { error: authResult.error || 'Unauthorized' },
+        { status: authResult.status || 401 }
+      )
     }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    )
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = authResult.context.userId
 
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
@@ -262,7 +251,7 @@ export async function DELETE(request: NextRequest) {
       .from('task')
       .update({ is_deleted: true })
       .eq('id', id)
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
 
     if (error) throw error
 

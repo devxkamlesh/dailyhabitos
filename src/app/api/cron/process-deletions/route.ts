@@ -8,22 +8,16 @@
  * Process:
  * 1. Find deletion requests past their scheduled date
  * 2. Delete all user data from all tables
- * 3. Delete Supabase auth user
+ * 3. Delete the auth user from the self-hosted Postgres
  * 4. Mark request as completed
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { deleteAuthUser } from '@/lib/auth/service'
 import { verifyCronSecret } from '@/lib/middleware/cron-auth'
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 // Tables to delete user data from (in order to respect foreign keys)
 const USER_DATA_TABLES = [
@@ -144,12 +138,13 @@ async function processUserDeletion(
     }
   }
   
-  // Delete the auth user (this is permanent)
-  const { error: authError } = await supabase.auth.admin.deleteUser(userId)
-  
-  if (authError) {
-    throw new Error(`Failed to delete auth user: ${authError.message}`)
-  }
+  // Delete the auth user (this is permanent).
+  //
+  // The account lives in the self-hosted Postgres now, not Supabase Auth, so this
+  // is a direct DELETE. auth.session and auth.verification_token both reference
+  // auth.users ON DELETE CASCADE, so sessions and any outstanding reset links go
+  // with it and cannot outlive the account.
+  await deleteAuthUser(userId)
   
   // Mark deletion request as completed
   await supabase

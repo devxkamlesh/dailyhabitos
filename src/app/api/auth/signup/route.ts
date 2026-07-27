@@ -1,191 +1,96 @@
 /**
- * Signup API Route (V2 Schema)
- * POST /api/auth/signup - Create new account
+ * POST /api/auth/signup - create an account (self-hosted, no Supabase)
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import { issueEmailVerification, signUp } from '@/lib/auth/service'
+import { sendVerificationEmail } from '@/lib/auth/email'
+import { sessionCookieName, sessionCookieOptions } from '@/lib/auth/session'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { validate, signupSchema } from '@/lib/validation'
-import { env } from '@/lib/config/env'
+import { logger, generateRequestId } from '@/lib/middleware/logging'
+import { clientIp } from '@/lib/auth/request'
 
-// Generate username from name
-function generateUsername(fullName: string, email: string): string {
-  if (!fullName || fullName.trim() === '') {
-    return email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '')
-  }
-  const nameParts = fullName.trim().split(/\s+/)
-  if (nameParts.length >= 2) {
-    return `${nameParts[0]}${nameParts[nameParts.length - 1]}`.toLowerCase().replace(/[^a-z0-9_]/g, '')
-  }
-  return nameParts[0].toLowerCase().replace(/[^a-z0-9_]/g, '')
-}
-
-// Ensure username is unique
-async function ensureUniqueUsername(supabase: any, baseUsername: string): Promise<string> {
-  let username = baseUsername.slice(0, 20)
-  let attempts = 0
-  while (attempts < 5) {
-    const { data: existing } = await supabase
-      .from('user_profile')
-      .select('user_id')
-      .eq('username', username)
-      .single()
-    if (!existing) return username
-    username = `${baseUsername.slice(0, 15)}${Math.floor(Math.random() * 9999)}`
-    attempts++
-  }
-  return `${baseUsername.slice(0, 14)}${Date.now().toString().slice(-6)}`
-}
+const signupSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(320),
+  // Length floor rather than composition rules, per current NIST guidance:
+  // length beats forced symbols. The ceiling exists so a megabyte of input
+  // cannot be used to burn scrypt time.
+  password: z.string().min(10).max(200),
+  fullName: z.string().trim().min(1).max(100),
+})
 
 export async function POST(request: NextRequest) {
+  const requestId = generateRequestId()
+
   try {
-    // Rate limiting (stricter for auth)
     const rateLimitResult = await rateLimit(request, 'auth')
     if (!rateLimitResult.allowed) {
-      return NextResponse.json(
-        { success: false, error: 'Too many signup attempts. Please try again later.' },
-        { status: 429, headers: getRateLimitHeaders(rateLimitResult) }
-      )
+      return NextResponse.json({ success: false, error: 'Too many requests' }, { status: 429, headers: getRateLimitHeaders(rateLimitResult) })
     }
 
-    const body = await request.json()
-
-    // Validate input
-    const validation = validate(signupSchema, body)
-    if (!validation.success) {
+    const body = await request.json().catch(() => null)
+    const parsed = signupSchema.safeParse(body)
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: validation.errors.join(', ') },
+        { success: false, error: 'Enter a valid email and a password of at least 10 characters' },
         { status: 400 }
       )
     }
 
-    const { email, password, fullName } = validation.data
+    logger.request(request, requestId)
 
-    // Create Supabase client
-    const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY)
-
-    // Create user
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-        },
-      },
+    const result = await signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      fullName: parsed.data.fullName,
+      userAgent: request.headers.get('user-agent'),
+      ipAddress: clientIp(request),
     })
 
-    if (error) {
-      // Handle specific errors
-      if (error.message.includes('already registered')) {
+    if (!result.success || !result.data) {
+      // Deliberately vague: registration must not become an oracle for which
+      // addresses already have accounts.
+      if (result.error === 'email_taken') {
         return NextResponse.json(
-          { success: false, error: 'An account with this email already exists' },
+          { success: false, error: 'That email cannot be used. Try signing in instead.' },
           { status: 409 }
         )
       }
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 400 }
-      )
+      if (result.error === 'weak_password') {
+        return NextResponse.json({ success: false, error: 'Password must be at least 10 characters' }, { status: 400 })
+      }
+      return NextResponse.json({ success: false, error: 'Could not create the account' }, { status: 400 })
     }
 
-    if (!data.user) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to create account' },
-        { status: 500 }
-      )
+    // Confirmation email is best-effort. The account exists and the user is signed
+    // in either way: blocking signup on an email provider outage would be a worse
+    // trade than an unconfirmed address, which they can re-trigger from settings.
+    try {
+      const verification = await issueEmailVerification(result.data.user.id)
+      if (verification) {
+        await sendVerificationEmail(verification.email, verification.token)
+      }
+    } catch (error) {
+      logger.error('Verification email failed after signup', error)
     }
 
-    // Create profile using service role client
-    const serviceClient = createClient(
-      env.SUPABASE_URL,
-      env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY
-    )
-
-    // Generate unique username
-    const baseUsername = generateUsername(fullName, email)
-    const username = await ensureUniqueUsername(serviceClient, baseUsername)
-
-    // Create user record
-    const { error: userError } = await serviceClient.from('user').upsert({
-      id: data.user.id,
-      email: data.user.email,
-      created_at: new Date().toISOString(),
-    }, { onConflict: 'id' })
-
-    if (userError) {
-      console.error('User creation error:', userError)
-    }
-
-    // Create user_profile with all fields
-    const { error: profileError } = await serviceClient.from('user_profile').upsert({
-      user_id: data.user.id,
-      username: username,
-      display_name: fullName,
-      bio: null,
-      avatar_url: null,
-      avatar_config: { style: 'adventurer', seed: username },
-      timezone: 'UTC',
-      social_links: {},
-      privacy_level: 'public',
-      show_on_leaderboard: true,
-      is_public: true,
-    }, { onConflict: 'user_id' })
-
-    if (profileError) {
-      console.error('Profile creation error:', profileError)
-    }
-
-    // Initialize reward_balance
-    const { error: rewardsError } = await serviceClient.from('reward_balance').upsert({
-      user_id: data.user.id,
-      xp: 0,
-      total_xp: 0,
-      coins: 100,
-      gems: 0,
-      level: 1,
-      version: 1,
-    }, { onConflict: 'user_id' })
-
-    if (rewardsError) {
-      console.error('Rewards creation error:', rewardsError)
-    }
-
-    // Initialize user_setting
-    const { error: settingsError } = await serviceClient.from('user_setting').upsert({
-      user_id: data.user.id,
-      theme: 'system',
-      language: 'en',
-      notifications_enabled: true,
-      email_notifications: true,
-      sound_enabled: true,
-      haptic_enabled: true,
-    }, { onConflict: 'user_id' })
-
-    if (settingsError) {
-      console.error('Settings creation error:', settingsError)
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: {
-          user: {
-            id: data.user.id,
-            email: data.user.email,
-          },
-          message: data.session
-            ? 'Account created successfully'
-            : 'Please check your email to verify your account',
-        },
-      },
+    const response = NextResponse.json(
+      { success: true, data: { user: result.data.user } },
       { status: 201, headers: getRateLimitHeaders(rateLimitResult) }
     )
+
+    response.cookies.set(
+      sessionCookieName(),
+      result.data.cookieValue,
+      sessionCookieOptions(new Date(result.data.expiresAt))
+    )
+
+    return response
   } catch (error) {
-    console.error('Signup error:', error)
+    logger.error('Signup error', error)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -1,19 +1,10 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { createClient as createServerClient } from '@/lib/supabase/server'
-
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
+import { createClient as createUserClient, getServiceClient } from '@/lib/db/server'
 
 export async function GET() {
   try {
     // Auth check
-    const authClient = await createServerClient()
+    const authClient = await createUserClient()
     const { data: { user } } = await authClient.auth.getUser()
     
     if (!user) {

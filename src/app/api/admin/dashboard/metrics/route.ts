@@ -5,8 +5,8 @@
 
 export const dynamic = 'force-dynamic'
 
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { validateAdminAuth } from '@/lib/middleware/admin-auth'
 
 export async function GET(request: NextRequest) {
@@ -16,11 +16,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: authResult.error }, { status: authResult.status || 401 })
     }
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
+    const supabase = getServiceClient()
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)

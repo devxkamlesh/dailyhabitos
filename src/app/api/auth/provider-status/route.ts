@@ -1,22 +1,25 @@
 /**
- * Auth Provider Status API Route
- * GET /api/auth/provider-status - Get user's authentication provider and password status
- * 
- * Returns:
- * - provider: 'google' | 'email' | 'github' etc.
- * - hasPassword: boolean - whether user has set a password
- * - isOAuthOnly: boolean - whether user only uses OAuth (no password)
+ * GET /api/auth/provider-status - how this account signs in
+ *
+ * The Supabase version read `user.identities` to work out whether an account was
+ * OAuth-only, which decided whether the settings page offered "change password"
+ * or "set a password".
+ *
+ * The answer is now derived from the columns we own: `encrypted_password` for
+ * password sign-in and `google_sub` for Google. An account can have either, or both
+ * once a Google user sets a password.
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
+import { queryOne } from '@/lib/db/pg'
+import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
+import { logger } from '@/lib/middleware/logging'
 
 export async function GET(request: NextRequest) {
   try {
-    // Rate limiting
     const rateLimitResult = await rateLimit(request, 'api')
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
@@ -25,82 +28,54 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Create Supabase client
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll()
-          },
-          setAll() {
-            // Read-only
-          },
-        },
-      }
-    )
-
-    // Get user
-    const { data: { user }, error } = await supabase.auth.getUser()
-
-    if (error || !user) {
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' },
-        { status: 401, headers: getRateLimitHeaders(rateLimitResult) }
+        { status: authResult.status || 401, headers: getRateLimitHeaders(rateLimitResult) }
       )
     }
 
-    // Check user identities to determine provider
-    // Supabase stores all auth providers in user.identities array
-    const identities = user.identities || []
-    const providers = identities.map(identity => identity.provider)
-    
-    // Primary provider is usually the first one or the one in app_metadata
-    const primaryProvider = user.app_metadata?.provider || providers[0] || 'email'
-    
-    // Check if user has password set
-    // User has password if they have an email identity (which is created when they sign in with email/password)
-    const hasEmailIdentity = identities.some(identity => identity.provider === 'email')
-    
-    // Check if user has any OAuth providers
-    const hasOAuthProvider = providers.some(p => p !== 'email')
-    
-    // User has password if they have an email identity
-    const hasPassword = hasEmailIdentity
-    
-    // OAuth-only users are those who:
-    // 1. Have OAuth provider (google, github, etc.)
-    // 2. Don't have email identity (which would indicate password auth)
-    const isOAuthOnly = hasOAuthProvider && !hasEmailIdentity
-    
-    console.log('🔍 Provider status check:', {
-      userId: user.id,
-      email: user.email,
-      identities: identities.map(i => ({ provider: i.provider, id: i.id })),
-      providers,
-      primaryProvider,
-      hasEmailIdentity,
-      hasOAuthProvider,
-      hasPassword,
-      isOAuthOnly
-    })
+    const row = await queryOne<{
+      has_password: boolean
+      has_google: boolean
+      email_confirmed: boolean
+    }>(
+      `SELECT (encrypted_password IS NOT NULL) AS has_password,
+              (google_sub IS NOT NULL)         AS has_google,
+              (email_confirmed_at IS NOT NULL) AS email_confirmed
+         FROM auth.users
+        WHERE id = $1`,
+      [authResult.context.userId]
+    )
+
+    const hasPassword = row?.has_password ?? false
+    const hasGoogle = row?.has_google ?? false
+
+    const providers = [hasGoogle ? 'google' : null, hasPassword ? 'email' : null].filter(
+      (value): value is string => value !== null
+    )
 
     return NextResponse.json(
       {
         success: true,
         data: {
-          provider: primaryProvider,
-          providers: providers,
-          hasPassword: hasPassword,
-          isOAuthOnly: isOAuthOnly,
-          hasEmailIdentity: hasEmailIdentity,
+          // Whichever they can actually use, preferring Google when both exist.
+          provider: hasGoogle ? 'google' : 'email',
+          providers,
+          hasPassword,
+          // Drives the settings page: an OAuth-only account is offered "Set a
+          // password" rather than "Change password", because there is no current
+          // password to verify.
+          isOAuthOnly: hasGoogle && !hasPassword,
+          hasEmailIdentity: hasPassword,
+          emailVerified: row?.email_confirmed ?? false,
         },
       },
       { headers: getRateLimitHeaders(rateLimitResult) }
     )
   } catch (error) {
-    console.error('Provider status error:', error)
+    logger.error('Provider status error', error)
     return NextResponse.json(
       { success: false, error: 'Failed to get provider status' },
       { status: 500 }

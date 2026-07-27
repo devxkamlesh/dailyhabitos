@@ -1,24 +1,12 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@/lib/db/server'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { ProfilePageClient } from '@/components/features/profile'
 import { User } from 'lucide-react'
 
 // Server-side data fetching
 async function getProfileData() {
-  const cookieStore = await cookies()
-  
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
+  const supabase = await createClient()
 
   // XP calculation constants (must match progress page)
   const XP_BASE = 500

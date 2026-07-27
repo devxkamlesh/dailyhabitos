@@ -2,7 +2,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Calendar, Clock, Eye, ArrowLeft, Tag, Share2, Heart, ChevronRight } from 'lucide-react'
-import { createClient } from '@supabase/supabase-js'
+import { getServiceClient } from '@/lib/db/server'
 
 // Markdown to HTML (simple implementation)
 function markdownToHtml(markdown: string): string {
@@ -60,10 +60,9 @@ function generateTOC(content: string): { id: string; text: string; level: number
 }
 
 async function getPost(slug: string) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+  // Public page, no session to resolve. The old service-role/anon-key fallback is
+  // gone with the two-client split: there is only one client now.
+  const supabase = getServiceClient()
 
   const { data: post, error } = await supabase
     .from('blog_post')

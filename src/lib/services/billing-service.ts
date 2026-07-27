@@ -20,8 +20,7 @@
  * Frontend NEVER makes plan decisions - all enforcement is server-side.
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 
 // ============================================
 // TYPES
@@ -169,19 +168,6 @@ const FEATURE_REQUIREMENTS: Record<string, PlanType[]> = {
   'support.email': ['pro', 'premium'],
   'support.priority': ['premium'],
   'ads.skip': ['pro', 'premium'],
-}
-
-// ============================================
-// SUPABASE CLIENT
-// ============================================
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
 }
 
 // ============================================

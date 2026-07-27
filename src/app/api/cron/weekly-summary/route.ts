@@ -7,7 +7,7 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/db/server'
 import { sendEmailNotification } from '@/lib/notifications/service'
 import { generateWeeklySummaryEmail } from '@/lib/notifications/email-templates'
 import { verifyCronSecret } from '@/lib/middleware/cron-auth'

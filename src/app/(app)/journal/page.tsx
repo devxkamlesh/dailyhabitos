@@ -1,23 +1,15 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@/lib/db/server'
 import { JournalPageClient } from '@/components/features/journal'
 import { JournalPageSkeleton } from '@/components/features/journal/JournalPageSkeleton'
 
 // Server-side data fetching
 async function getJournalData() {
-  const cookieStore = await cookies()
-  
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
+  // Goes through lib/db/server, which resolves the user from the self-hosted
+  // session cookie. Building a client inline here read the Supabase auth cookie,
+  // which no longer exists, so `user` was always null and the page rendered
+  // "Please log in" for a signed-in user.
+  const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null

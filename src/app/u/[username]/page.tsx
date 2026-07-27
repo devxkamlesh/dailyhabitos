@@ -1,7 +1,5 @@
 import { notFound } from 'next/navigation'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
-import { createClient } from '@supabase/supabase-js'
+import { createClient as createUserClient, getServiceClient } from '@/lib/db/server'
 import { PublicProfileView } from '@/components/features/profile'
 
 interface Props {
@@ -27,12 +25,10 @@ function calculateLevel(totalXp: number): number {
   return level
 }
 
-// Use service role to get consistent public data
+// Reads another user's rows, so it takes the client that has no session attached.
+// The privacy checks below are what gate the data, not RLS.
 async function getPublicProfile(username: string, currentUserId: string | null) {
-  const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabaseAdmin = getServiceClient()
 
   // Fetch profile from user_profile
   const { data: profile, error: profileError } = await supabaseAdmin
@@ -243,18 +239,10 @@ async function getPublicProfile(username: string, currentUserId: string | null) 
 export default async function PublicProfilePage({ params }: Props) {
   const { username } = await params
   
-  // Get current user if logged in
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll() {},
-      },
-    }
-  )
+  // Get current user if logged in. Resolves the user from the self-hosted session
+  // cookie. Building a client inline here read the old Supabase auth cookie,
+  // which no longer exists.
+  const supabase = await createUserClient()
   const { data: { user } } = await supabase.auth.getUser()
   const currentUserId = user?.id || null
   

@@ -144,10 +144,14 @@ export function useSettings() {
     }
   }, [])
 
-  const changePassword = useCallback(async (newPassword: string, confirmPassword: string) => {
+  const changePassword = useCallback(async (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => {
     try {
       setSaving(true)
-      const response = await api.settings.changePassword(newPassword, confirmPassword)
+      const response = await api.settings.changePassword(currentPassword, newPassword, confirmPassword)
       return response.success
     } catch {
       return false

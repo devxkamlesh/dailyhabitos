@@ -4,20 +4,12 @@
  * DELETE /api/admin/tags/assign - Remove tag from user
  */
 
+import { getServiceClient } from '@/lib/db/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAdminAuth } from '@/lib/middleware/admin-auth'
-import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
-
-function getServiceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
 
 const assignTagSchema = z.object({
   user_id: z.string().uuid(),

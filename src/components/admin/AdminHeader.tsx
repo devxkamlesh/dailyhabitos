@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Menu, LogOut, Search, X, Command } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/components/providers/AuthProvider'
 import {
   LayoutDashboard, Users, Settings, Flag, ShoppingBag, BarChart3, Shield, CreditCard,
   Database, FileText, Megaphone, Award, Flame, Gift, Activity, Server, Layers,
@@ -68,7 +68,7 @@ const searchItems: SearchItem[] = [
 export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const router = useRouter()
   const pathname = usePathname()
-  const supabase = createClient()
+  const { signOut } = useAuth()
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -122,8 +122,9 @@ export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    await signOut()
     router.push('/login')
+    router.refresh()
   }
 
   return (

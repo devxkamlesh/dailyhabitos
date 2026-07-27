@@ -18,8 +18,8 @@
  * Frontend NEVER calls Supabase directly for reward data.
  */
 
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
+import { query } from '@/lib/db/pg'
 import { calculateLevelFromXP, getLevelProgress } from '@/lib/utils/level-calculator'
 
 // ============================================
@@ -69,16 +69,37 @@ export interface ServiceResult<T> {
 }
 
 // ============================================
-// SUPABASE CLIENT (Server-side with service role)
+// JOINS
 // ============================================
 
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
+/**
+ * `user_achievement` rows with the matching definition nested under `achievement`,
+ * which is what `select('*, achievement:achievement_definition(*)')` produced.
+ *
+ * The adapter rejects embed syntax because it has no join planner, so the join is
+ * explicit and `to_jsonb` rebuilds the nested object. `UserAchievement.achievement`
+ * still resolves for every caller.
+ */
+async function fetchUserAchievements(
+  userId: string,
+  achievementKey?: string
+): Promise<UserAchievement[]> {
+  const params: unknown[] = [userId]
+  let sql = `SELECT ua.*,
+                    CASE WHEN ad.key IS NULL THEN NULL ELSE to_jsonb(ad.*) END AS achievement
+               FROM user_achievement ua
+               LEFT JOIN achievement_definition ad ON ad.key = ua.achievement_key
+              WHERE ua.user_id = $1`
+
+  if (achievementKey !== undefined) {
+    params.push(achievementKey)
+    sql += ` AND ua.achievement_key = $${params.length}`
+  }
+
+  sql += ' ORDER BY ua.earned_at DESC'
+
+  const rows = await query<Record<string, unknown>>(sql, params)
+  return rows as unknown as UserAchievement[]
 }
 
 // ============================================
@@ -572,14 +593,7 @@ export const rewardService = {
    */
   async getUserBadges(userId: string): Promise<ServiceResult<UserAchievement[]>> {
     try {
-      const supabase = getServiceClient()
-      const { data, error } = await supabase
-        .from('user_achievement')
-        .select('*, achievement:achievement_definition(*)')
-        .eq('user_id', userId)
-        .order('earned_at', { ascending: false })
-
-      if (error) throw error
+      const data = await fetchUserAchievements(userId)
 
       return { success: true, data: data || [] }
     } catch (error) {
@@ -613,12 +627,8 @@ export const rewardService = {
       }
 
       // Fetch the created achievement record
-      const { data: achievement } = await supabase
-        .from('user_achievement')
-        .select('*, achievement:achievement_definition(*)')
-        .eq('user_id', userId)
-        .eq('achievement_key', achievementKey)
-        .single()
+      const rows = await fetchUserAchievements(userId, achievementKey)
+      const achievement = rows[0]
 
       return { success: true, data: achievement }
     } catch (error) {

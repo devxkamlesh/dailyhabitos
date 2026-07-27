@@ -1,36 +1,56 @@
 'use client'
 
 /**
- * AuthProvider - Global Auth State Context
- * Following HABITOS_MASTER_ARCHITECTURE.md - Section 8.3 State Colocating
- * 
- * Auth state should be global (Context) not local (Component)
+ * AuthProvider - global auth state
+ *
+ * Self-hosted replacement for the Supabase client-side session. There is no
+ * access token in JavaScript any more: the session lives in an httpOnly cookie
+ * that the browser attaches to same-origin requests automatically.
+ *
+ * That is the whole point of the change. A token held in JS (or worse,
+ * localStorage) is readable by any script that gets injected into the page; an
+ * httpOnly cookie is not. The tradeoff is that the client can no longer inspect
+ * its own session, so `user` here is advisory state for rendering only. Every
+ * real decision is made server-side by `validateSession`.
+ *
+ * Mounted once in the root layout, so both the (app) and (admin) trees share a
+ * single fetch of /api/auth/me instead of one per consumer.
  */
 
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { User, Session } from '@supabase/supabase-js'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import type { AuthUser } from '@/types/api'
 
-interface AuthUser {
-  id: string
-  email: string
-  fullName: string | null
-  avatarUrl: string | null
+export type { AuthUser }
+
+export interface AuthActionResult {
+  success: boolean
+  error?: string
 }
 
-interface AuthContextType {
+interface AuthContextValue {
   user: AuthUser | null
-  session: Session | null
   loading: boolean
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
-  signUp: (email: string, password: string, fullName: string) => Promise<{ success: boolean; error?: string }>
+  error: string | null
+  isAuthenticated: boolean
+  signIn: (email: string, password: string) => Promise<AuthActionResult>
+  signUp: (email: string, password: string, fullName: string) => Promise<AuthActionResult>
   signOut: () => Promise<void>
-  signInWithGoogle: () => Promise<void>
+  requestPasswordReset: (email: string) => Promise<AuthActionResult>
+  /** Re-reads the session from the server. Call after anything that changes the profile. */
+  refresh: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType | null>(null)
+const AuthContext = createContext<AuthContextValue | null>(null)
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext)
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider')
@@ -38,109 +58,132 @@ export function useAuth() {
   return context
 }
 
+interface Envelope<T> {
+  success: boolean
+  data?: T
+  error?: string
+}
+
+async function postJson<T>(url: string, body?: unknown): Promise<Envelope<T>> {
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // Explicit rather than relying on the default: the session cookie is the
+      // only credential, so a request that silently omits it is a silent logout.
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+    const payload = (await response.json().catch(() => null)) as Envelope<T> | null
+    if (!payload) {
+      return { success: false, error: 'Unexpected response from the server' }
+    }
+    if (!response.ok) {
+      return { success: false, error: payload.error || 'Request failed' }
+    }
+    return payload
+  } catch {
+    return { success: false, error: 'Network error. Check your connection and try again.' }
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
-  
-  const supabase = createClient()
+  const [error, setError] = useState<string | null>(null)
 
-  // Transform Supabase user to AuthUser
-  const transformUser = (supabaseUser: User | null): AuthUser | null => {
-    if (!supabaseUser) return null
-    return {
-      id: supabaseUser.id,
-      email: supabaseUser.email || '',
-      fullName: supabaseUser.user_metadata?.full_name || null,
-      avatarUrl: supabaseUser.user_metadata?.avatar_url || null,
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch('/api/auth/me', {
+        credentials: 'same-origin',
+        // The session must never come from the HTTP cache, or a signed-out user
+        // keeps seeing their own name in the sidebar.
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as Envelope<AuthUser | null>
+
+      // /api/auth/me answers 200 with data: null when signed out, because that
+      // is a normal state rather than an error.
+      setUser(payload.success ? (payload.data ?? null) : null)
+      setError(payload.success ? null : payload.error ?? null)
+    } catch {
+      setUser(null)
+      setError('Could not reach the server')
+    } finally {
+      setLoading(false)
     }
-  }
+  }, [])
 
-  // Initialize auth state
   useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession()
-        setSession(currentSession)
-        setUser(transformUser(currentSession?.user ?? null))
-      } catch (error) {
-        console.error('Auth init error:', error)
-      } finally {
-        setLoading(false)
+    void load()
+  }, [load])
+
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      setError(null)
+      const result = await postJson<{ user: AuthUser }>('/api/auth/login', { email, password })
+
+      if (!result.success || !result.data) {
+        const message = result.error ?? 'Incorrect email or password'
+        setError(message)
+        return { success: false, error: message }
       }
-    }
 
-    initAuth()
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        setSession(newSession)
-        setUser(transformUser(newSession?.user ?? null))
-        
-        if (event === 'SIGNED_OUT') {
-          setUser(null)
-          setSession(null)
-        }
-      }
-    )
-
-    return () => subscription.unsubscribe()
-  }, [supabase.auth])
-
-  const signIn = useCallback(async (email: string, password: string) => {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) return { success: false, error: error.message }
-      setSession(data.session)
-      setUser(transformUser(data.user))
+      setUser(result.data.user)
       return { success: true }
-    } catch (error) {
-      return { success: false, error: 'Sign in failed' }
-    }
-  }, [supabase.auth])
+    },
+    []
+  )
 
-  const signUp = useCallback(async (email: string, password: string, fullName: string) => {
-    try {
-      const { data, error } = await supabase.auth.signUp({
+  const signUp = useCallback(
+    async (email: string, password: string, fullName: string): Promise<AuthActionResult> => {
+      setError(null)
+      const result = await postJson<{ user: AuthUser }>('/api/auth/signup', {
         email,
         password,
-        options: { data: { full_name: fullName } },
+        fullName,
       })
-      if (error) return { success: false, error: error.message }
-      if (data.user) {
-        setUser(transformUser(data.user))
+
+      if (!result.success || !result.data) {
+        const message = result.error ?? 'Could not create the account'
+        setError(message)
+        return { success: false, error: message }
       }
+
+      // Signup signs the user straight in, so the cookie is already set.
+      setUser(result.data.user)
       return { success: true }
-    } catch (error) {
-      return { success: false, error: 'Sign up failed' }
-    }
-  }, [supabase.auth])
+    },
+    []
+  )
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    // Clear locally first: the UI should react immediately, and the route clears
+    // the cookie even when the server-side delete fails.
     setUser(null)
-    setSession(null)
-  }, [supabase.auth])
+    await postJson('/api/auth/logout')
+  }, [])
 
-  const signInWithGoogle = useCallback(async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-  }, [supabase.auth])
+  const requestPasswordReset = useCallback(async (email: string): Promise<AuthActionResult> => {
+    const result = await postJson<{ message: string }>('/api/auth/reset-password', { email })
+    return result.success ? { success: true } : { success: false, error: result.error }
+  }, [])
 
-  return (
-    <AuthContext.Provider value={{
+  const value = useMemo<AuthContextValue>(
+    () => ({
       user,
-      session,
       loading,
+      error,
+      isAuthenticated: user !== null,
       signIn,
       signUp,
       signOut,
-      signInWithGoogle,
-    }}>
-      {children}
-    </AuthContext.Provider>
+      requestPasswordReset,
+      refresh: load,
+    }),
+    [user, loading, error, signIn, signUp, signOut, requestPasswordReset, load]
   )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

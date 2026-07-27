@@ -1,20 +1,33 @@
 /**
- * Reset Password API Route
- * POST /api/auth/reset-password - Request password reset email
+ * POST /api/auth/reset-password - request a password reset link
+ *
+ * Answers identically whether or not the address has an account. Anything else
+ * (a different message, a different status, even a noticeably different response
+ * time) turns this endpoint into a way to test which email addresses are
+ * registered.
  */
 
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import { issuePasswordReset } from '@/lib/auth/service'
+import { sendPasswordResetEmail } from '@/lib/auth/email'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { validate, resetPasswordSchema } from '@/lib/validation'
-import { env } from '@/lib/config/env'
+import { logger } from '@/lib/middleware/logging'
+
+const schema = z.object({
+  email: z.string().trim().toLowerCase().email().max(320),
+})
+
+/** Same wording in every case, including validation failure. */
+const NEUTRAL = 'If an account exists for that address, a reset link is on its way.'
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limiting (very strict for password reset)
-    const rateLimitResult = await rateLimit(request, 'auth')
+    // The 'sensitive' bucket, not 'auth': this endpoint sends mail, so abuse costs
+    // real money and reputation, not just CPU.
+    const rateLimitResult = await rateLimit(request, 'sensitive')
     if (!rateLimitResult.allowed) {
       return NextResponse.json(
         { success: false, error: 'Too many requests. Please try again later.' },
@@ -22,56 +35,34 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
+    const parsed = schema.safeParse(body)
 
-    // Validate input
-    const validation = validate(resetPasswordSchema, body)
-    if (!validation.success) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: validation.errors.join(', ') },
-        { status: 400 }
+        { success: true, data: { message: NEUTRAL } },
+        { headers: getRateLimitHeaders(rateLimitResult) }
       )
     }
 
-    const { email } = validation.data
+    const issued = await issuePasswordReset(parsed.data.email)
 
-    // Create Supabase client
-    const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY)
-
-    // SECURITY: Validate origin against whitelist to prevent open redirect attacks
-    const ALLOWED_ORIGINS = [
-      env.APP_URL,
-      'https://dailyhabitos.online',
-      'https://www.dailyhabitos.online',
-      'http://localhost:3000', // Development only
-    ].filter(Boolean)
-    
-    const requestOrigin = request.headers.get('origin')
-    const safeOrigin = requestOrigin && ALLOWED_ORIGINS.includes(requestOrigin) 
-      ? requestOrigin 
-      : env.APP_URL || ALLOWED_ORIGINS[0] || ''
-
-    // Send password reset email
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${safeOrigin}/auth/callback?type=recovery`,
-    })
-
-    if (error) {
-      console.error('Password reset error:', error)
-      // Don't reveal if email exists or not
+    if (issued) {
+      // Awaited rather than fired and forgotten: on a serverless runtime the
+      // function can be frozen the moment the response is returned, which would
+      // drop the send. Delivery failures are swallowed inside the mailer.
+      await sendPasswordResetEmail(issued.email, issued.token)
     }
 
-    // Always return success to prevent email enumeration
     return NextResponse.json(
-      {
-        success: true,
-        message: 'If an account exists with this email, you will receive a password reset link.',
-      },
+      { success: true, data: { message: NEUTRAL } },
       { headers: getRateLimitHeaders(rateLimitResult) }
     )
   } catch (error) {
-    console.error('Reset password error:', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    logger.error('Password reset request error', error)
+
+    // Still neutral. A 500 here on a real account and a 200 on an unknown one
+    // would leak exactly what the neutral message exists to hide.
+    return NextResponse.json({ success: true, data: { message: NEUTRAL } })
   }
 }
-

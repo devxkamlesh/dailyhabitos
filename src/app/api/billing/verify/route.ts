@@ -8,8 +8,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { createClient } from '@supabase/supabase-js'
-import { env } from '@/lib/config/env'
+import { getServiceClient } from '@/lib/db/server'
 import { z } from 'zod'
 import crypto from 'crypto'
 
@@ -18,12 +17,6 @@ const verifyPaymentSchema = z.object({
   paymentId: z.string().min(1, 'Payment ID is required'),
   signature: z.string().min(1, 'Signature is required'),
 })
-
-function getServiceClient() {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-}
 
 function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): { valid: boolean; error?: string } {
   const secret = process.env.RAZORPAY_KEY_SECRET

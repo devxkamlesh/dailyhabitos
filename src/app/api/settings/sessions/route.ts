@@ -1,57 +1,41 @@
 /**
- * GET /api/settings/sessions - Get user's active sessions
+ * GET /api/settings/sessions - the signed-in user's active sessions
+ *
+ * Supabase Auth exposed no way to enumerate a user's sessions, so this route used
+ * to fabricate a single row labelled "Current device". Sessions are now rows in
+ * auth.session, so the list is real: one entry per signed-in browser, with the
+ * user agent and address recorded at sign-in.
  */
 
 export const dynamic = 'force-dynamic'
 
-import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { NextRequest, NextResponse } from 'next/server'
+import { listSessions } from '@/lib/auth/service'
+import { sessionCookieName } from '@/lib/auth/session'
+import { validateAuth } from '@/lib/middleware/auth'
+import { logger } from '@/lib/middleware/logging'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const supabase = await createClient()
-    
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
+    const authResult = await validateAuth(request)
+    if (!authResult.success || !authResult.context) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' },
-        { status: 401 }
+        { status: authResult.status || 401 }
       )
     }
 
-    // Get current session
-    const { data: { session: currentSession } } = await supabase.auth.getSession()
-
-    if (!currentSession) {
-      return NextResponse.json({
-        success: true,
-        data: { sessions: [] }
-      })
-    }
-
-    // Format current session
-    // Note: Supabase doesn't provide a way to list all user sessions via API
-    // We can only access the current session
-    const sessions = [{
-      id: currentSession.access_token.substring(0, 8), // Use first 8 chars as ID
-      user_id: user.id,
-      created_at: new Date(currentSession.user.created_at || Date.now()).toISOString(),
-      updated_at: new Date().toISOString(),
-      ip_address: 'Current session',
-      user_agent: 'Current device',
-      is_current: true
-    }]
-
-    return NextResponse.json({
-      success: true,
-      data: { sessions }
-    })
-  } catch (error) {
-    console.error('Session fetch error:', error)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+    const sessions = await listSessions(
+      authResult.context.userId,
+      request.cookies.get(sessionCookieName())?.value
     )
+
+    return NextResponse.json(
+      { success: true, data: { sessions } },
+      { headers: { 'Cache-Control': 'no-store' } }
+    )
+  } catch (error) {
+    logger.error('Session fetch error', error)
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }
