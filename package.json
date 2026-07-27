@@ -60,7 +60,7 @@
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/jest": "^29.5.12",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.1.1",
     "@types/pg": "8.20.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.0",
