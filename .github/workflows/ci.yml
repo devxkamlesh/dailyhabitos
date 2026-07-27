@@ -84,7 +84,7 @@ jobs:
       # rather than during a deploy. Not pushed anywhere: the VPS builds its own
       # image, so there is no registry to authenticate against.
       - name: Build image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
