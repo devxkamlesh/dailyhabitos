@@ -78,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # Builds the real production image so a Dockerfile mistake is caught here
       # rather than during a deploy. Not pushed anywhere: the VPS builds its own
