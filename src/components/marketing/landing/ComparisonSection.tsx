@@ -16,14 +16,14 @@ const rows = [
 ]
 
 const traditionalRows = [
-  'Punishes you for missing a single day',
-  'Single-purpose: streaks only, no goals or journal',
-  'No analytics — just a count of days',
-  'Rigid daily schedules, no rest days',
-  'No rewards, XP, or progression system',
-  'Streak loss causes guilt and abandonment',
-  'Data locked in — limited or no export',
-  'Core features locked behind premium paywall',
+  'Breaks your streak over one missed day',
+  'Habit tracking only, nothing else',
+  'Basic checkmark grid, no analytics',
+  'Rigid daily-only schedules',
+  'No progression system',
+  'Streak-loss guilt is the whole mechanic',
+  'Data locked into the app',
+  'Paywalled early',
 ]
 
 export function ComparisonSection() {
