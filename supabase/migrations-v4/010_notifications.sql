@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 010_notifications.sql
 -- Domain: Notifications
 -- V4 CHANGES: NO user_notification_setting table — prefs live in

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 010_notifications.sql
 -- Domain: Notifications (notification, push_subscription, notification_queue, notification_log, user_notification_setting, notification_template, email_template)
 -- Version: 3.0.0

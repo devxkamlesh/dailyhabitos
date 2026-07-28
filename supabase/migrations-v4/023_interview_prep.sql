@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 023_interview_prep.sql
 -- Domain: Interview Prep (spaced-repetition study tracker)
 --

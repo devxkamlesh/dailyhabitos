@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 007_shop.sql
 -- Domain: Shop (shop_item, user_inventory, shop_transaction)
 -- Version: 3.0.0

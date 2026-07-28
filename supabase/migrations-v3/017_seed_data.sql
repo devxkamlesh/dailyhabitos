@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 017_seed_data.sql
 -- Domain: Seed Data (plans, achievements, admin roles, feature flags, etc.)
 -- Version: 3.0.0
@@ -193,7 +193,7 @@ ON CONFLICT (key) DO NOTHING;
 -- EMAIL TEMPLATES
 -- =============================================
 INSERT INTO email_template (key, name, subject, body_html, body_text, variables) VALUES
-('welcome', 'Welcome Email', 'Welcome to Daily Habit OS!', 
+('welcome', 'Welcome Email', 'Welcome to Habitos!', 
   '<h1>Welcome {{name}}!</h1><p>Start building better habits today.</p>', 
   'Welcome {{name}}! Start building better habits today.', 
   ARRAY['name']),

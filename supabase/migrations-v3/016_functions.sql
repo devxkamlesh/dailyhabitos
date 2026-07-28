@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 016_functions.sql
 -- Domain: Core Functions (rewards, streaks, user creation, level calculation)
 -- Version: 3.0.0

@@ -227,13 +227,13 @@ export async function POST(request: NextRequest) {
       if (resendApiKey) {
         const resend = new Resend(resendApiKey)
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dailyhabitos.online'
-        const fromEmail = process.env.RESEND_FROM_EMAIL || 'Daily Habit OS <noreply@dailyhabitos.online>'
+        const fromEmail = process.env.RESEND_FROM_EMAIL || 'Habitos <noreply@dailyhabitos.online>'
         const verifyUrl = `${appUrl}/newsletter/verify?token=${verificationToken}&email=${encodeURIComponent(normalizedEmail)}`
         
         await resend.emails.send({
           from: fromEmail,
           to: normalizedEmail,
-          subject: '✅ Verify your Daily Habit OS newsletter subscription',
+          subject: '✅ Verify your Habitos newsletter subscription',
           html: `
             <!DOCTYPE html>
             <html>
@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
             </head>
             <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f7; padding: 40px 20px;">
               <div style="max-width: 480px; margin: 0 auto; background: white; border-radius: 16px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-                <h1 style="margin: 0 0 16px; font-size: 24px; color: #1d1d1f;">Welcome to Daily Habit OS! 🎉</h1>
+                <h1 style="margin: 0 0 16px; font-size: 24px; color: #1d1d1f;">Welcome to Habitos! 🎉</h1>
                 <p style="margin: 0 0 24px; font-size: 16px; color: #6e6e73; line-height: 1.5;">
                   ${name ? `Hi ${name},<br><br>` : ''}Thanks for subscribing to our newsletter! Please verify your email address to start receiving updates.
                 </p>
@@ -255,7 +255,7 @@ export async function POST(request: NextRequest) {
                 </p>
                 <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e5e7;">
                 <p style="margin: 0; font-size: 12px; color: #86868b;">
-                  Daily Habit OS • Build better habits, one day at a time
+                  Habitos • Build better habits, one day at a time
                 </p>
               </div>
             </body>

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 007_shop.sql
 -- Domain: Shop (shop_item, user_inventory, shop_transaction, icon_pack_content)
 -- V4 CHANGES: NO user_purchase table — user_inventory is the single source of

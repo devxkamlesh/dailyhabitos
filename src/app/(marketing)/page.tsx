@@ -35,8 +35,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@habitosapp',
-    creator: '@habitosapp',
     title: 'Habitos - Best Free Habit Tracker App 2026 🎯',
     description: 'Build habits that stick! Daily habits + Goals + Journal + Focus Timer. No streak anxiety. Free forever.',
     images: ['/twitter-home.png'],

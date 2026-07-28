@@ -1,9 +1,9 @@
-# 📊 Daily Habit OS - Database Schema V3
+# 📊 Habitos - Database Schema V3
 
 **Version:** 3.0.0  
 **Last Updated:** January 10, 2026  
 **Database:** PostgreSQL 15+ (Supabase)  
-**Author:** Daily Habit OS Team
+**Author:** Habitos Team
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## Overview
 
-Daily Habit OS uses a domain-driven database design with **9 core domains** and **35 tables**. The schema is optimized for:
+Habitos uses a domain-driven database design with **9 core domains** and **35 tables**. The schema is optimized for:
 
 - **Performance**: Strategic indexing, denormalized stats, materialized views
 - **Security**: Row Level Security (RLS) on all tables, service role isolation

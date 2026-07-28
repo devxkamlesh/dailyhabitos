@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { 
-  Users, MessageSquare, Twitter, Github, Linkedin, Instagram,
-  Heart, Sparkles, ArrowRight, ExternalLink, Star, Trophy
+  Users, MessageSquare,
+  Heart, Sparkles, ArrowRight, Star, Trophy
 } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -22,40 +22,6 @@ export const metadata: Metadata = {
   },
 }
 
-const socialLinks = [
-  { 
-    icon: Twitter, 
-    name: 'Twitter', 
-    handle: '@dailyhabitos',
-    href: 'https://twitter.com/dailyhabitos',
-    description: 'Follow for tips, updates, and habit inspiration',
-    color: 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-  },
-  { 
-    icon: Instagram, 
-    name: 'Instagram', 
-    handle: '@dailyhabitos',
-    href: 'https://instagram.com/dailyhabitos',
-    description: 'Daily motivation and habit tracking visuals',
-    color: 'bg-pink-500/10 text-pink-400 border-pink-500/20'
-  },
-  { 
-    icon: Github, 
-    name: 'GitHub', 
-    handle: 'dailyhabitos',
-    href: 'https://github.com/dailyhabitos',
-    description: 'Open source projects and contributions',
-    color: 'bg-gray-500/10 text-gray-400 border-gray-500/20'
-  },
-  { 
-    icon: Linkedin, 
-    name: 'LinkedIn', 
-    handle: 'Daily Habit OS',
-    href: 'https://linkedin.com/company/dailyhabitos',
-    description: 'Company updates and career opportunities',
-    color: 'bg-blue-600/10 text-blue-500 border-blue-600/20'
-  },
-]
 
 const communityHighlights = [
   { icon: Users, value: '1K+', label: 'Active Users' },
@@ -96,34 +62,7 @@ export default function CommunityPage() {
           ))}
         </div>
 
-        {/* Social Links */}
-        <div className="mb-16">
-          <h2 className="text-2xl font-bold text-foreground mb-8 text-center">Connect With Us</h2>
-          
-          <div className="grid md:grid-cols-2 gap-4">
-            {socialLinks.map((social, i) => (
-              <a
-                key={i}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-start gap-4 p-6 bg-card border border-border rounded-xl hover:border-primary/50 transition-colors group"
-              >
-                <div className={`p-3 rounded-xl border ${social.color}`}>
-                  <social.icon className="h-6 w-6" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-foreground">{social.name}</h3>
-                    <ExternalLink className="h-4 w-4 text-foreground-muted opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                  <p className="text-sm text-primary mb-1">{social.handle}</p>
-                  <p className="text-sm text-foreground-muted">{social.description}</p>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
+
 
         {/* Discussion Section */}
         <div className="mb-16">
@@ -133,12 +72,12 @@ export default function CommunityPage() {
                 <MessageSquare className="h-12 w-12 text-primary mb-4 mx-auto md:mx-0" />
                 <h2 className="text-2xl font-bold text-foreground mb-3">Share Your Progress</h2>
                 <p className="text-foreground-muted mb-6">
-                  Use the hashtag <span className="text-primary font-medium">#DailyHabitOS</span> on 
+                  Use the hashtag <span className="text-primary font-medium">#Habitos</span> on 
                   social media to share your habit journey. We love seeing your progress and 
                   regularly feature community members!
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center md:justify-start">
-                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">#DailyHabitOS</span>
+                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">#Habitos</span>
                   <span className="px-3 py-1 bg-purple-500/10 text-purple-400 rounded-full text-sm">#HabitTracking</span>
                   <span className="px-3 py-1 bg-pink-500/10 text-pink-400 rounded-full text-sm">#BuildBetterHabits</span>
                 </div>

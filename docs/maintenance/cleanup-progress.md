@@ -1,4 +1,4 @@
-# 🧹 Daily Habit OS — Cleanup Progress Tracker
+# 🧹 Habitos — Cleanup Progress Tracker
 
 > Single source of truth for the "simplify & de-duplicate" effort.
 > Clean **in place** (no v2 rewrite). Update checkboxes as work lands.

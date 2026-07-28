@@ -17,7 +17,7 @@ import crypto from 'crypto'
 import { TOTP } from 'otpauth'
 import QRCode from 'qrcode'
 
-const APP_NAME = 'Daily Habit OS'
+const APP_NAME = 'Habitos'
 const TOTP_WINDOW = 1 // Allow 1 step before/after (30 seconds tolerance)
 const BACKUP_CODE_COUNT = 10
 const BACKUP_CODE_LENGTH = 8

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 024_auth_sessions.sql
 --
 -- Self-hosted authentication. Replaces Supabase Auth.

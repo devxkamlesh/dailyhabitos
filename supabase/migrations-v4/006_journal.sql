@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 006_journal.sql
 -- Domain: Journal (journal_entry)
 -- =============================================

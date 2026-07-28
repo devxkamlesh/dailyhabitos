@@ -10,9 +10,6 @@ import {
   Send,
   CheckCircle2,
   Loader2,
-  Twitter,
-  Github,
-  Linkedin,
   HelpCircle,
   Briefcase,
   Bug,
@@ -50,11 +47,6 @@ const infoCards = [
   },
 ]
 
-const socialLinks = [
-  { icon: Twitter, href: 'https://twitter.com/dailyhabitos', label: 'Twitter' },
-  { icon: Github, href: 'https://github.com/dailyhabitos', label: 'GitHub' },
-  { icon: Linkedin, href: 'https://linkedin.com/company/dailyhabitos', label: 'LinkedIn' },
-]
 
 const quickLinks = [
   { label: 'Help Center', href: '/help' },
@@ -141,23 +133,9 @@ export default function ContactPage() {
               </div>
             ))}
 
-            {/* social + quick links */}
+            {/* quick links */}
             <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="mb-3 text-sm font-semibold text-foreground">Follow along</p>
-              <div className="mb-5 flex gap-2">
-                {socialLinks.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                    className="grid size-10 place-items-center rounded-xl border border-border text-foreground-muted transition-colors hover:border-brand/40 hover:text-foreground"
-                  >
-                    <s.icon className="size-5" />
-                  </a>
-                ))}
-              </div>
+              <p className="mb-3 text-sm font-semibold text-foreground">Quick links</p>
               <div className="grid grid-cols-2 gap-2">
                 {quickLinks.map((q) => (
                   <Link

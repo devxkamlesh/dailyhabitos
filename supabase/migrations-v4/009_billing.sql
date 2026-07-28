@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 009_billing.sql
 -- Domain: Billing (plan, subscription, history, order, transaction)
 -- V4 CHANGES: payment_order.coupon_code folded in (was a later patch in v3)

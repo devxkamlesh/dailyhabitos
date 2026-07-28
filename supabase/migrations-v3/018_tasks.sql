@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 018_tasks.sql
 -- Domain: Tasks (one-time to-dos with XP rewards)
 -- =============================================

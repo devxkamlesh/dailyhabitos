@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 020_views.sql
 -- Domain: Materialized views (read-heavy aggregates)
 -- V4 CHANGES: leaderboard is a materialized view, refreshed by cron, instead of

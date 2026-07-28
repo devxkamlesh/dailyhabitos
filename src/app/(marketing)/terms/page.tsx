@@ -30,11 +30,11 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">1. Acceptance of Terms</h2>
             <p className="text-foreground-muted leading-relaxed">
-              By accessing or using Daily Habit OS, you agree to be bound by these Terms of Service. 
+              By accessing or using Habitos (dailyhabitos.online), you agree to be bound by these Terms of Service. 
               If you do not agree to these terms, please do not use our service.
             </p>
             <p className="text-foreground-muted leading-relaxed mt-4">
-              <strong className="text-foreground">Note:</strong> Daily Habit OS is an independent project 
+              <strong className="text-foreground">Note:</strong> Habitos is an independent project 
               created and maintained by an individual developer. This is not a registered company.
             </p>
           </section>
@@ -42,7 +42,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">2. Description of Service</h2>
             <p className="text-foreground-muted leading-relaxed">
-              Daily Habit OS is a habit tracking application that helps users build and maintain 
+              Habitos is a habit tracking application that helps users build and maintain 
               positive habits. Our service includes habit tracking, focus timer, journaling, 
               gamification features, and social features.
             </p>
@@ -106,7 +106,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">8. Intellectual Property</h2>
             <p className="text-foreground-muted leading-relaxed">
-              Daily Habit OS and its original content, features, and functionality are owned by us 
+              Habitos and its original content, features, and functionality are owned by us 
               and are protected by international copyright, trademark, and other intellectual 
               property laws.
             </p>
@@ -151,7 +151,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">13. Governing Law</h2>
             <p className="text-foreground-muted leading-relaxed">
-              These terms shall be governed by and construed in accordance with applicable laws, 
+              These terms shall be governed by and construed in accordance with the laws of India, 
               without regard to conflict of law principles.
             </p>
           </section>

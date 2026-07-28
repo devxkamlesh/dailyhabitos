@@ -77,7 +77,7 @@ export default function ChangelogPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            All the latest updates, improvements, and fixes to Daily Habit OS.
+            All the latest updates, improvements, and fixes to Habitos.
             We ship new features every week.
           </p>
         </div>

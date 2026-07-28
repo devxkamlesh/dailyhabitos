@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 012_audit.sql
 -- Domain: Audit (audit_log, deletion_request, api_logs, security_audit_log, rate_limit_bucket)
 -- Version: 3.0.0

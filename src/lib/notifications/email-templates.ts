@@ -1,5 +1,5 @@
 /**
- * Email Templates for Daily Habit OS
+ * Email Templates for Habitos
  * Beautiful, responsive email templates
  */
 
@@ -78,7 +78,7 @@ export function generateHabitReminderEmail(data: {
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
+          Habitos • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
         </div>
       </div>
     </body>
@@ -120,7 +120,7 @@ export function generateStreakAlertEmail(data: {
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
+          Habitos • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
         </div>
       </div>
     </body>
@@ -196,7 +196,7 @@ export function generateWeeklySummaryEmail(data: {
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
+          Habitos • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
         </div>
       </div>
     </body>
@@ -245,7 +245,7 @@ export function generateStreakMilestoneEmail(data: {
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
+          Habitos • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
         </div>
       </div>
     </body>
@@ -262,7 +262,7 @@ export function generateWelcomeEmail(data: { name: string }): string {
       <div style="${cardStyles}">
         <div style="text-align: center; margin-bottom: 24px;">
           <div style="font-size: 64px; margin-bottom: 8px;">🎯</div>
-          <h1 style="margin: 0; font-size: 24px; color: #1d1d1f;">Welcome to Daily Habit OS!</h1>
+          <h1 style="margin: 0; font-size: 24px; color: #1d1d1f;">Welcome to Habitos!</h1>
         </div>
         
         <p style="margin: 0 0 16px; font-size: 16px; color: #6e6e73; line-height: 1.6; text-align: center;">
@@ -284,7 +284,7 @@ export function generateWelcomeEmail(data: { name: string }): string {
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}" style="color: #6366f1;">dailyhabitos.online</a>
+          Habitos • <a href="${getAppUrl()}" style="color: #6366f1;">dailyhabitos.online</a>
         </div>
       </div>
     </body>
@@ -324,7 +324,7 @@ export function generateInactivityEmail(data: { name: string; days: number; last
         </div>
         
         <div style="${footerStyles}">
-          Daily Habit OS • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
+          Habitos • <a href="${getAppUrl()}/settings" style="color: #6366f1;">Manage notifications</a>
         </div>
       </div>
     </body>

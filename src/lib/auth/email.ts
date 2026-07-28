@@ -25,7 +25,7 @@ function layout(heading: string, body: string, cta: { href: string; label: strin
   return `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1115;padding:32px 16px;">
   <div style="max-width:520px;margin:0 auto;background:#171a21;border:1px solid #262a33;border-radius:16px;padding:32px;">
-    <p style="margin:0 0 24px;font-size:18px;font-weight:600;color:#f4f5f7;">Daily Habit OS</p>
+    <p style="margin:0 0 24px;font-size:18px;font-weight:600;color:#f4f5f7;">Habitos</p>
     <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;color:#f4f5f7;">${heading}</h1>
     <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#a1a7b3;">${body}</p>
     <a href="${cta.href}"
@@ -54,7 +54,7 @@ export async function sendPasswordResetEmail(to: string, token: string): Promise
 
   await sendEmailNotification(
     to,
-    'Reset your Daily Habit OS password',
+    'Reset your Habitos password',
     layout(
       'Reset your password',
       'Use the link below to choose a new password. It expires in 30 minutes, and works only once. If you did not ask for this, you can ignore this email and nothing will change.',
@@ -69,7 +69,7 @@ export async function sendVerificationEmail(to: string, token: string): Promise<
 
   await sendEmailNotification(
     to,
-    'Confirm your email for Daily Habit OS',
+    'Confirm your email for Habitos',
     layout(
       'Confirm your email',
       'Confirming your address secures your account and lets us send you password resets. The link expires in 24 hours.',

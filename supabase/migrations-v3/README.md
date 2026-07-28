@@ -1,6 +1,6 @@
 # Database Migrations V3
 
-Consolidated, production-ready database schema for Daily Habit OS.
+Consolidated, production-ready database schema for Habitos.
 
 ## Overview
 

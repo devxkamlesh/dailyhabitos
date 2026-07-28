@@ -82,14 +82,14 @@ export async function POST(request: NextRequest) {
           <div style="text-align: center;">
             <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://dailyhabitos.online'}" 
                style="display: inline-block; background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500;">
-              Visit Daily Habit OS
+              Visit Habitos
             </a>
           </div>
           
           <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e5e7;">
           
           <p style="margin: 0; font-size: 12px; color: #86868b; text-align: center;">
-            Daily Habit OS • <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://dailyhabitos.online'}/settings" style="color: #6366f1;">Manage preferences</a>
+            Habitos • <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://dailyhabitos.online'}/settings" style="color: #6366f1;">Manage preferences</a>
           </p>
         </div>
       </body>

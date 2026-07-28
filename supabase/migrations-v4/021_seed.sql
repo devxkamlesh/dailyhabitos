@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 021_seed.sql
 -- Domain: Seed data (roles, plans, achievements, shop, status, config)
 -- =============================================
@@ -82,7 +82,7 @@ ON CONFLICT (name) DO NOTHING;
 -- App config (public + private examples)
 -- ---------------------------------------------
 INSERT INTO app_config (key, value, description, category, is_public) VALUES
-  ('app', '{"name":"Daily Habit OS","version":"4.0.0"}', 'App metadata', 'general', true),
+  ('app', '{"name":"Habitos","version":"4.0.0"}', 'App metadata', 'general', true),
   ('features', '{"shop":true,"blog":true,"tasks":true,"focus":true}', 'Global feature toggles', 'features', true),
   ('maintenance', '{"enabled":false,"message":""}', 'Maintenance mode', 'system', true)
 ON CONFLICT (key) DO NOTHING;

@@ -14,7 +14,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/60" onClick={onClose}>
       <nav className="absolute left-0 top-0 h-full w-64 bg-background border-r border-border p-4" onClick={e => e.stopPropagation()}>
         <div className="mb-6 flex items-center justify-between">
-          <span className="text-xl font-bold text-foreground">Daily Habit OS</span>
+          <span className="text-xl font-bold text-foreground">Habitos</span>
           <button onClick={onClose} className="text-foreground-muted hover:text-foreground transition-colors">✕</button>
         </div>
         <div className="space-y-2">

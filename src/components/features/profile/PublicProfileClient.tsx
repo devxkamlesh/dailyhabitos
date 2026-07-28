@@ -190,7 +190,7 @@ export function PublicProfileClient({ profile, stats }: PublicProfileProps) {
               className="mt-6 pt-4 border-t border-border/50"
             >
               <p className="text-center text-[10px] text-foreground-muted/60 uppercase tracking-wider">
-                Daily Habit OS
+                Habitos
               </p>
             </motion.div>
           </div>

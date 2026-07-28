@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - DROP ALL TABLES
+-- Habitos - DROP ALL TABLES
 -- ⚠️ WARNING: This will DELETE ALL DATA!
 -- Run this ONLY for fresh database setup
 -- Version: 3.0.0

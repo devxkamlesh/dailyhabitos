@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 008_social.sql
 -- Domain: Social (friendship, leaderboard_snapshot)
 -- Version: 3.0.0

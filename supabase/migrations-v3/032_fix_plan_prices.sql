@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - V3: Fix subscription plan prices
+-- Habitos - V3: Fix subscription plan prices
 -- =============================================
 -- The subscription page reads prices from subscription_plan.price_monthly /
 -- price_yearly, which the whole app treats as RUPEES. Some rows were seeded in

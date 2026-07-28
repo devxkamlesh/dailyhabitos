@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Shield } from 'lucide-react'
 
 export const metadata = {
-  title: 'Security Settings | Daily Habit OS',
+  title: 'Security Settings | Habitos',
   description: 'Manage your account security settings including two-factor authentication',
 }
 

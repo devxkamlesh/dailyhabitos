@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 003_rewards.sql
 -- Domain: Rewards (balance, ledger, achievements)
 -- V4 CHANGES: rarity CHECK includes 'uncommon' + 'mythic' (fixes seed bug)

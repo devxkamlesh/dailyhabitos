@@ -1,4 +1,4 @@
-# 📚 Daily Habit OS — Documentation
+# 📚 Habitos — Documentation
 
 A focused habit tracker built with **Next.js 16** and **Supabase**. Track habits,
 run focus sessions, earn XP/badges, keep streaks, and manage everything from a

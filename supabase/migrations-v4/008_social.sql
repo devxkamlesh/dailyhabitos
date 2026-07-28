@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 008_social.sql
 -- Domain: Social (friendship) + leaderboard via MATERIALIZED VIEW
 -- V4 CHANGES: leaderboard is a materialized view (mv_leaderboard) refreshed by

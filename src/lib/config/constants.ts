@@ -1,4 +1,4 @@
-export const APP_NAME = 'Daily Habit OS';
+export const APP_NAME = 'Habitos';
 
 // All plans have unlimited core features now (January 2026)
 export const PLAN_LIMITS = {

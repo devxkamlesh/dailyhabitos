@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 006_journal.sql
 -- Domain: Journal (journal_entry)
 -- Version: 3.0.0

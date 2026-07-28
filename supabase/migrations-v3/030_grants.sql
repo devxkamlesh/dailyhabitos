@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - V3 Role Grants (FIX for error 42501)
+-- Habitos - V3 Role Grants (FIX for error 42501)
 -- =============================================
 -- Symptom: "permission denied for table user" (Postgres code 42501),
 --   e.g. the middleware ban check failing and blocking login.

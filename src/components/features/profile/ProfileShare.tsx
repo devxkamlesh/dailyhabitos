@@ -54,10 +54,10 @@ export function ProfileShare({ profile, stats, onGenerateShare }: ProfileSharePr
   const handleTwitterShare = () => {
     if (!shareUrl) return
     const text = selectedType === 'streak'
-      ? `🔥 I'm on a ${stats?.current_streak || 0} day streak on Daily Habit OS!`
+      ? `🔥 I'm on a ${stats?.current_streak || 0} day streak on Habitos!`
       : selectedType === 'achievement'
-      ? `🏆 I've earned ${stats?.badges_earned || 0} badges on Daily Habit OS!`
-      : `⚡ Level ${stats?.level || 1} on Daily Habit OS with ${stats?.total_xp || 0} XP!`
+      ? `🏆 I've earned ${stats?.badges_earned || 0} badges on Habitos!`
+      : `⚡ Level ${stats?.level || 1} on Habitos with ${stats?.total_xp || 0} XP!`
     
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`
     window.open(url, '_blank')
@@ -163,7 +163,7 @@ export function ProfileShare({ profile, stats, onGenerateShare }: ProfileSharePr
               </div>
               <div>
                 <p className="font-bold">{displayName}</p>
-                <p className="text-xs text-foreground-muted">Daily Habit OS</p>
+                <p className="text-xs text-foreground-muted">Habitos</p>
               </div>
             </div>
 

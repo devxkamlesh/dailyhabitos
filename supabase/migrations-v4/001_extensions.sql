@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 001_extensions.sql
 -- Domain: Extensions + shared helpers
 -- Version: 4.0.0

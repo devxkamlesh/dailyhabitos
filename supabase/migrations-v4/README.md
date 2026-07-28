@@ -1,4 +1,4 @@
-# Daily Habit OS — Database Schema V4
+# Habitos — Database Schema V4
 
 Clean, performance-first, consolidated schema. Run files **in order `000 → 026`**
 on a fresh database. This is the only migration lineage; `supabase/self-hosted/`

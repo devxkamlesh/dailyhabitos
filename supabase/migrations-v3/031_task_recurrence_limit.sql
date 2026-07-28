@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - V3: Task recurrence limit
+-- Habitos - V3: Task recurrence limit
 -- =============================================
 -- Adds an optional "repeat until" date to recurring tasks. When set, the
 -- complete_task function stops spawning the next occurrence once the next

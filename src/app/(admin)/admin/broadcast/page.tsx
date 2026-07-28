@@ -141,7 +141,7 @@ export default function BroadcastPage() {
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g., Important Update from Daily Habit OS"
+            placeholder="e.g., Important Update from Habitos"
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground"
           />
         </div>

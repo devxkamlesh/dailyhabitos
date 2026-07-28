@@ -46,7 +46,7 @@ const values = [
 ]
 
 const milestones = [
-  { year: 'Jan 2026', title: 'Founded', description: 'Daily Habitos was founded on January 8, 2026 with a single goal: make habit building feel effortless.' },
+  { year: 'Jan 2026', title: 'Founded', description: 'Habitos was founded on January 8, 2026 with a single goal: make habit building feel effortless.' },
   { year: '2026', title: 'Public Launch', description: 'Launched with habit tracking, goals, journaling, focus timer, and the Consistency Score™.' },
   { year: '2026', title: 'Growing Fast', description: 'Welcomed thousands of habit builders and shipped gamification, analytics, and reports.' },
   { year: 'Soon', title: 'The Future', description: 'Native mobile apps and AI-powered insights are on the way.' },
@@ -74,7 +74,7 @@ export default function AboutPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            Daily Habitos was born from a simple belief: small, consistent actions lead to 
+            Habitos was born from a simple belief: small, consistent actions lead to 
             extraordinary results. We&apos;re on a mission to help millions build the habits 
             that transform their lives.
           </p>

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 014_support.sql
 -- Domain: Support (feature_request, feature_vote, contact_submission, cron_job, cron_job_log, status_*)
 -- Version: 3.0.0

@@ -1,4 +1,4 @@
--- Post-migration sanity checks for the self-hosted Daily Habit OS database.
+-- Post-migration sanity checks for the self-hosted Habitos database.
 -- Run: sudo docker exec -i dailyhabitos-postgres psql -U postgres -d dailyhabitos -f - < verify.sql
 
 \echo '== object counts'

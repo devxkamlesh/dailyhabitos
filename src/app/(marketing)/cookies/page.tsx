@@ -38,7 +38,7 @@ export default function CookiesPage() {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">How We Use Cookies</h2>
             <p className="text-foreground-muted leading-relaxed mb-4">
-              Daily Habit OS uses cookies and similar technologies for the following purposes:
+              Habitos uses cookies and similar technologies for the following purposes:
             </p>
             
             <div className="space-y-4">

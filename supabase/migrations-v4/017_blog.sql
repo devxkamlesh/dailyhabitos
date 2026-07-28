@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 017_blog.sql
 -- Domain: Blog (category, post, revision, comment, view, like)
 -- =============================================

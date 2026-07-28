@@ -1,14 +1,14 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Users, Target, Star, CheckCircle2, Award, Flame, Crown, Medal, Zap } from 'lucide-react'
+import { Users, Target, CheckCircle2, Award, Flame, Crown, Medal, Zap, ShieldCheck } from 'lucide-react'
 import { containerVariants, itemVariants } from './primitives'
 
 const stats = [
   { icon: Users, value: '20+', label: 'Active builders' },
   { icon: Target, value: '95+', label: 'Habits tracked' },
   { icon: CheckCircle2, value: '2K+', label: 'Check-ins logged' },
-  { icon: Star, value: '4.8/5', label: 'Average rating' },
+  { icon: ShieldCheck, value: '100%', label: 'Privacy-first' },
 ]
 
 const trustedBy = [

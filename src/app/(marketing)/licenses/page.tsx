@@ -102,13 +102,13 @@ export default function LicensesPage() {
           </div>
           <h1 className="text-4xl font-bold text-foreground mb-4">Licenses & Attribution</h1>
           <p className="text-foreground-muted max-w-2xl mx-auto">
-            Information about Daily Habit OS licensing and the open source software we use.
+            Information about Habitos licensing and the open source software we use.
           </p>
         </div>
 
         {/* Project License - ARR */}
         <div className="mb-12">
-          <h2 className="text-2xl font-bold text-foreground mb-6">Daily Habit OS License</h2>
+          <h2 className="text-2xl font-bold text-foreground mb-6">Habitos License</h2>
           
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             <div className="p-6 border-b border-border bg-surface/50">
@@ -132,7 +132,7 @@ export default function LicensesPage() {
                 <ul className="space-y-2 text-foreground-muted">
                   <li className="flex items-start gap-2">
                     <span className="text-green-400">✓</span>
-                    Use Daily Habit OS for free (Free plan)
+                    Use Habitos for free (Free plan)
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-green-400">✓</span>
@@ -180,7 +180,7 @@ export default function LicensesPage() {
 
               <div className="p-4 bg-surface rounded-xl">
                 <p className="text-sm text-foreground-muted">
-                  <strong className="text-foreground">Note:</strong> Daily Habit OS is an independent 
+                  <strong className="text-foreground">Note:</strong> Habitos is an independent 
                   project created and maintained by an individual developer, not a registered company. 
                   The application is completely free to use. However, the source code, design, 
                   and intellectual property are proprietary and protected by copyright law. 
@@ -254,9 +254,9 @@ export default function LicensesPage() {
           <h2 className="text-2xl font-bold text-foreground mb-6">Copyright Notice</h2>
           <div className="bg-card border border-border rounded-xl p-6">
             <pre className="text-sm text-foreground-muted whitespace-pre-wrap font-mono leading-relaxed">
-{`Copyright © 2025 Daily Habit OS. All Rights Reserved.
+{`Copyright © 2025 Habitos. All Rights Reserved.
 
-Daily Habit OS is an independent project created and maintained by
+Habitos is an independent project created and maintained by
 an individual developer. This is NOT a registered company.
 
 This software and its source code are proprietary and confidential.
