@@ -15,7 +15,7 @@
 # Split from the build so that editing source does not re-download the whole
 # dependency tree. This layer only busts when package*.json changes.
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 
 # libc6-compat: some native modules are built against glibc and need the shim on
@@ -36,7 +36,7 @@ RUN npm ci
 # ──────────────────────────────────────────────────────────────────────────────
 # Stage 2: build
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+FROM node:25-alpine AS builder
 WORKDIR /app
 
 RUN apk add --no-cache libc6-compat
@@ -87,7 +87,7 @@ RUN npm run build
 # ──────────────────────────────────────────────────────────────────────────────
 # Stage 3: runtime
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM node:25-alpine AS runner
 WORKDIR /app
 
 RUN apk add --no-cache libc6-compat
