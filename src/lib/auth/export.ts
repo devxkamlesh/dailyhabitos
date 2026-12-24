@@ -17,7 +17,7 @@ export async function exportEverything(accountId: string) {
          from account a join profile p on p.account_id = a.id where a.id = $1`, [accountId]),
     all(`select id, name, note, icon, color, group_name as "group", kind, unit, archived_at as "archivedAt", created_at as "createdAt"
            from habit where account_id = $1 order by position, created_at`),
-    all(`select habit_id, starts_on::text as "from", weekdays, target from habit_schedule where account_id = $1 order by starts_on`),
+    all(`select habit_id, starts_on::text as "from", weekdays, target, paused from habit_schedule where account_id = $1 order by starts_on`),
     all(`select habit_id, day::text, amount, note from tick where account_id = $1 and (amount > 0 or note is not null) order by day`),
     all(`select days, earned_on::text as "earnedOn" from badge where account_id = $1 order by days`),
     all(`select f.day::text, h.name as habit, f.planned_minutes as "plannedMinutes", f.focused_seconds as "focusedSeconds", f.status,

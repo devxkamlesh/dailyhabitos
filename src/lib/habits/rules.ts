@@ -13,8 +13,6 @@ import { dayToNumber, numberToDay, weekdayOfNumber, type Day } from './day'
 export const EVERY_DAY = 127
 export const WEEKDAYS = 31
 export const WEEKENDS = 96
-/** A paused habit is due on no days. */
-export const PAUSED = 0
 export const CONSISTENCY_DAYS = 30
 
 /** [0, 2, 4] (Monday, Wednesday, Friday) becomes 21, as the database keeps it. */
@@ -25,6 +23,8 @@ export interface ScheduleStep {
   startsOn: Day
   weekdays: number
   target: number
+  /** Due on no days until a later step starts it again. The days are kept for then. */
+  paused?: boolean
 }
 
 export interface HabitHistory {
@@ -39,13 +39,20 @@ export type DayResult = 'kept' | 'missed' | 'rest'
 interface Step { start: number; weekdays: number; target: number }
 interface Prepared { steps: Step[]; amounts: Map<number, number> }
 
+// Kept for as long as the habit itself. A change always makes a new object, so an old answer is never used.
+const cache = new WeakMap<HabitHistory, Prepared>()
+
 function prepare(habit: HabitHistory): Prepared {
-  return {
+  const known = cache.get(habit)
+  if (known) return known
+  const prepared: Prepared = {
     steps: habit.schedule
-      .map((s) => ({ start: dayToNumber(s.startsOn), weekdays: s.weekdays, target: s.target }))
+      .map((s) => ({ start: dayToNumber(s.startsOn), weekdays: s.paused ? 0 : s.weekdays, target: s.target }))
       .sort((a, b) => b.start - a.start),
     amounts: new Map([...habit.amounts].map(([day, amount]) => [dayToNumber(day), amount])),
   }
+  cache.set(habit, prepared)
+  return prepared
 }
 
 function resultOn(habit: Prepared, n: number): DayResult {
@@ -66,6 +73,22 @@ function togetherOn(habits: readonly Prepared[], n: number): DayResult {
 
 /** One habit on one day. */
 export const dayResult = (habit: HabitHistory, day: Day): DayResult => resultOn(prepare(habit), dayToNumber(day))
+
+/** The rules a habit had on a day, or nothing when it had not started yet. No weekdays while it was paused. */
+export function rulesOn(habit: HabitHistory, day: Day): { weekdays: number; target: number } | undefined {
+  const n = dayToNumber(day)
+  return prepare(habit).steps.find((s) => s.start <= n)
+}
+
+/** Whether enough was done, also on a rest day. An extra tick on a rest day shows, but does not count. */
+export const isDone = (habit: HabitHistory, day: Day): boolean =>
+  (habit.amounts.get(day) ?? 0) >= (rulesOn(habit, day)?.target ?? Infinity)
+
+/** How many of these habits were due on a day, and how many of those were done. */
+export function dayCount(habits: readonly HabitHistory[], day: Day): { done: number; due: number } {
+  const results = habits.map((habit) => dayResult(habit, day))
+  return { done: results.filter((r) => r === 'kept').length, due: results.filter((r) => r !== 'rest').length }
+}
 
 /** Several habits on one day. It is kept when everything due was done. */
 export const daySummary = (habits: readonly HabitHistory[], day: Day): DayResult =>
@@ -100,6 +123,15 @@ export function streaks(habits: readonly HabitHistory[], today: Day): Streaks {
     }
   }
   return { current, longest, reached }
+}
+
+/** Days on which everything that was due was done, since the first habit began. */
+export function fullDays(habits: readonly HabitHistory[], today: Day): number {
+  const prepared = habits.map(prepare)
+  const first = Math.min(...prepared.flatMap((h) => h.steps.map((s) => s.start)))
+  let count = 0
+  for (let n = first; n <= dayToNumber(today); n++) if (togetherOn(prepared, n) === 'kept') count++
+  return count
 }
 
 export interface Consistency { done: number; due: number; /** 0 to 100, or null when nothing was due. */ percent: number | null }

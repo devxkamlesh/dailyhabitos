@@ -12,7 +12,9 @@ import {
 } from 'lucide-react'
 import { FocusPageSkeleton } from '@/components/features/focus/FocusPageSkeleton'
 import FocusLoading from './loading'
-import type { HabitWithStatus } from '@/types/database'
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { isDone } from '@/lib/habits/rules'
+import { isPaused, targetOn } from '@/lib/habits/words'
 
 type TimerState = 'idle' | 'running' | 'paused' | 'completed'
 
@@ -60,6 +62,7 @@ function FocusTimerContent() {
   const router = useRouter()
   const habitIdFromUrl = searchParams.get('habit')
 
+  const { habits: allHabits, today, tick } = useHabits()
   const [habits, setHabits] = useState<FocusHabit[]>([])
   const [selectedHabit, setSelectedHabit] = useState<FocusHabit | null>(null)
   const [selectedDuration, setSelectedDuration] = useState<number>(25)
@@ -211,41 +214,31 @@ function FocusTimerContent() {
   }
 
   const loadHabits = async () => {
-    const response = await api.habits.getAll()
-    if (response.success && response.data) {
-      const allHabits = response.data as HabitWithStatus[]
-      const focusHabits: FocusHabit[] = allHabits
-        .filter(h => (h.type === 'numeric' && h.target_unit === 'minutes') || h.requires_focus)
-        .map(h => ({
-          id: h.id, name: h.name, icon: h.icon || null, category: h.category,
-          target_minutes: h.target_value || h.min_focus_minutes || 25,
-          time_spent_today: h.current_value || 0, is_completed: h.completed_today || false,
-        }))
-      setHabits(focusHabits)
+    const focusHabits: FocusHabit[] = allHabits
+      .filter((h) => h.kind === 'number' && h.unit?.startsWith('min') && !isPaused(h))
+      .map((h) => ({
+        id: h.id, name: h.name, icon: h.icon, category: h.group ?? '', target_minutes: targetOn(h, today),
+        time_spent_today: h.amounts.get(today) ?? 0, is_completed: isDone(h, today),
+      }))
+    setHabits(focusHabits)
 
-      const incompleteHabits = focusHabits.filter(h => !h.is_completed)
-      let habitToSelect: FocusHabit | null = null
-      
-      if (habitIdFromUrl) {
-        const urlHabit = focusHabits.find(h => h.id === habitIdFromUrl)
-        if (urlHabit && !urlHabit.is_completed) habitToSelect = urlHabit
-      }
-      if (!habitToSelect && incompleteHabits.length > 0) habitToSelect = incompleteHabits[0]
+    const incompleteHabits = focusHabits.filter(h => !h.is_completed)
+    let habitToSelect: FocusHabit | null = null
+    
+    if (habitIdFromUrl) {
+      const urlHabit = focusHabits.find(h => h.id === habitIdFromUrl)
+      if (urlHabit && !urlHabit.is_completed) habitToSelect = urlHabit
+    }
+    if (!habitToSelect && incompleteHabits.length > 0) habitToSelect = incompleteHabits[0]
 
-      if (habitToSelect) {
-        setSelectedHabit(habitToSelect)
-        setIsFreeMode(false)
-        const secs = Math.max(habitToSelect.target_minutes, 1) * 60
-        setSecondsLeft(secs)
-        setTotalSeconds(secs)
-      } else {
-        setSelectedHabit(null)
-        setIsFreeMode(true)
-        const secs = selectedDuration * 60
-        setSecondsLeft(secs)
-        setTotalSeconds(secs)
-      }
+    if (habitToSelect) {
+      setSelectedHabit(habitToSelect)
+      setIsFreeMode(false)
+      const secs = Math.max(habitToSelect.target_minutes, 1) * 60
+      setSecondsLeft(secs)
+      setTotalSeconds(secs)
     } else {
+      setSelectedHabit(null)
       setIsFreeMode(true)
       const secs = selectedDuration * 60
       setSecondsLeft(secs)
@@ -409,18 +402,11 @@ function FocusTimerContent() {
     }
 
     if (selectedHabit && !isFreeMode) {
-      try {
-        const res = await api.habits.complete(selectedHabit.id, { value: selectedHabit.target_minutes, source: 'focus_timer' })
-        if (res.success && res.data) {
-          result = { streak: res.data.new_streak || 0 }
-          success = true
-          setSelectedHabit(prev => prev ? { ...prev, is_completed: true, time_spent_today: prev.target_minutes } : null)
-          setHabits(prev => prev.map(h => h.id === selectedHabit.id ? { ...h, is_completed: true, time_spent_today: h.target_minutes } : h))
-        } else setError(res.error || 'Habit completion failed')
-      } catch (error) { 
-        console.error('Failed to complete habit:', error)
-        setError('Failed to complete habit') 
-      }
+      const habit = allHabits.find((h) => h.id === selectedHabit.id)
+      if (habit) tick(habit, today, Math.max(habit.amounts.get(today) ?? 0, selectedHabit.target_minutes))
+      success = true
+      setSelectedHabit(prev => prev ? { ...prev, is_completed: true, time_spent_today: prev.target_minutes } : null)
+      setHabits(prev => prev.map(h => h.id === selectedHabit.id ? { ...h, is_completed: true, time_spent_today: h.target_minutes } : h))
     } else {
       success = true
     }

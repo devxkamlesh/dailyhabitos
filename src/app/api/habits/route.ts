@@ -1,82 +1,15 @@
-/**
- * Habits API Route
- * Following HABITOS_MASTER_ARCHITECTURE.md - Section 4.1 API Routes
- */
+import { dayIn } from '@/lib/habits/day'
+import { newHabits } from '@/lib/habits/input'
+import { createHabits, loadHabits, MAX_HABITS } from '@/lib/habits/store'
+import { accountRoute, ok, problem } from '@/lib/middleware/account-route'
 
-export const dynamic = 'force-dynamic'
+export const GET = accountRoute({ limit: 'api' }, async ({ user }) => ok(await loadHabits(user.id, dayIn(user.timeZone))))
 
-import { NextRequest, NextResponse } from 'next/server'
-import { validateAuth } from '@/lib/middleware/auth'
-import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
-import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { habitService } from '@/lib/services/habit-service'
-
-/**
- * GET /api/habits - Get all habits for authenticated user
- */
-export async function GET(request: NextRequest) {
-  const requestId = generateRequestId()
-  let userId: string | undefined
-
-  try {
-    const rateLimitResult = await rateLimit(request, 'api')
-    if (!rateLimitResult.allowed) {
-      return NextResponse.json({ success: false, error: 'Too many requests' }, { status: 429, headers: getRateLimitHeaders(rateLimitResult) })
-    }
-
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json({ success: false, error: authResult.error }, { status: authResult.status || 401 })
-    }
-
-    userId = authResult.context!.userId
-    logger.request(request, requestId, userId)
-
-    const result = await habitService.getWithTodayStatus(userId)
-
-    if (!result.success) {
-      logger.error('Failed to fetch habits', result.error, { userId })
-      return NextResponse.json({ success: false, error: result.error }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true, data: result.data }, { headers: getRateLimitHeaders(rateLimitResult) })
-  } catch (error: any) {
-    logger.error('Habits GET error', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+export const POST = accountRoute(
+  { limit: 'api', body: newHabits, bodyError: 'Give the habit a name, and choose at least one day.' },
+  async ({ user, body }) => {
+    const today = dayIn(user.timeZone)
+    if (!(await createHabits(user.id, today, body.habits))) return problem(`You can have up to ${MAX_HABITS} habits.`, 409)
+    return ok(await loadHabits(user.id, today), 201)
   }
-}
-
-/**
- * POST /api/habits - Create a new habit
- */
-export async function POST(request: NextRequest) {
-  const requestId = generateRequestId()
-  let userId: string | undefined
-
-  try {
-    const rateLimitResult = await rateLimit(request, 'api')
-    if (!rateLimitResult.allowed) {
-      return NextResponse.json({ success: false, error: 'Too many requests' }, { status: 429, headers: getRateLimitHeaders(rateLimitResult) })
-    }
-
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json({ success: false, error: authResult.error }, { status: authResult.status || 401 })
-    }
-
-    userId = authResult.context!.userId
-    logger.request(request, requestId, userId)
-
-    const body = await request.json()
-    const result = await habitService.create(userId, body)
-
-    if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: 400 })
-    }
-
-    return NextResponse.json({ success: true, data: result.data }, { status: 201, headers: getRateLimitHeaders(rateLimitResult) })
-  } catch (error: any) {
-    logger.error('Habits POST error', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
-  }
-}
+)

@@ -88,7 +88,7 @@ function getContextualQuote(streak: number, completed: number, total: number): {
   const hour = new Date().getHours()
   
   // Early morning with no completions - new day quotes
-  if (hour < 10 && completed === 0) {
+  if (hour >= 5 && hour < 10 && completed === 0) {
     return newDayQuotes[Math.floor(Math.random() * newDayQuotes.length)]
   }
   
@@ -121,19 +121,22 @@ export function PersonalizedGreeting({ userName, currentStreak, completedToday, 
   
   useEffect(() => {
     setMounted(true)
+    // Once for each visit, so that it does not change under your eyes with every tick.
     setQuote(getContextualQuote(currentStreak, completedToday, totalHabits))
-  }, [currentStreak, completedToday, totalHabits])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const percentage = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0
   
   // Contextual subtitle based on progress
   const getSubtitle = () => {
-    if (percentage === 100) return "Perfect day! All habits completed 🎉"
+    if (percentage === 100) return "Everything is done for today 🎉"
     if (percentage >= 75) return "Almost there! Just a few more to go"
     if (percentage >= 50) return "Great progress! Keep the momentum"
     if (percentage > 0) return "You've started strong. Keep going!"
-    if (currentStreak > 0) return `${currentStreak} day streak! Don't break it today`
-    return "Ready to build some great habits?"
+    if (!totalHabits) return "Nothing is due today. Enjoy the rest."
+    if (currentStreak > 0) return `${currentStreak} ${currentStreak === 1 ? 'day' : 'days'} in a row so far`
+    return "Start with the easiest one."
   }
 
   if (!mounted) {

@@ -1,6 +1,6 @@
 import { addDays, canTick, dayIn, isDay, isTimeZone, isTodaySomewhere, weekdayOf } from '@/lib/habits/day'
 import {
-  consistency, dayResult, daySummary, EVERY_DAY, fromWeekdays, PAUSED, streaks, toWeekdays, WEEKDAYS, WEEKENDS,
+  consistency, dayResult, daySummary, EVERY_DAY, fromWeekdays, streaks, toWeekdays, WEEKDAYS, WEEKENDS,
   type HabitHistory, type ScheduleStep,
 } from '@/lib/habits/rules'
 
@@ -126,7 +126,7 @@ describe('streaks', () => {
   })
 
   it('keeps a streak through a pause', () => {
-    const steps = [{}, { startsOn: addDays(MONDAY, 5), weekdays: PAUSED }, { startsOn: addDays(MONDAY, 20) }]
+    const steps = [{}, { startsOn: addDays(MONDAY, 5), paused: true }, { startsOn: addDays(MONDAY, 20) }]
     const h = habit([...range(MONDAY, 5), addDays(MONDAY, 20)], steps)
     expect(current(h, addDays(MONDAY, 15))).toBe(5)
     expect(current(h, addDays(MONDAY, 20))).toBe(6)

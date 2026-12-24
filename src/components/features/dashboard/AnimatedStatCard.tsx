@@ -2,13 +2,13 @@
 
 import { memo } from 'react'
 import NumberFlow from '@number-flow/react'
-import { CheckCircle, Target, Flame, Timer } from 'lucide-react'
+import { CheckCircle, Target, Flame, Timer, Trophy } from 'lucide-react'
 
 interface AnimatedStatCardProps {
   label: string
   value: number
   suffix: string
-  iconName: 'check' | 'target' | 'flame' | 'timer'
+  iconName: 'check' | 'target' | 'flame' | 'timer' | 'trophy'
   color: string
   bgColor: string
   index: number
@@ -19,6 +19,7 @@ const iconMap = {
   target: Target,
   flame: Flame,
   timer: Timer,
+  trophy: Trophy,
 }
 
 const gradientMap = {
@@ -26,6 +27,7 @@ const gradientMap = {
   target: 'from-primary/15 via-primary/5 to-transparent',
   flame: 'from-accent-warning/15 via-accent-warning/5 to-transparent',
   timer: 'from-accent-purple/15 via-accent-purple/5 to-transparent',
+  trophy: 'from-accent-purple/15 via-accent-purple/5 to-transparent',
 }
 
 export const AnimatedStatCard = memo(function AnimatedStatCard({ 

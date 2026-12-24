@@ -13,6 +13,8 @@ export const problem = (error: string, status = 400) => NextResponse.json({ succ
 interface Common<B> {
   request: NextRequest
   body: B
+  /** The changing parts of the address, such as the id in /api/habits/[id]. */
+  params: Record<string, string>
   /** The session cookie of this browser. */
   cookie: string | undefined
 }
@@ -26,7 +28,7 @@ interface Options<B> {
 
 /** For anyone, logged in or not. Checks the address limit, that the request came from our site, and the body. */
 export function publicRoute<B = undefined>(options: Options<B>, handler: (input: Common<B>) => Promise<NextResponse>) {
-  return async (request: NextRequest): Promise<NextResponse> => {
+  return async (request: NextRequest, context: { params: Promise<Record<string, string>> }): Promise<NextResponse> => {
     try {
       const limit = await rateLimit(request, options.limit)
       if (!limit.allowed) {
@@ -43,7 +45,7 @@ export function publicRoute<B = undefined>(options: Options<B>, handler: (input:
         if (!parsed.success) return problem(options.bodyError ?? 'Something in that form is not right.')
         body = parsed.data
       }
-      return await handler({ request, body, cookie: request.cookies.get(sessionCookieName())?.value })
+      return await handler({ request, body, params: await context.params, cookie: request.cookies.get(sessionCookieName())?.value })
     } catch (error) {
       console.error(`${request.method} ${request.nextUrl.pathname} failed`, error)
       return problem('Something went wrong on our side. Try again in a moment.', 500)

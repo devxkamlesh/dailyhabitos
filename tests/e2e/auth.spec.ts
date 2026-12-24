@@ -2,9 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { Secret, TOTP } from 'otpauth'
 import { Client } from 'pg'
-
-interface SentEmail { to: string | string[]; subject: string; text: string }
-const outside = async (): Promise<{ database: string; emails: SentEmail[] }> => (await fetch('http://127.0.0.1:3101')).json()
+import { address, newPerson, outside, signUp, type Person, type SentEmail } from './people'
 
 /** The newest email to someone whose subject matches. Waits, because emails are sent after the page has its answer. */
 async function email(to: string, subject: RegExp): Promise<SentEmail> {
@@ -32,25 +30,12 @@ async function sql(before: string, value: string) {
   }
 }
 
-const newPerson = () => ({ email: `${randomBytes(6).toString('hex')}@example.com`, password: randomBytes(9).toString('hex') })
-type Person = ReturnType<typeof newPerson>
-
-async function signUp(page: Page, person: Person) {
-  await page.goto('/signup')
-  await page.getByLabel('Your name').fill('Asha Rao')
-  await page.getByLabel('Email').fill(person.email)
-  await page.getByLabel('Password', { exact: true }).fill(person.password)
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
 async function fillLogin(page: Page, person: Person) {
   await page.getByLabel('Email').fill(person.email)
   await page.getByLabel('Password', { exact: true }).fill(person.password)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
-// Tries are limited for each address, so every test comes from its own.
-const address = () => ({ 'x-real-ip': `2001:db8::${randomBytes(2).toString('hex')}:${randomBytes(2).toString('hex')}` })
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(address()))
 
 test('signing up, confirming the email and a new password by email', async ({ page, browser }) => {

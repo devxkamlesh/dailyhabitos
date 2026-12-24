@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1, 2, 3 and 7 are done. Phase 4 is next.
+Written 24 December 2026. Status: phases 1, 2, 3, 4 and 7 are done. Phase 5 is next.
 
 ## The goal
 
@@ -95,6 +95,8 @@ and Google login, after their keys are in `.env.local`. Two things wait for late
 
 ### Phase 4: The daily app
 
+**Done on 25 December 2026.**
+
 The heart of the rebuild. The screens keep today's design and get the parts that are missing.
 
 - **First day:** pick from a few common habits or type your own, choose the days, tick the first one. Under a minute.
@@ -104,6 +106,16 @@ The heart of the rebuild. The screens keep today's design and get the parts that
 - **Habits:** add, edit, reorder, pause and delete.
 
 **Check:** use it for a few days as your own tracker.
+
+How some things ended up:
+
+- The streak on the dashboard, and the badges, count days on which *everything* due was done. Each habit also has its
+  own streak.
+- Changing the days or the target counts from now on. If that would undo a tick made today, it counts
+  from tomorrow.
+- A habit can get an earlier first day, for people who come from paper.
+- Pausing keeps the days, the ticks and the streak. Deleting removes the ticks, but not the badges.
+- The timer, the journal and the Analytics tab still use the old tables, and save nothing until phase 6.
 
 ### Phase 5: Phone
 
@@ -138,10 +150,7 @@ The website already describes these as working. Each must be true before launch:
 
 | The website says | Made true in |
 | --- | --- |
-| A rest day never breaks a streak | Phase 4 |
 | Insights include today and the last 30 days | Phase 6 |
-
-Help says yesterday cannot be fixed yet. Change that answer when phase 4 adds it.
 
 Decided on 24 December 2026: `ads.txt` and `/components` are removed, and Google Analytics loads only after the visitor
 says yes.
@@ -163,7 +172,7 @@ Today: 38 pages. After: overview, users, blog, messages, newsletter and system h
 
 ## Not on your list
 
-Agreed on 24 December 2026. All of it is done, except that tags leave the habit form in phase 4.
+Agreed on 24 December 2026. All of it is done.
 
 | Feature | My suggestion |
 | --- | --- |

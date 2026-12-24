@@ -2,11 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { Calendar } from 'lucide-react'
-import type { ActivityHeatmapResponse } from '@/types/api'
-
-interface ActivityHeatmapProps {
-  data: ActivityHeatmapResponse | null
-}
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { isDone } from '@/lib/habits/rules'
+import { longDay } from '@/lib/habits/words'
 
 // Theme-aware level colors
 const levelColors = [
@@ -23,18 +21,18 @@ function formatLocalDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function formatDisplayDate(dateStr: string): string {
-  const date = new Date(dateStr)
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
-  const today = new Date()
-  const currentYear = today.getFullYear()
+export function ActivityHeatmap() {
+  const { habits, today } = useHabits()
+  const currentYear = Number(today.slice(0, 4))
   const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number; x: number; y: number; isBottom: boolean } | null>(null)
 
   const { weeks, monthLabels } = useMemo(() => {
-    const dataMap = new Map(data?.data?.map(d => [d.date, d]) || [])
+    // How many habits were done on each day.
+    const counts = new Map<string, number>()
+    for (const habit of habits) {
+      for (const day of habit.amounts.keys()) if (isDone(habit, day)) counts.set(day, (counts.get(day) ?? 0) + 1)
+    }
+    const most = Math.max(1, ...counts.values())
     
     // Start from Jan 1 of current year, adjusted to start of week (Sunday)
     const startDate = new Date(currentYear, 0, 1)
@@ -65,12 +63,11 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
         const cellDate = new Date(currentDate)
         const dateStr = formatLocalDate(cellDate)
         const isCurrentYear = cellDate.getFullYear() === currentYear
-        const isFuture = cellDate > today
+        const isFuture = dateStr > today
         
         if (isCurrentYear && !isFuture) {
-          const entry = dataMap.get(dateStr)
-          const level = entry?.level || 0
-          const count = entry?.habits_completed || 0
+          const count = counts.get(dateStr) ?? 0
+          const level = Math.ceil((count / most) * 4)
           week.push({ level, isCurrentYear: true, date: dateStr, count })
         } else {
           week.push({ level: 0, isCurrentYear, date: dateStr, count: 0 })
@@ -84,7 +81,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
     }
     
     return { weeks, monthLabels }
-  }, [data, currentYear, today])
+  }, [habits, currentYear, today])
 
   const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   
@@ -120,7 +117,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
         </div>
         <div>
           <h2 className="text-lg font-semibold text-foreground">{currentYear} Activity</h2>
-          <p className="text-sm text-foreground-muted">Your habit completion history</p>
+          <p className="text-sm text-foreground-muted">How much you did each day</p>
         </div>
       </div>
 
@@ -189,9 +186,9 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
               }`}
               style={{ left: hoveredDay.x, top: hoveredDay.y }}
             >
-              <div className="font-medium text-foreground">{formatDisplayDate(hoveredDay.date)}</div>
+              <div className="font-medium text-foreground">{longDay(hoveredDay.date)}</div>
               <div className="text-foreground-muted">
-                {hoveredDay.count > 0 ? `${hoveredDay.count} habit${hoveredDay.count > 1 ? 's' : ''} completed` : 'No activity'}
+                {hoveredDay.count > 0 ? `${hoveredDay.count} habit${hoveredDay.count > 1 ? 's' : ''} done` : 'Nothing done'}
               </div>
             </div>
           )}

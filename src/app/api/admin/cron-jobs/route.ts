@@ -6,12 +6,6 @@ export const dynamic = 'force-dynamic'
 // Default cron jobs — must match REAL routes under /api/cron/*
 const DEFAULT_CRON_JOBS = [
   {
-    name: 'Reset Daily Streaks',
-    description: 'Zero out streaks for users who missed yesterday',
-    schedule: '0 0 * * *', // Every day at midnight
-    endpoint: '/api/cron/reset-streaks',
-  },
-  {
     name: 'Habit Reminders',
     description: 'Send push reminders for habits due now',
     schedule: '*/5 * * * *', // Every 5 minutes

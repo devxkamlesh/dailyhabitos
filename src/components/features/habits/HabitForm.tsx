@@ -1,424 +1,161 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import type { HabitWithStatus, HabitCategory, HabitType, HabitFrequency } from '@/types/database'
-import type { CreateHabitRequest, UpdateHabitRequest } from '@/types/api'
-import * as LucideIcons from 'lucide-react'
-import { X, Plus, Zap, CheckCircle2, Calendar, Copy, AlertTriangle } from 'lucide-react'
-import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, habitIcons, timePresets } from './habitFormConfig'
-import { TypeChangeWarningModal } from './TypeChangeWarningModal'
-import { TimeWindowSection } from './TimeWindowSection'
+import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { INPUT, MAIN_BUTTON, PLAIN_BUTTON, Result } from '@/components/features/settings/SettingBlock'
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { HABIT_ICONS } from '@/lib/habits/icons'
+import { EVERY_DAY, WEEKDAYS, WEEKENDS } from '@/lib/habits/rules'
+import type { Habit, HabitInput } from '@/lib/habits/types'
+import { firstDayOf, latestRules } from '@/lib/habits/words'
+import { DayPicker } from './DayPicker'
+import { GROUPS, habitColors, NEW_HABIT, UNITS } from './habitFormConfig'
 
-interface HabitFormProps {
-  habit?: HabitWithStatus | null
-  onSubmit: (data: CreateHabitRequest | UpdateHabitRequest) => Promise<boolean>
-  onCancel: () => void
-  onDuplicate?: (habit: HabitWithStatus) => void
-}
+const chip = (on: boolean) =>
+  `rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground-muted hover:border-primary/40 hover:text-foreground'}`
 
-function getIconComponent(iconName: string | any) {
-  // Handle if iconName is an object (defensive programming)
-  if (typeof iconName !== 'string') {
-    console.warn('getIconComponent received non-string:', iconName)
-    return null
-  }
-  
-  if (!iconName) return null
-  
-  const pascalCase = iconName.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('')
-  return (LucideIcons as any)[pascalCase] || null
-}
+const Label = ({ children, optional }: { children: React.ReactNode; optional?: boolean }) => (
+  <span className="mb-2 block text-sm font-medium text-foreground">
+    {children} {optional && <span className="font-normal text-foreground-muted">(optional)</span>}
+  </span>
+)
 
-export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormProps) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState<HabitCategory>('general')
-  const [type, setType] = useState<HabitType>('boolean')
-  const [originalType, setOriginalType] = useState<HabitType>('boolean')
-  const [showTypeWarning, setShowTypeWarning] = useState(false)
-  const [pendingType, setPendingType] = useState<HabitType | null>(null)
-  const [targetValue, setTargetValue] = useState<number>(1)
-  const [targetUnit, setTargetUnit] = useState('')
-  const [customUnit, setCustomUnit] = useState('')
-  const [frequency, setFrequency] = useState<HabitFrequency>('daily')
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5, 6, 7])
-  
-  // Time window
-  const [startTime, setStartTime] = useState<string>('')
-  const [endTime, setEndTime] = useState<string>('')
-  const [reminderTime, setReminderTime] = useState<string>('')
-  
-  // Habit duration
-  const [startDate, setStartDate] = useState<string>('')
-  const [endDate, setEndDate] = useState<string>('')
-  
-  const [color, setColor] = useState<string>('#6366f1')
-  const [icon, setIcon] = useState<string>('check')
-  const [tags, setTags] = useState<string[]>([])
-  const [tagInput, setTagInput] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+const fromHabit = (habit: Habit): HabitInput => ({
+  name: habit.name, note: habit.note, icon: habit.icon, color: habit.color, group: habit.group, kind: habit.kind, unit: habit.unit,
+  weekdays: latestRules(habit).weekdays, target: latestRules(habit).target, startsOn: firstDayOf(habit),
+})
 
-  const isEditing = !!habit
-  const actualUnit = targetUnit === 'other' ? customUnit : targetUnit
-  const isFocusHabit = actualUnit === 'minutes'
+/** Adds a habit, or changes one when `habit` is given. */
+export function HabitForm({ habit, onDone, onCancel }: { habit?: Habit; onDone: () => void; onCancel: () => void }) {
+  const { today, create, update } = useHabits()
+  const [input, setInput] = useState<HabitInput>(() => (habit ? fromHabit(habit) : { ...NEW_HABIT, startsOn: today }))
+  const [target, setTarget] = useState(input.kind === 'number' ? String(input.target) : '')
+  const [error, setError] = useState<string>()
+  const [saving, setSaving] = useState(false)
+  const set = (change: Partial<HabitInput>) => setInput((now) => ({ ...now, ...change }))
+  const ownGroup = input.group !== null && !GROUPS.includes(input.group)
 
-  useEffect(() => {
-    if (habit) {
-      setName(habit.name)
-      setDescription(habit.description || '')
-      setCategory(habit.category)
-      setType(habit.type)
-      setOriginalType(habit.type)
-      setTargetValue(habit.target_value || 1)
-      const isPredefined = predefinedUnits.some(u => u.value === habit.target_unit && u.value !== 'other')
-      if (isPredefined) setTargetUnit(habit.target_unit || '')
-      else if (habit.target_unit) { setTargetUnit('other'); setCustomUnit(habit.target_unit) }
-      setFrequency(habit.frequency)
-      setDaysOfWeek(habit.days_of_week || [1, 2, 3, 4, 5, 6, 7])
-      setStartTime(habit.start_time || '')
-      setEndTime(habit.end_time || '')
-      setReminderTime(habit.reminder_time || '')
-      setStartDate(habit.start_date || '')
-      setEndDate(habit.end_date || '')
-      setColor(habit.color || '#6366f1')
-      setIcon(habit.icon || 'check')
-      setTags(habit.tags || [])
-    }
-  }, [habit])
-
-  useEffect(() => {
-    if (frequency === 'daily') setDaysOfWeek([1, 2, 3, 4, 5, 6, 7])
-    else if (frequency === 'weekdays') setDaysOfWeek([1, 2, 3, 4, 5])
-    else if (frequency === 'weekends') setDaysOfWeek([6, 7])
-  }, [frequency])
-
-  // Auto-set time window for focus habits
-  useEffect(() => {
-    if (isFocusHabit && startTime && !endTime) {
-      const [hours, minutes] = startTime.split(':').map(Number)
-      const endMinutes = minutes + (targetValue || 25)
-      const endHours = hours + Math.floor(endMinutes / 60)
-      const finalMinutes = endMinutes % 60
-      setEndTime(`${String(endHours % 24).padStart(2, '0')}:${String(finalMinutes).padStart(2, '0')}`)
-    }
-  }, [isFocusHabit, startTime, targetValue, endTime])
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    if (!name.trim()) { setError('Habit name is required'); return }
-    if (type === 'numeric' && (!targetValue || targetValue <= 0)) { setError('Target value must be greater than 0'); return }
-    if (type === 'numeric' && !actualUnit) { setError('Please select a unit'); return }
-    if (startTime && endTime && startTime >= endTime) { setError('End time must be after start time'); return }
-    if (startDate && endDate && startDate >= endDate) { setError('End date must be after start date'); return }
-    
-    setSubmitting(true)
-    const data: CreateHabitRequest = {
-      name: name.trim(),
-      description: description.trim() || undefined,
-      category,
-      type,
-      target_value: type === 'numeric' ? targetValue : undefined,
-      target_unit: type === 'numeric' ? actualUnit : undefined,
-      frequency,
-      days_of_week: daysOfWeek,
-      start_time: startTime || undefined,
-      end_time: endTime || undefined,
-      reminder_time: reminderTime || undefined,
-      start_date: startDate || undefined,
-      end_date: endDate || undefined,
-      color,
-      icon,
-      tags: tags.length > 0 ? tags : undefined,
-    }
-    const success = await onSubmit(data)
-    if (!success) setError('Failed to save habit. Please try again.')
-    setSubmitting(false)
-  }
-
-  const addTag = () => {
-    const tag = tagInput.trim().toLowerCase().replace(/[^a-z0-9-]/g, '')
-    if (tag && !tags.includes(tag) && tags.length < 10) { setTags([...tags, tag]); setTagInput('') }
-  }
-
-  const toggleDay = (day: number) => {
-    setDaysOfWeek(daysOfWeek.includes(day) ? daysOfWeek.filter(d => d !== day) : [...daysOfWeek, day].sort())
-  }
-
-  const applyTimePreset = (time: string) => {
-    setStartTime(time)
-    setReminderTime(time)
-  }
-
-  const handleTypeChange = (newType: HabitType) => {
-    if (isEditing && newType !== originalType) {
-      // Show warning modal
-      setPendingType(newType)
-      setShowTypeWarning(true)
-    } else {
-      setType(newType)
-    }
-  }
-
-  const confirmTypeChange = () => {
-    if (pendingType) {
-      setType(pendingType)
-      setPendingType(null)
-    }
-    setShowTypeWarning(false)
-  }
-
-  const cancelTypeChange = () => {
-    setPendingType(null)
-    setShowTypeWarning(false)
-  }
-
-  const handleDuplicate = () => {
-    if (habit && onDuplicate) {
-      onDuplicate(habit)
-    }
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const amount = input.kind === 'number' ? Math.round(Number(target)) : 1
+    if (!input.name.trim()) return setError('Give the habit a name.')
+    if (!(amount >= 1 && amount <= 1_000_000)) return setError('Say how much counts as done, for example 8.')
+    if (!input.weekdays) return setError('Choose at least one day.')
+    setSaving(true)
+    setError(undefined)
+    const next = { ...input, target: amount }
+    const problem = await (habit ? update(habit.id, next) : create([next]))
+    setSaving(false)
+    if (problem) setError(problem)
+    else onDone()
   }
 
   return (
-    <>
-      <TypeChangeWarningModal
-        isOpen={showTypeWarning}
-        onConfirm={confirmTypeChange}
-        onCancel={cancelTypeChange}
-        fromType={originalType}
-        toType={pendingType || originalType}
-        habitName={name}
-        totalCompletions={habit?.total_completions || 0}
-      />
-      <form onSubmit={handleSubmit} className="space-y-6">
-      {error && <div className="rounded-xl bg-accent-error/10 p-4 text-sm text-accent-error">{error}</div>}
+    <form onSubmit={submit} className="space-y-6" noValidate>
+      <label className="block">
+        <Label>Name</Label>
+        <input value={input.name} onChange={(e) => set({ name: e.target.value })} maxLength={100} autoFocus={!habit} placeholder="Read before bed" className={INPUT} />
+      </label>
 
-      {/* Name & Description */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-sm font-medium">Habit Name *</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Morning Meditation" maxLength={100}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground transition placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" autoFocus />
-        </div>
-        <div>
-          <label className="mb-2 block text-sm font-medium">Description</label>
-          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Why is this habit important?" maxLength={500}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground transition placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
-        </div>
-      </div>
-
-      {/* Category */}
       <div>
-        <label className="mb-3 block text-sm font-medium">Category *</label>
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => {
-            const Icon = cat.icon
-            return (
-              <button key={cat.value} type="button" onClick={() => setCategory(cat.value)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all ${category === cat.value ? 'border-primary bg-primary text-white' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                <Icon size={16} />{cat.label}
-              </button>
-            )
-          })}
+        <Label>What counts as done?</Label>
+        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="What counts as done?">
+          {([['yes_no', 'A tick', 'Did it, or did not.'], ['number', 'A number', 'Such as 8 glasses or 10 pages.']] as const).map(([kind, title, text]) => (
+            <button
+              key={kind} type="button" onClick={() => set({ kind })} aria-pressed={input.kind === kind}
+              className={`rounded-xl border p-4 text-left transition-colors ${input.kind === kind ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/40'}`}
+            >
+              <span className={`block text-sm font-medium ${input.kind === kind ? 'text-primary' : 'text-foreground'}`}>{title}</span>
+              <span className="text-xs text-foreground-muted">{text}</span>
+            </button>
+          ))}
         </div>
-      </div>
-
-      {/* Tracking Type */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <label className="text-sm font-medium">Tracking Type *</label>
-          {isEditing && type !== originalType && (
-            <div className="flex items-center gap-1.5 text-xs text-accent-warning">
-              <AlertTriangle size={14} />
-              <span>Type will be changed</span>
-            </div>
-          )}
-        </div>
-        {isEditing && (
-          <div className="mb-3 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-foreground-muted">
-            <p className="flex items-center gap-2">
-              <AlertTriangle size={14} className="text-blue-400" />
-              <span>You can now change the tracking type. Your progress history will be preserved.</span>
-            </p>
-          </div>
-        )}
-        <div className="grid gap-4 md:grid-cols-2">
-          {habitTypes.map((t) => (
-            <label key={t.value} className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all ${type === t.value ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary/50'}`}>
-              <input type="radio" checked={type === t.value} onChange={() => handleTypeChange(t.value)} className="h-4 w-4 accent-primary" />
-              <div className="flex-1"><div className="font-medium">{t.label}</div><div className="text-sm text-foreground-muted">{t.desc}</div></div>
+        {input.kind === 'number' && (
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label>
+              <Label>How much</Label>
+              <input type="number" inputMode="numeric" min={1} max={1_000_000} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="8" className={INPUT} />
             </label>
+            <label>
+              <Label>Of what</Label>
+              <input value={input.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} maxLength={30} list="habit-units" placeholder="glasses" className={INPUT} />
+              <datalist id="habit-units">{UNITS.map((unit) => <option key={unit} value={unit} />)}</datalist>
+            </label>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <Label>On which days?</Label>
+        <div className="mb-2 flex flex-wrap gap-2">
+          {([['Every day', EVERY_DAY], ['Weekdays', WEEKDAYS], ['Weekends', WEEKENDS]] as const).map(([name, weekdays]) => (
+            <button key={name} type="button" onClick={() => set({ weekdays })} aria-pressed={input.weekdays === weekdays} className={chip(input.weekdays === weekdays)}>
+              {name}
+            </button>
           ))}
         </div>
+        <DayPicker value={input.weekdays} onChange={(weekdays) => set({ weekdays })} label="Days" />
+        <p className="mt-2 text-xs text-foreground-muted">
+          {habit ? 'New days count from now on. The days behind you keep the rules they had.' : 'The other days are rest days. They never break a streak.'}
+        </p>
       </div>
 
-      {/* Numeric Target */}
-      {type === 'numeric' && (
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-medium">{isFocusHabit ? 'Target Time (minutes) *' : 'Target Value *'}</label>
-              <input type="number" value={targetValue} onChange={(e) => setTargetValue(Math.max(1, parseInt(e.target.value) || 1))} min={1} max={10000}
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium">Unit *</label>
-              <div className="flex flex-wrap gap-2">
-                {predefinedUnits.map((unit) => {
-                  const Icon = unit.icon
-                  return (
-                    <button key={unit.value} type="button" onClick={() => setTargetUnit(unit.value)}
-                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-all ${targetUnit === unit.value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                      <Icon size={14} />{unit.label}
-                    </button>
-                  )
-                })}
-              </div>
-              {targetUnit === 'other' && (
-                <input type="text" value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} placeholder="Enter your unit" maxLength={50}
-                  className="mt-3 w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground transition placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Focus Notice */}
-      {type === 'numeric' && isFocusHabit && (
-        <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-blue-500/20 p-2"><Zap size={18} className="text-blue-400" /></div>
-            <div><h3 className="font-medium">Focus Integration</h3><p className="text-sm text-foreground-muted">This habit is ticked off by the focus timer.</p></div>
-          </div>
-        </div>
-      )}
-
-      {/* Time Window */}
-      <TimeWindowSection
-        startTime={startTime}
-        endTime={endTime}
-        reminderTime={reminderTime}
-        onStartTimeChange={setStartTime}
-        onEndTimeChange={setEndTime}
-        onReminderTimeChange={setReminderTime}
-        timePresets={timePresets}
-      />
-
-      {/* Habit Duration (for challenges) */}
       <div>
-        <label className="mb-3 flex items-center gap-2 text-sm font-medium"><Calendar size={16} />Habit Duration <span className="text-xs text-foreground-muted">(optional, for challenges)</span></label>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-xs text-foreground-muted">Start Date</label>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs text-foreground-muted">End Date</label>
-            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition focus:border-primary focus:outline-none" />
-          </div>
-        </div>
-      </div>
-
-      {/* Frequency */}
-      <div>
-        <label className="mb-3 block text-sm font-medium">Frequency</label>
+        <Label optional>Group</Label>
         <div className="flex flex-wrap gap-2">
-          {frequencies.map((freq) => (
-            <button key={freq.value} type="button" onClick={() => setFrequency(freq.value)}
-              className={`rounded-xl border px-4 py-2 text-sm font-medium transition-all ${frequency === freq.value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-              {freq.label}
+          {GROUPS.map((group) => (
+            <button key={group} type="button" onClick={() => set({ group: input.group === group ? null : group })} aria-pressed={input.group === group} className={chip(input.group === group)}>
+              {group}
+            </button>
+          ))}
+          <button type="button" onClick={() => set({ group: ownGroup ? null : '' })} aria-pressed={ownGroup} className={chip(ownGroup)}>My own</button>
+        </div>
+        {ownGroup && (
+          <input value={input.group ?? ''} onChange={(e) => set({ group: e.target.value })} maxLength={40} autoFocus={!input.group} aria-label="Name of the group" placeholder="Family" className={`${INPUT} mt-2`} />
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <Label>Colour and icon</Label>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Colour">
+          {habitColors.map((color) => (
+            <button
+              key={color.value} type="button" onClick={() => set({ color: color.value })} aria-pressed={input.color === color.value} aria-label={color.label}
+              style={{ backgroundColor: color.value }}
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-white transition-transform ${input.color === color.value ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : 'hover:scale-105'}`}
+            >
+              {input.color === color.value && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icon">
+          {Object.entries(HABIT_ICONS).map(([name, Icon]) => (
+            <button
+              key={name} type="button" onClick={() => set({ icon: name })} aria-pressed={input.icon === name} aria-label={name}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${input.icon === name ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground-muted hover:text-foreground'}`}
+            >
+              <Icon className="h-4 w-4" aria-hidden />
             </button>
           ))}
         </div>
       </div>
 
-      {/* Custom Days */}
-      {frequency === 'custom' && (
-        <div>
-          <label className="mb-3 block text-sm font-medium">Select Days</label>
-          <div className="flex gap-2">
-            {dayNames.map((day, index) => (
-              <button key={day} type="button" onClick={() => toggleDay(index + 1)}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-medium transition-all ${daysOfWeek.includes(index + 1) ? 'border-primary bg-primary text-white' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                {day}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <label className="block">
+        <Label optional>Why, or how</Label>
+        <textarea value={input.note ?? ''} onChange={(e) => set({ note: e.target.value })} rows={2} maxLength={500} placeholder="Ten minutes is enough." className={INPUT} />
+      </label>
 
-      {/* Color */}
-      <div>
-        <label className="mb-3 block text-sm font-medium">Color</label>
-        <div className="flex flex-wrap gap-3">
-          {habitColors.map((c) => (
-            <button key={c.value} type="button" onClick={() => setColor(c.value)} style={{ backgroundColor: c.value }} title={c.label}
-              className={`relative h-9 w-9 rounded-xl transition-all ${color === c.value ? 'ring-2 ring-white ring-offset-2 ring-offset-background scale-110' : 'hover:scale-105'}`}>
-              {color === c.value && <CheckCircle2 size={14} className="absolute inset-0 m-auto text-white drop-shadow-md" />}
-            </button>
-          ))}
-        </div>
-      </div>
+      <label className="block">
+        <Label>First day</Label>
+        <input type="date" value={input.startsOn} max={today} min="2000-01-01" onChange={(e) => e.target.value && set({ startsOn: e.target.value })} className={INPUT} />
+        <span className="mt-2 block text-xs text-foreground-muted">Did you start earlier? Choose that day, then fill in the days since in the month view.</span>
+      </label>
 
-      {/* Icon */}
-      <div>
-        <label className="mb-3 block text-sm font-medium">Icon</label>
-        <div className="flex flex-wrap gap-2">
-          {habitIcons.map((name) => {
-            const IconComponent = getIconComponent(name)
-            if (!IconComponent) return null
-            return (
-              <button key={name} type="button" onClick={() => setIcon(name)} title={name} aria-pressed={icon === name}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === name ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                <IconComponent size={16} />
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Tags */}
-      <div>
-        <label className="mb-2 block text-sm font-medium">Tags <span className="text-foreground-muted">({tags.length}/10)</span></label>
-        <div className="flex gap-2">
-          <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Add tag..." maxLength={30}
-            className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-foreground transition placeholder:text-foreground-muted focus:border-primary focus:outline-none" />
-          <button type="button" onClick={addTag} disabled={!tagInput.trim() || tags.length >= 10} className="rounded-xl bg-surface px-4 py-2.5 text-foreground-muted transition hover:bg-card-hover disabled:opacity-50"><Plus size={18} /></button>
-        </div>
-        {tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {tags.map((tag) => (
-              <span key={tag} className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-                #{tag}<button type="button" onClick={() => setTags(tags.filter(t => t !== tag))} className="transition hover:text-accent-error"><X size={12} /></button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Actions */}
-      <div className="border-t border-border pt-6">
-        {isEditing && onDuplicate && (
-          <button
-            type="button"
-            onClick={handleDuplicate}
-            className="mb-3 w-full flex items-center justify-center gap-2 rounded-xl border-2 border-primary bg-primary/5 py-3 font-medium text-primary transition hover:bg-primary/10"
-          >
-            <Copy size={18} />
-            Duplicate Habit
-          </button>
-        )}
-        <div className="flex gap-4">
-          <button type="button" onClick={onCancel} className="flex-1 rounded-xl border-2 border-border bg-background py-3 font-medium text-foreground transition hover:border-foreground-muted hover:bg-surface">Cancel</button>
-          <button type="submit" disabled={submitting || !name.trim()} className="flex-1 rounded-xl bg-primary py-3 font-semibold text-white shadow-lg shadow-primary/20 transition hover:opacity-90 disabled:opacity-50">
-            {submitting ? 'Saving...' : isEditing ? 'Update Habit' : 'Create Habit'}
-          </button>
-        </div>
+      <Result error={error} />
+      <div className="flex gap-3">
+        <button type="button" onClick={onCancel} className={PLAIN_BUTTON}>Cancel</button>
+        <button className={`${MAIN_BUTTON} flex-1`} disabled={saving}>{saving ? 'Saving' : habit ? 'Save' : 'Add habit'}</button>
       </div>
     </form>
-    </>
   )
 }

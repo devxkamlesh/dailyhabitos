@@ -8,6 +8,7 @@ import {
   Award,
   Calendar,
 } from 'lucide-react'
+import { plural } from '@/lib/habits/words'
 
 interface ProfileStatsProps {
   stats: {
@@ -25,14 +26,14 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
 
   const statCards = [
     {
-      label: 'Total Habits',
+      label: 'Active Habits',
       value: stats.total_habits || 0,
       icon: Target,
       color: 'text-blue-500',
       bg: 'bg-blue-500/10',
     },
     {
-      label: 'Completions',
+      label: 'Ticks',
       value: (stats.total_completions || 0).toLocaleString(),
       icon: CheckCircle2,
       color: 'text-green-500',
@@ -40,20 +41,20 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
     },
     {
       label: 'Current Streak',
-      value: `${stats.current_streak || 0} days`,
+      value: plural(stats.current_streak || 0, 'day'),
       icon: Flame,
       color: 'text-orange-500',
       bg: 'bg-orange-500/10',
     },
     {
       label: 'Longest Streak',
-      value: `${stats.longest_streak || 0} days`,
+      value: plural(stats.longest_streak || 0, 'day'),
       icon: Trophy,
       color: 'text-yellow-500',
       bg: 'bg-yellow-500/10',
     },
     {
-      label: 'Perfect Days',
+      label: 'Full Days',
       value: stats.perfect_days || 0,
       icon: Calendar,
       color: 'text-purple-500',

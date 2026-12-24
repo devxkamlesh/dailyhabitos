@@ -1,46 +1,22 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import type { CreateHabitRequest } from '@/types/api'
-import { api } from '@/lib/api/client'
-import { HabitWizardV2 } from '@/components/features/habits/HabitWizardV2'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { HabitForm } from '@/components/features/habits/HabitForm'
 
 export default function NewHabitPage() {
   const router = useRouter()
-
-  const handleSubmit = async (data: CreateHabitRequest): Promise<boolean> => {
-    const result = await api.habits.create(data)
-    if (result.success) {
-      router.push('/habits')
-      return true
-    }
-    return false
-  }
-
-  const handleCancel = () => {
-    router.push('/habits')
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        {/* Header */}
-        <div className="mb-8 flex items-center gap-4">
-          <Link href="/habits" className="rounded-xl border border-border bg-card p-2.5 hover:bg-surface transition">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Create New Habit</h1>
-            <p className="text-sm text-foreground-muted">Build a new routine to track</p>
-          </div>
-        </div>
-
-        {/* Wizard Component */}
-        <div className="rounded-2xl border border-border bg-card p-8">
-          <HabitWizardV2 onSubmit={handleSubmit} onCancel={handleCancel} />
-        </div>
+    <div className="mx-auto max-w-2xl space-y-6 pb-8">
+      <div className="flex items-center gap-4">
+        <Link href="/habits" aria-label="All habits" className="rounded-xl border border-border bg-card p-2.5 text-foreground transition-colors hover:bg-surface">
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <h1 className="text-2xl font-semibold text-foreground">New habit</h1>
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <HabitForm onDone={() => router.push('/habits')} onCancel={() => router.back()} />
       </div>
     </div>
   )

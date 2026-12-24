@@ -1,80 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { badgesFor } from '@/lib/badges'
-import { StreakPageSkeleton } from '@/components/features/streak/StreakPageSkeleton'
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { STREAK_BADGES } from '@/lib/badges'
+import { addDays } from '@/lib/habits/day'
+import { daySummary, fullDays } from '@/lib/habits/rules'
+import { weekdayName } from '@/lib/habits/words'
 import {
   Flame, Trophy, Calendar, Target, Zap, Check, Lock, TrendingUp, Award, Star,
 } from 'lucide-react'
 
-interface StreakData {
-  currentStreak: number
-  longestStreak: number
-  perfectDays: number
-  lastActivityDate: string | null
-}
-
 export default function StreakPage() {
-  const [loading, setLoading] = useState(true)
-  const [streakData, setStreakData] = useState<StreakData | null>(null)
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [streakRes, statsRes] = await Promise.all([
-          fetch('/api/streaks'),
-          fetch('/api/habits/stats')
-        ])
-        
-        if (streakRes.ok) {
-          const data = await streakRes.json()
-          let realPerfectDays = data.data?.perfectDays || data.data?.perfect_days || 0
-          if (statsRes.ok) {
-            const statsData = await statsRes.json()
-            if (statsData.success && statsData.data?.perfectDays !== undefined) {
-              realPerfectDays = statsData.data.perfectDays
-            }
-          }
-          
-          setStreakData({
-            currentStreak: data.data?.globalStreak || data.data?.global_streak || data.data?.current_streak || 0,
-            longestStreak: data.data?.longestStreak || data.data?.longest_streak || 0,
-            perfectDays: realPerfectDays,
-            lastActivityDate: data.data?.lastActivityDate || data.data?.last_activity_date || null,
-          })
-        }
-      } catch (error) {
-        console.error('Failed to fetch streak data:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchData()
-  }, [])
-
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date()
-    date.setDate(date.getDate() - (6 - i))
-    const daysFromToday = 6 - i
-    const isCompleted = streakData && streakData.currentStreak > 0 && daysFromToday < streakData.currentStreak
-    return {
-      day: date.toLocaleDateString('en', { weekday: 'short' }),
-      date: date.getDate(),
-      isToday: i === 6,
-      completed: isCompleted,
-    }
-  })
-
-  if (loading) {
-    return <StreakPageSkeleton />
-  }
-
-  const currentStreak = streakData?.currentStreak || 0
-  const longestStreak = streakData?.longestStreak || 0
-  const milestones = badgesFor(longestStreak)
-  const nextMilestone = milestones.find(m => !m.earned)
+  const { habits, today, streak, badges } = useHabits()
+  const { current: currentStreak, longest: longestStreak } = streak
+  const milestones = STREAK_BADGES.map((badge) => ({ ...badge, earned: badges.has(badge.days) }))
+  const nextMilestone = milestones.find((m) => !m.earned)
   const progressToNext = nextMilestone ? (currentStreak / nextMilestone.days) * 100 : 100
+  const last7Days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => ({
+    day: weekdayName(date), date: Number(date.slice(8)), isToday: date === today, result: daySummary(habits, date),
+  }))
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
@@ -85,8 +29,8 @@ export default function StreakPage() {
         className="flex items-center justify-between"
       >
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Streak Tracker</h1>
-          <p className="text-sm text-foreground-muted">Keep the fire burning</p>
+          <h1 className="text-3xl font-bold text-foreground">Streak</h1>
+          <p className="text-sm text-foreground-muted">Days in a row on which everything due was done. Rest days are skipped.</p>
         </div>
         <motion.div 
           whileHover={{ scale: 1.05 }}
@@ -94,7 +38,7 @@ export default function StreakPage() {
         >
           <Flame size={20} className="text-accent-warning" />
           <span className="text-xl font-bold text-accent-warning">{currentStreak}</span>
-          <span className="text-sm text-foreground-muted">days</span>
+          <span className="text-sm text-foreground-muted">{currentStreak === 1 ? 'day' : 'days'}</span>
         </motion.div>
       </motion.div>
 
@@ -118,7 +62,7 @@ export default function StreakPage() {
             </motion.div>
             <div>
               <p className="text-5xl font-bold text-foreground">{currentStreak}</p>
-              <p className="text-sm text-foreground-muted">day streak</p>
+              <p className="text-sm text-foreground-muted">{currentStreak === 1 ? 'day' : 'days'} in a row</p>
               {currentStreak > 0 && (
                 <motion.div 
                   initial={{ opacity: 0, x: -10 }}
@@ -129,7 +73,7 @@ export default function StreakPage() {
                   {currentStreak >= longestStreak && longestStreak > 0 ? (
                     <>
                       <Star size={14} className="text-accent-success" />
-                      <span className="text-xs font-medium text-accent-success">Personal Best!</span>
+                      <span className="text-xs font-medium text-accent-success">Your best so far</span>
                     </>
                   ) : (
                     <>
@@ -144,7 +88,7 @@ export default function StreakPage() {
 
           {/* Right: Week View */}
           <div>
-            <h3 className="mb-3 text-xs font-semibold text-foreground-muted">THIS WEEK</h3>
+            <h3 className="mb-3 text-xs font-semibold text-foreground-muted">LAST 7 DAYS</h3>
             <div className="grid grid-cols-7 gap-2">
               {last7Days.map((day, i) => (
                 <motion.div 
@@ -158,17 +102,15 @@ export default function StreakPage() {
                   <motion.div 
                     whileHover={{ scale: 1.1 }}
                     className={`flex h-12 w-12 items-center justify-center rounded-xl transition-all ${
-                      day.isToday
+                      day.result === 'kept'
                         ? 'bg-gradient-to-br from-accent-warning to-accent-warning/80 text-white shadow-md'
-                        : day.completed
-                          ? 'bg-gradient-to-br from-accent-warning/20 to-accent-warning/10 text-accent-warning'
-                          : 'bg-surface text-foreground-muted'
+                        : `bg-surface text-foreground-muted ${day.isToday ? 'ring-2 ring-accent-warning/50' : ''}`
                     }`}
                   >
-                    {day.completed || day.isToday ? (
+                    {day.result === 'kept' ? (
                       <Flame size={20} />
                     ) : (
-                      <span className="text-xs font-medium">{day.date}</span>
+                      <span className="text-xs font-medium">{day.result === 'rest' ? 'Rest' : day.date}</span>
                     )}
                   </motion.div>
                 </motion.div>
@@ -191,7 +133,7 @@ export default function StreakPage() {
             <Trophy size={24} className="text-accent-warning" />
           </div>
           <p className="text-3xl font-bold text-foreground">{longestStreak}</p>
-          <p className="text-sm text-foreground-muted">Best Streak</p>
+          <p className="text-sm text-foreground-muted">Longest streak</p>
         </motion.div>
 
         <motion.div 
@@ -204,8 +146,8 @@ export default function StreakPage() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-accent-purple/10">
             <Calendar size={24} className="text-accent-purple" />
           </div>
-          <p className="text-3xl font-bold text-foreground">{streakData?.perfectDays || 0}</p>
-          <p className="text-sm text-foreground-muted">Perfect Days</p>
+          <p className="text-3xl font-bold text-foreground">{fullDays(habits, today)}</p>
+          <p className="text-sm text-foreground-muted">Full days</p>
         </motion.div>
 
         <motion.div 
@@ -320,7 +262,7 @@ export default function StreakPage() {
                         <span className="text-sm font-semibold text-accent-success">Earned</span>
                       </div>
                     ) : (
-                      <span className="text-sm font-medium text-foreground-muted">{milestone.days - currentStreak}d</span>
+                      <span className="text-sm font-medium text-foreground-muted">{Math.max(0, milestone.days - currentStreak)}d</span>
                     )}
                   </div>
                 </div>
@@ -339,7 +281,7 @@ export default function StreakPage() {
       >
         <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
           <Zap size={20} className="text-primary" />
-          Streak Tips
+          Good to know
         </h3>
         <div className="grid gap-3 md:grid-cols-2">
           <motion.div 
@@ -348,8 +290,8 @@ export default function StreakPage() {
           >
             <Target size={20} className="mt-0.5 shrink-0 text-primary" />
             <div>
-              <p className="text-sm font-semibold text-foreground">Complete 1 habit daily</p>
-              <p className="text-xs text-foreground-muted">Any habit counts</p>
+              <p className="text-sm font-semibold text-foreground">Finish what is due</p>
+              <p className="text-xs text-foreground-muted">A day counts once every habit due that day is done</p>
             </div>
           </motion.div>
           <motion.div 
@@ -359,7 +301,7 @@ export default function StreakPage() {
             <Trophy size={20} className="mt-0.5 shrink-0 text-accent-warning" />
             <div>
               <p className="text-sm font-semibold text-foreground">Come back after a miss</p>
-              <p className="text-xs text-foreground-muted">One missed day does not undo the work</p>
+              <p className="text-xs text-foreground-muted">Your longest streak and your badges stay</p>
             </div>
           </motion.div>
         </div>

@@ -22,6 +22,8 @@ const HOUR = 60 * MINUTE
 const LIMITS = {
   default: { max: 60, seconds: MINUTE },
   api: { max: 100, seconds: MINUTE },
+  /** Somebody filling in last month taps fast. */
+  ticks: { max: 400, seconds: MINUTE },
   auth: { max: 20, seconds: 15 * MINUTE },
   signup: { max: 10, seconds: HOUR },
   /** Anything that sends an email or guesses at a password while logged in. */

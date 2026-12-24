@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
+import { useAuth } from '@/components/providers/AuthProvider'
 import { TrackingScripts } from '@/components/TrackingScripts'
 import { setConsent, useConsent } from '@/lib/consent'
 import { SECONDARY, TEXT_LINK } from '@/components/site/ui'
@@ -29,6 +30,7 @@ function gtag(...args: unknown[]) {
 /** Page views, only after the visitor said yes. Asks once, and loads nothing before that. */
 export function Analytics() {
   const consent = useConsent()
+  const { user, loading } = useAuth()
   const pathname = usePathname()
   const quiet = AUTH_PAGES.test(pathname)
 
@@ -54,7 +56,8 @@ export function Analytics() {
       </>
     )
   }
-  return consent === null ? <ConsentBanner /> : null
+  // Not inside the app: the question would lie on top of the habits. No answer means no analytics.
+  return consent === null && !loading && !user ? <ConsentBanner /> : null
 }
 
 function ConsentBanner() {

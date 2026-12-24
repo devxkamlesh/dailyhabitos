@@ -25,6 +25,7 @@ it refuses to touch a database that has tables it did not make. Run it by hand: 
 | `004_reminders` | `device` `reminder` |
 | `005_website` | `blog_category` `blog_post` `message` `newsletter_subscriber` |
 | `006_admin` | `admin` `admin_log` |
+| `007_pause` | adds `paused` to `habit_schedule` |
 
 `schema_migration` records which files were applied.
 
@@ -35,7 +36,7 @@ it refuses to touch a database that has tables it did not make. Run it by hand: 
   the ticks. A badge is the one exception, because it stays once earned.
 - **A day is a `date` from the person's own calendar**, not a moment. `src/lib/habits/day.ts` handles them.
 - **Undoing a tick sets its amount to 0.** The row stays, so an older change arriving late cannot bring it back.
-- **Pausing a habit** adds a schedule row with no weekdays. Resuming adds another.
+- **Pausing a habit** adds a schedule row marked `paused`. It keeps the weekdays and the target. Resuming adds another.
 - **Always filter by `account_id`.** It is the first part of every key, which keeps reads fast. The database also
   refuses a tick, schedule, reminder or focus session that names somebody else's habit.
 

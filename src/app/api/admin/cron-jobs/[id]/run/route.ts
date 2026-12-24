@@ -31,14 +31,13 @@ export async function POST(
 
     // Default job endpoints mapping — index must match DEFAULT_CRON_JOBS order
     const DEFAULT_ENDPOINTS: Record<string, string> = {
-      'default-0': '/api/cron/reset-streaks',
-      'default-1': '/api/cron/habit-reminders',
-      'default-2': '/api/cron/streak-alerts',
-      'default-3': '/api/cron/process-notifications',
-      'default-4': '/api/cron/process-deletions',
-      'default-5': '/api/cron/clean-logs',
-      'default-6': '/api/cron/weekly-stats',
-      'default-7': '/api/cron/weekly-summary',
+      'default-0': '/api/cron/habit-reminders',
+      'default-1': '/api/cron/streak-alerts',
+      'default-2': '/api/cron/process-notifications',
+      'default-3': '/api/cron/process-deletions',
+      'default-4': '/api/cron/clean-logs',
+      'default-5': '/api/cron/weekly-stats',
+      'default-6': '/api/cron/weekly-summary',
     }
 
     // Get the job

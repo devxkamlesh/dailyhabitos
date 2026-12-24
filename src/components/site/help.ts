@@ -11,7 +11,7 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     id: 'start',
     title: 'Getting started',
     items: [
-      { q: 'How do I add my first habit?', a: 'Log in, open Habits and press New. Give it a name, choose an icon and a colour, and pick the days it is due. It appears on your Dashboard on those days.', also: 'create new make' },
+      { q: 'How do I add my first habit?', a: 'The first time you log in, pick from a few common habits or type your own, choose the days and tick the first one. Later, open Habits and press New.', also: 'create new make' },
       { q: 'How many habits should I track?', a: 'Two or three to begin with. Add another once those feel easy. The [daily guide](/blog/daily-habit-tracker-guide) has more on choosing them.', also: 'number limit' },
       { q: 'Does it work on my phone?', a: 'Yes. Open dailyhabitos.online in your phone browser and log in. There is nothing to download from an app store.', also: 'app ios android iphone install' },
       { q: 'What does it cost?', a: 'Nothing. Every feature is free and there are no adverts.', also: 'price free paid premium subscription' },
@@ -22,9 +22,12 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     title: 'Habits',
     items: [
       { q: 'What is the difference between the two kinds of habit?', a: 'A yes-or-no habit is done when you tick it. A numeric habit has a target and a unit, such as 8 glasses or 10 pages, and is done when you reach the target.', also: 'type boolean count water' },
-      { q: 'Can a habit be due only on some days?', a: 'Yes. Choose daily, weekdays, weekends, or custom and pick the days. On the other days the habit is resting and is not counted.', also: 'schedule custom rest frequency' },
-      { q: 'I ticked something by mistake. Can I undo it?', a: 'Yes. Press Undo on the habit, any time on the same day.', also: 'untick wrong' },
-      { q: 'I forgot to tick yesterday. Can I fix it?', a: 'Not yet. Only today can be changed for now. Fixing yesterday is on the [roadmap](/roadmap).', also: 'past day edit previous' },
+      { q: 'Can a habit be due only on some days?', a: 'Yes. Pick any days of the week, or choose every day, weekdays or weekends. On the other days the habit is resting and is not counted.', also: 'schedule custom rest frequency' },
+      { q: 'I ticked something by mistake. Can I undo it?', a: 'Yes. Tap the tick again and it is gone.', also: 'untick wrong' },
+      { q: 'I forgot to tick yesterday. Can I fix it?', a: 'Yes. On your Dashboard, press the arrow next to Today to go back a day. In the month view you can tap any past day. Your streak is counted again at once.', also: 'past day edit previous' },
+      { q: 'Can I stop a habit for a while?', a: 'Yes. Open Habits, press the three dots and choose Pause. It rests until you start it again, and its streak waits. Deleting a habit also deletes its ticks.', also: 'pause holiday sick break archive delete remove' },
+      { q: 'What happens when I change the days of a habit?', a: 'The new days count from now on. The days behind you keep the rules they had, so an old streak does not change.', also: 'edit schedule target' },
+      { q: 'I used paper before. Can I add older days?', a: 'Yes. Edit the habit, set its first day to an earlier date, and tick the days since then in the month view.', also: 'import past backfill start date' },
       { q: 'Where can I see a whole month?', a: 'The monthly view shows one row for each habit and one square for each day, with your totals underneath.', also: 'calendar month grid' },
     ],
   },
@@ -32,10 +35,10 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     id: 'streaks',
     title: 'Streaks and badges',
     items: [
-      { q: 'How is a streak counted?', a: 'A streak is the number of due days in a row on which you did the habit. Today only counts once it is done, so an unfinished today does not end it.', also: 'days row current longest' },
+      { q: 'How is a streak counted?', a: 'A habit has its own streak: the due days in a row on which you did it. The streak on your Dashboard counts the days on which you did everything that was due. Today only counts once it is done, so an unfinished today does not end a streak.', also: 'days row current longest' },
       { q: 'What happens when I miss a day?', a: 'The current streak starts again. Your longest streak, your badges and everything you have already done stay as they are.', also: 'lost reset zero skip' },
       { q: 'Do rest days break a streak?', a: 'No. Days on which the habit is not due are skipped. They do not add to the streak and they do not end it.', also: 'weekend holiday' },
-      { q: 'How do I earn a badge?', a: 'There are six, for streaks of 7, 14, 30, 60, 100 and 365 days. You keep a badge once you have earned it.', also: 'achievement award trophy' },
+      { q: 'How do I earn a badge?', a: 'There are six, for 7, 14, 30, 60, 100 and 365 days in a row on which everything due was done. You keep a badge once you have earned it.', also: 'achievement award trophy' },
     ],
   },
   {

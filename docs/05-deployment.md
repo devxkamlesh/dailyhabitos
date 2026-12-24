@@ -52,7 +52,6 @@ GitHub Actions, or Postgres `pg_cron`) with `Authorization: Bearer <CRON_SECRET>
 | `habit-reminders` | Send habit reminder notifications |
 | `accounts` | **Every hour.** Deletes accounts whose 7 days are over, and clears expired logins and links |
 | `process-notifications` | Flush queued notifications |
-| `reset-streaks` | Zero streaks with no recent completion (uses `habit_streak`) |
 | `streak-alerts` | Nudge users at risk of losing a streak |
 | `weekly-stats` | Aggregate weekly stats |
 | `weekly-summary` | Send weekly summary emails |

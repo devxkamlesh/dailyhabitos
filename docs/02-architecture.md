@@ -36,7 +36,8 @@ src/
     admin/            # AdminSidebar, AdminHeader
     shared/  ui/       # Reusable building blocks
   lib/
-    services/         # Domain logic (habit, streak, notification, auth, ...)
+    habits/           # Habits: rules, storage, input checks, wording
+    services/         # Domain logic still on the old tables (focus, journal, notification)
     hooks/            # Data hooks (use-leaderboard, use-social-leaderboard, ...)
     middleware/       # rate-limit, auth, logging
     supabase/         # Server + client Supabase factories
@@ -65,9 +66,16 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
   leaderboard) and pass it to **Client Components** as initial props.
 - **Client Components** use hooks in `lib/hooks/*` that call REST endpoints under
   `src/app/api/*` for interactive updates.
-- **Services** in `lib/services/*` hold the domain logic (e.g. `streak-service`,
-  `habit-service`, `notification-service`) and are the single source of truth for
+- **Services** in `lib/services/*` hold the domain logic (e.g. `notification-service`) and are the single source of truth for
   business rules.
+
+## Habits
+
+- `lib/habits/rules.ts` works out streaks, scores and badges from the schedule and the ticks. Nothing of that is stored.
+- `lib/habits/store.ts` is the only place that reads or writes the habit tables, always for one account.
+- The app layout loads all habits once and gives them to `HabitsProvider`. Every screen reads them with `useHabits()`,
+  so a tick changes all numbers at once. Ticks are shown first and sent afterwards, one after the other for each day.
+- "Today" is `dayIn(user.timeZone)`, never the date of the server.
 
 ## Auth & protection
 

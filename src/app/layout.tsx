@@ -173,10 +173,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ThemeProvider>
             <AuthProvider>
               <DialogProvider>{children}</DialogProvider>
+              <Analytics />
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>
-        <Analytics />
       </body>
     </html>
   );

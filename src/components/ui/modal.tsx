@@ -1,62 +1,43 @@
 'use client'
 
-import { ReactNode, useEffect } from 'react'
 import { X } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useDialog } from '@/lib/hooks/use-dialog'
 
-interface ModalProps {
-  isOpen: boolean
+/** Drawn at the end of the page, because a moving parent would otherwise hold it inside itself. Only render it when open. */
+export function Modal({ title, subtitle, onClose, wide, children }: {
+  title: string
+  subtitle?: string
   onClose: () => void
-  title?: string
+  wide?: boolean
   children: ReactNode
-  size?: 'sm' | 'md' | 'lg' | 'xl'
-}
-
-const sizeClasses = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-3xl',
-  xl: 'max-w-5xl',
-}
-
-export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape)
-      document.body.style.overflow = 'hidden'
-    }
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-      document.body.style.overflow = ''
-    }
-  }, [isOpen, onClose])
-
-  if (!isOpen) return null
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+}) {
+  const ref = useDialog(onClose)
+  const id = useId()
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
-        className={`w-full ${sizeClasses[size]} max-h-[90vh] animate-fade-in overflow-y-auto rounded-2xl border border-border bg-surface p-8 shadow-2xl`}
-        onClick={(e) => e.stopPropagation()}
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={id}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className={`max-h-[92dvh] w-full animate-fade-in overflow-y-auto rounded-t-2xl border border-border bg-background p-5 shadow-2xl focus:outline-none sm:rounded-2xl sm:p-6 ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
       >
-        {title && (
-          <div className="mb-8 flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-foreground">{title}</h2>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-2 text-foreground-muted transition hover:bg-background hover:text-foreground"
-            >
-              <X size={24} />
-            </button>
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 id={id} className="truncate text-lg font-semibold text-foreground">{title}</h2>
+            {subtitle && <p className="text-sm text-foreground-muted">{subtitle}</p>}
           </div>
-        )}
+          <button onClick={onClose} aria-label="Close" className="-m-2 rounded-lg p-3 text-foreground-muted transition-colors hover:text-foreground">
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

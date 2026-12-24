@@ -1,16 +1,14 @@
+'use client'
+
 import { Award, Lock } from 'lucide-react'
-import { createClient } from '@/lib/db/server'
-import { streakService } from '@/lib/services/streak-service'
-import { badgesFor } from '@/lib/badges'
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { STREAK_BADGES } from '@/lib/badges'
+import { longDay } from '@/lib/habits/words'
 
-export default async function BadgesPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return <p className="py-16 text-center text-foreground-muted">Please log in to see your badges</p>
-
-  const { data: streak } = await streakService.getStreakProgress(user.id)
-  const longest = streak?.longestStreak ?? 0
-  const badges = badgesFor(longest)
+export default function BadgesPage() {
+  const { streak, badges: earned } = useHabits()
+  const badges = STREAK_BADGES.map((badge) => ({ ...badge, earned: earned.has(badge.days) }))
+  const { current, longest } = streak
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-8">
@@ -37,7 +35,7 @@ export default async function BadgesPage() {
             )}
             <h2 className="mt-3 font-semibold text-foreground">{badge.name}</h2>
             <p className="text-sm text-foreground-muted">
-              {badge.earned ? `Earned for a ${badge.days}-day streak` : `${badge.days - longest} more days in a row`}
+              {badge.earned ? `${badge.days} days in a row, on ${longDay(earned.get(badge.days)!)}` : `${badge.days} days in a row. You are at ${current}.`}
             </p>
           </li>
         ))}
