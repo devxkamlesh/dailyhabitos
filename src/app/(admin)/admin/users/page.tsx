@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { Search, MoreVertical, Ban, UserCheck, Eye, Gift, Crown, ChevronLeft, ChevronRight, Clock, X, AlertTriangle } from 'lucide-react'
+import {
+  Search, MoreVertical, Ban, UserCheck, Eye, ChevronLeft, ChevronRight, Clock, X,
+  AlertTriangle,
+} from 'lucide-react'
 
 interface User {
   id: string
@@ -9,7 +12,6 @@ interface User {
   display_name: string | null
   username: string | null
   avatar_url: string | null
-  plan: 'free' | 'pro' | 'premium'
   is_banned: boolean
   ban_type: 'temp' | 'permanent' | null
   ban_reason: string | null
@@ -37,7 +39,6 @@ export default function UsersPage() {
   const [users, setUsers] = useState<PaginatedUsers | null>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [planFilter, setPlanFilter] = useState<string>('')
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [page, setPage] = useState(1)
   const [selectedUser, setSelectedUser] = useState<string | null>(null)
@@ -56,7 +57,6 @@ export default function UsersPage() {
         page: page.toString(),
         pageSize: '20',
         ...(search && { search }),
-        ...(planFilter && { plan: planFilter }),
         ...(statusFilter && { status: statusFilter }),
       })
       const res = await fetch(`/api/admin/users?${params}`)
@@ -67,7 +67,7 @@ export default function UsersPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, planFilter, statusFilter])
+  }, [page, search, statusFilter])
 
   useEffect(() => {
     fetchUsers()
@@ -118,15 +118,6 @@ export default function UsersPage() {
     } finally {
       setActionLoading(null)
     }
-  }
-
-  const getPlanBadge = (plan: string) => {
-    const styles = {
-      free: 'bg-gray-500/20 text-gray-400',
-      pro: 'bg-blue-500/20 text-blue-400',
-      premium: 'bg-amber-500/20 text-amber-400',
-    }
-    return styles[plan as keyof typeof styles] || styles.free
   }
 
   const getBanBadge = (user: User) => {
@@ -193,16 +184,6 @@ export default function UsersPage() {
           />
         </div>
         <select
-          value={planFilter}
-          onChange={(e) => { setPlanFilter(e.target.value); setPage(1) }}
-          className="px-4 py-2 rounded-lg border border-border bg-card text-foreground"
-        >
-          <option value="">All Plans</option>
-          <option value="free">Free</option>
-          <option value="pro">Pro</option>
-          <option value="premium">Premium</option>
-        </select>
-        <select
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
           className="px-4 py-2 rounded-lg border border-border bg-card text-foreground"
@@ -220,7 +201,6 @@ export default function UsersPage() {
             <thead className="bg-card-hover border-b border-border">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">User</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Plan</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Habits</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Joined</th>
@@ -233,7 +213,6 @@ export default function UsersPage() {
                   <tr key={i} className="animate-pulse">
                     <td className="px-4 py-3"><div className="h-10 w-48 bg-card-hover rounded" /></td>
                     <td className="px-4 py-3"><div className="h-6 w-16 bg-card-hover rounded" /></td>
-                    <td className="px-4 py-3"><div className="h-6 w-16 bg-card-hover rounded" /></td>
                     <td className="px-4 py-3"><div className="h-6 w-8 bg-card-hover rounded" /></td>
                     <td className="px-4 py-3"><div className="h-6 w-24 bg-card-hover rounded" /></td>
                     <td className="px-4 py-3"><div className="h-6 w-8 bg-card-hover rounded ml-auto" /></td>
@@ -241,7 +220,7 @@ export default function UsersPage() {
                 ))
               ) : users?.data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-foreground-muted">
+                  <td colSpan={5} className="px-4 py-8 text-center text-foreground-muted">
                     No users found
                   </td>
                 </tr>
@@ -261,12 +240,6 @@ export default function UsersPage() {
                           {user.username && <p className="text-xs text-foreground-muted">@{user.username}</p>}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getPlanBadge(user.plan)}`}>
-                        {user.plan === 'premium' && <Crown className="h-3 w-3" />}
-                        {user.plan.charAt(0).toUpperCase() + user.plan.slice(1)}
-                      </span>
                     </td>
                     <td className="px-4 py-3">{getBanBadge(user)}</td>
                     <td className="px-4 py-3 text-foreground">{user.habits_count}</td>
@@ -297,12 +270,6 @@ export default function UsersPage() {
                               >
                                 <Eye className="h-4 w-4" /> View Details
                               </a>
-                              <button className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-card-hover w-full text-left">
-                                <Gift className="h-4 w-4" /> Grant Rewards
-                              </button>
-                              <button className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-card-hover w-full text-left">
-                                <Crown className="h-4 w-4" /> Change Plan
-                              </button>
                               <hr className="my-1 border-border" />
                               {user.is_banned ? (
                                 <>

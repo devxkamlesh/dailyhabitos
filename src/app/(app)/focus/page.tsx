@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { api } from '@/lib/api/client'
 import * as LucideIcons from 'lucide-react'
 import {
-  Target, Play, Pause, RotateCcw, CheckCircle2, Zap, ArrowLeft,
-  Timer, Settings, Clock, Flame, X, History, Coins,
+  Target, Play, Pause, RotateCcw, CheckCircle2, ArrowLeft,
+  Timer, Settings, Clock, Flame, X, History,
   AlertCircle, Volume2, VolumeX, Maximize2, Minimize2, Sparkles,
 } from 'lucide-react'
 import { FocusPageSkeleton } from '@/components/features/focus/FocusPageSkeleton'
@@ -36,7 +36,6 @@ interface FocusSession {
 interface FocusStats {
   total_sessions_today: number
   total_focus_minutes_today: number
-  total_xp_today: number
 }
 
 const QUICK_DURATIONS = [
@@ -45,12 +44,6 @@ const QUICK_DURATIONS = [
   { minutes: 45, label: '45m' },
   { minutes: 60, label: '60m' },
 ]
-
-function getCoinsForDuration(minutes: number): number {
-  if (minutes >= 90) return 3
-  if (minutes >= 60) return 2
-  return 1
-}
 
 // Helper function to get Lucide icon component from string name
 function getIconComponent(iconName: string | null): typeof Target | null {
@@ -85,10 +78,10 @@ function FocusTimerContent() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [stats, setStats] = useState<FocusStats>({ total_sessions_today: 0, total_focus_minutes_today: 0, total_xp_today: 0 })
+  const [stats, setStats] = useState<FocusStats>({ total_sessions_today: 0, total_focus_minutes_today: 0 })
   const [recentSessions, setRecentSessions] = useState<FocusSession[]>([])
   const [settings, setSettings] = useState({ focus_duration: 25, notification_sound: true })
-  const [completionResult, setCompletionResult] = useState<{ xp: number; coins: number; streak: number } | null>(null)
+  const [completionResult, setCompletionResult] = useState<{ streak: number } | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   // Load preferences from localStorage
@@ -264,7 +257,7 @@ function FocusTimerContent() {
     const response = await api.focus.getStats()
     if (response.success && response.data) {
       const data = response.data
-      setStats(data.stats || { total_sessions_today: 0, total_focus_minutes_today: 0, total_xp_today: 0 })
+      setStats(data.stats || { total_sessions_today: 0, total_focus_minutes_today: 0 })
       setRecentSessions(data.recentSessions || [])
       if (data.settings) setSettings(prev => ({ ...prev, focus_duration: data.settings?.focus_duration || 25 }))
       if (data.activeSession && !currentSessionId) handleResumeSession(data.activeSession)
@@ -393,9 +386,7 @@ function FocusTimerContent() {
       }
     }
 
-    const durationMinutes = Math.ceil(totalSeconds / 60)
-    const coinsForSession = getCoinsForDuration(durationMinutes)
-    let result = { xp: 0, coins: coinsForSession, streak: 0 }
+    let result = { streak: 0 }
     let success = false
 
     if (currentSessionId) {
@@ -421,7 +412,7 @@ function FocusTimerContent() {
       try {
         const res = await api.habits.complete(selectedHabit.id, { value: selectedHabit.target_minutes, source: 'focus_timer' })
         if (res.success && res.data) {
-          result = { xp: res.data.xp_earned || 0, coins: (res.data.coins_earned || 0) + coinsForSession, streak: res.data.new_streak || 0 }
+          result = { streak: res.data.new_streak || 0 }
           success = true
           setSelectedHabit(prev => prev ? { ...prev, is_completed: true, time_spent_today: prev.target_minutes } : null)
           setHabits(prev => prev.map(h => h.id === selectedHabit.id ? { ...h, is_completed: true, time_spent_today: h.target_minutes } : h))
@@ -431,13 +422,6 @@ function FocusTimerContent() {
         setError('Failed to complete habit') 
       }
     } else {
-      const xpForSession = Math.floor(durationMinutes / 2)
-      result = { xp: xpForSession, coins: coinsForSession, streak: 0 }
-      try { 
-        await api.focus.awardFreeSessionRewards(durationMinutes, xpForSession, coinsForSession) 
-      } catch (error) {
-        console.error('Failed to award free session rewards:', error)
-      }
       success = true
     }
 
@@ -474,7 +458,7 @@ function FocusTimerContent() {
 
   // Completion Screen
   if (timerState === 'completed') {
-    const result = completionResult || { xp: 0, coins: 0, streak: 0 }
+    const result = completionResult || { streak: 0 }
     return (
       <div className="flex min-h-[calc(100vh-200px)] flex-col items-center justify-center px-4">
         <motion.div 
@@ -497,18 +481,6 @@ function FocusTimerContent() {
           </p>
 
           <div className="mb-8 flex justify-center gap-4">
-            <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-primary/5 p-6 min-w-[120px]">
-              <Zap size={28} className="mx-auto mb-2 text-primary" />
-              <p className="text-3xl font-bold text-foreground">+{result.xp}</p>
-              <p className="text-sm text-foreground-muted">XP</p>
-            </div>
-            {result.coins > 0 && (
-              <div className="rounded-2xl border border-border bg-gradient-to-br from-accent-warning/10 to-accent-warning/5 p-6 min-w-[120px]">
-                <Coins size={28} className="mx-auto mb-2 text-accent-warning" />
-                <p className="text-3xl font-bold text-foreground">+{result.coins}</p>
-                <p className="text-sm text-foreground-muted">Coins</p>
-              </div>
-            )}
             {result.streak > 0 && (
               <div className="rounded-2xl border border-border bg-gradient-to-br from-accent-warning/10 to-accent-warning/5 p-6 min-w-[120px]">
                 <Flame size={28} className="mx-auto mb-2 text-accent-warning" />
@@ -572,7 +544,7 @@ function FocusTimerContent() {
       </AnimatePresence>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
             <Clock size={24} className="text-primary" />
@@ -593,13 +565,6 @@ function FocusTimerContent() {
           </div>
           <p className="text-2xl font-bold">{habits.filter(h => h.is_completed).length}/{habits.length}</p>
           <p className="text-sm text-foreground-muted">Completed</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-5">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-warning/10">
-            <Zap size={24} className="text-accent-warning" />
-          </div>
-          <p className="text-2xl font-bold">+{stats.total_xp_today}</p>
-          <p className="text-sm text-foreground-muted">XP Today</p>
         </div>
       </div>
 

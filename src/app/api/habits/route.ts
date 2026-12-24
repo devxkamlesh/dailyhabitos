@@ -7,7 +7,6 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAuth } from '@/lib/middleware/auth'
-import { checkPlanLimit } from '@/lib/middleware/plan-check'
 import { rateLimit, getRateLimitHeaders } from '@/lib/middleware/rate-limit'
 import { logger, generateRequestId } from '@/lib/middleware/logging'
 import { habitService } from '@/lib/services/habit-service'
@@ -67,17 +66,6 @@ export async function POST(request: NextRequest) {
 
     userId = authResult.context!.userId
     logger.request(request, requestId, userId)
-
-    const planCheck = await checkPlanLimit(userId, 'habits.create')
-    if (!planCheck.allowed) {
-      return NextResponse.json({ 
-        success: false, 
-        error: planCheck.message || 'Habit limit reached', 
-        upgradeRequired: planCheck.upgradeRequired,
-        currentCount: planCheck.currentCount,
-        limit: planCheck.limit
-      }, { status: 403 })
-    }
 
     const body = await request.json()
     const result = await habitService.create(userId, body)

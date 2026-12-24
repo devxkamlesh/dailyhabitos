@@ -3,10 +3,9 @@
 import { useState, useEffect } from 'react'
 import type { HabitWithStatus, HabitCategory, HabitType, HabitFrequency } from '@/types/database'
 import type { CreateHabitRequest, UpdateHabitRequest } from '@/types/api'
-import { useInventory } from '@/lib/hooks/use-inventory'
 import * as LucideIcons from 'lucide-react'
-import { X, Plus, Zap, CheckCircle2, Star, ShoppingCart, Calendar, Copy, AlertTriangle } from 'lucide-react'
-import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, timePresets } from './habitFormConfig'
+import { X, Plus, Zap, CheckCircle2, Calendar, Copy, AlertTriangle } from 'lucide-react'
+import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, habitIcons, timePresets } from './habitFormConfig'
 import { TypeChangeWarningModal } from './TypeChangeWarningModal'
 import { TimeWindowSection } from './TimeWindowSection'
 
@@ -59,14 +58,6 @@ export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormP
   const [tagInput, setTagInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { icons, loading: iconsLoading } = useInventory()
-
-  // Ensure icons structure is always valid
-  const safeIcons = {
-    default: Array.isArray(icons?.default) ? icons.default : [],
-    unlocked: Array.isArray(icons?.unlocked) ? icons.unlocked : [],
-    locked: Array.isArray(icons?.locked) ? icons.locked : [],
-  }
 
   const isEditing = !!habit
   const actualUnit = targetUnit === 'other' ? customUnit : targetUnit
@@ -139,7 +130,6 @@ export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormP
       end_date: endDate || undefined,
       color,
       icon,
-      xp_reward: 10,
       tags: tags.length > 0 ? tags : undefined,
     }
     const success = await onSubmit(data)
@@ -299,7 +289,7 @@ export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormP
         <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-blue-500/20 p-2"><Zap size={18} className="text-blue-400" /></div>
-            <div><h3 className="font-medium">Focus Integration</h3><p className="text-sm text-foreground-muted">Auto-enabled. Earn 20 XP + 3 coins per completion.</p></div>
+            <div><h3 className="font-medium">Focus Integration</h3><p className="text-sm text-foreground-muted">This habit is ticked off by the focus timer.</p></div>
           </div>
         </div>
       )}
@@ -375,69 +365,19 @@ export function HabitForm({ habit, onSubmit, onCancel, onDuplicate }: HabitFormP
 
       {/* Icon */}
       <div>
-        <label className="mb-3 block text-sm font-medium">Icon {safeIcons.unlocked.length > 0 && <span className="ml-2 text-xs text-primary">+{safeIcons.unlocked.length} unlocked</span>}</label>
-        {iconsLoading ? <div className="text-sm text-foreground-muted">Loading icons...</div> : (
-          <div className="space-y-4">
-            <div>
-              <p className="mb-2 text-xs text-foreground-muted">Default Icons</p>
-              <div className="flex flex-wrap gap-2">
-                {safeIcons.default.map((iconData) => {
-                  const IconComponent = getIconComponent(iconData.icon)
-                  if (!IconComponent) return null
-                  return (
-                    <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={iconData.name}
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
-                      <IconComponent size={16} />
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            {safeIcons.unlocked.length > 0 && (
-              <div>
-                <p className="mb-2 flex items-center gap-1 text-xs text-primary"><Star size={12} />Unlocked Icons</p>
-                <div className="flex flex-wrap gap-2">
-                  {safeIcons.unlocked.map((iconData) => {
-                    const IconComponent = getIconComponent(iconData.icon)
-                    if (!IconComponent) return null
-                    return (
-                      <button key={iconData.icon} type="button" onClick={() => setIcon(iconData.icon)} title={`${iconData.name} (${iconData.source_name})`}
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === iconData.icon ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50'}`}>
-                        <IconComponent size={16} />
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {safeIcons.locked.length > 0 && (
-              <div>
-                <p className="mb-2 flex items-center gap-1 text-xs text-foreground-muted"><ShoppingCart size={12} />Available in Shop</p>
-                <div className="flex flex-wrap gap-2">
-                  {safeIcons.locked.slice(0, 10).map((iconData) => {
-                    const IconComponent = getIconComponent(iconData.icon)
-                    if (!IconComponent) return null
-                    return (
-                      <button
-                        key={iconData.icon}
-                        type="button"
-                        onClick={() => window.open('/shop', '_blank')}
-                        title={`${iconData.name} - ${iconData.pack_name} (${iconData.price} coins)`}
-                        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background text-foreground-muted opacity-50 transition-all hover:opacity-75 hover:border-primary/30"
-                      >
-                        <IconComponent size={16} />
-                        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40">
-                          <ShoppingCart size={10} className="text-white" />
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            <a href="/shop" className="inline-flex items-center gap-2 text-xs text-foreground-muted hover:text-primary transition"><ShoppingCart size={12} />Get more icons from the Shop</a>
-          </div>
-        )}
+        <label className="mb-3 block text-sm font-medium">Icon</label>
+        <div className="flex flex-wrap gap-2">
+          {habitIcons.map((name) => {
+            const IconComponent = getIconComponent(name)
+            if (!IconComponent) return null
+            return (
+              <button key={name} type="button" onClick={() => setIcon(name)} title={name} aria-pressed={icon === name}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${icon === name ? 'border-primary bg-primary/10 text-primary scale-110' : 'border-border bg-background text-foreground-muted hover:border-primary/50'}`}>
+                <IconComponent size={16} />
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Tags */}

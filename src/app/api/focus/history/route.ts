@@ -53,18 +53,17 @@ export async function GET(req: NextRequest) {
     }
 
     // Group by date for daily summary
-    const dailySummary: Record<string, { sessions: number; minutes: number; xp: number }> = {}
+    const dailySummary: Record<string, { sessions: number; minutes: number }> = {}
 
     sessions?.forEach((session) => {
       const date = session.ended_at?.split('T')[0]
       if (date) {
         if (!dailySummary[date]) {
-          dailySummary[date] = { sessions: 0, minutes: 0, xp: 0 }
+          dailySummary[date] = { sessions: 0, minutes: 0 }
         }
         if (session.type === 'focus') {
           dailySummary[date].sessions++
           dailySummary[date].minutes += session.duration_minutes
-          dailySummary[date].xp += session.xp_earned || 0
         }
       }
     })
@@ -72,7 +71,6 @@ export async function GET(req: NextRequest) {
     // Calculate totals
     const totalSessions = sessions?.filter(s => s.type === 'focus').length || 0
     const totalMinutes = sessions?.filter(s => s.type === 'focus').reduce((sum, s) => sum + s.duration_minutes, 0) || 0
-    const totalXp = sessions?.filter(s => s.type === 'focus').reduce((sum, s) => sum + (s.xp_earned || 0), 0) || 0
 
     return NextResponse.json({
       success: true,
@@ -82,7 +80,6 @@ export async function GET(req: NextRequest) {
         totals: {
           sessions: totalSessions,
           minutes: totalMinutes,
-          xp: totalXp,
           days,
         },
       },

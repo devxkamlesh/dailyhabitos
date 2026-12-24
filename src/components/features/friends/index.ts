@@ -1,5 +1,0 @@
-export { FriendsList } from './FriendsList'
-export { FriendRequests } from './FriendRequests'
-export { FriendSearch } from './FriendSearch'
-export { BlockedUsers } from './BlockedUsers'
-export { SentRequests } from './SentRequests'

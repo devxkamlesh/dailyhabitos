@@ -1,11 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { 
-  CheckCircle, Clock, Sparkles, Target, Timer, Calendar,
-  BookOpen, ShoppingBag, Trophy, Users, Bell, BarChart3, Smartphone,
-  Globe, Brain, Music, Gift, Shield,
-  Rocket, Star, Vote, ThumbsUp, Loader2, Send
+import {
+  CheckCircle, Clock, Sparkles, Target, Timer, Calendar, BookOpen, Trophy, Users, Bell, BarChart3, Smartphone, Globe, Brain, Music, Gift, Rocket, Star, Vote, ThumbsUp, Loader2, Send,
 } from 'lucide-react'
 
 type Status = 'completed' | 'in-progress' | 'planned' | 'considering'
@@ -41,7 +38,6 @@ const completedFeatures: RoadmapSection[] = [
     items: [
       { title: 'Habit Tracking', description: 'Create, edit, delete habits with boolean & numeric types', status: 'completed', icon: Target },
       { title: 'Streak System', description: 'Per-habit streaks with longest streak records', status: 'completed', icon: Sparkles },
-      { title: 'XP & Leveling', description: 'Earn XP and level up as you complete habits', status: 'completed', icon: Trophy },
       { title: 'Focus Timer', description: 'Pomodoro timer with auto-complete habits', status: 'completed', icon: Timer },
       { title: 'Custom Scheduling', description: 'Daily, weekdays, weekends, or custom days', status: 'completed', icon: Calendar },
     ]
@@ -63,28 +59,17 @@ const completedFeatures: RoadmapSection[] = [
     ]
   },
   {
-    title: 'Gamification & Rewards',
-    description: 'Make habit building fun',
+    title: 'Badges',
+    description: 'Mark how long you have kept going',
     items: [
-      { title: 'Achievement System', description: '50+ achievements to unlock', status: 'completed', icon: Trophy },
-      { title: 'Reward Shop', description: 'Spend coins on avatars, frames, power-ups', status: 'completed', icon: ShoppingBag },
-      { title: 'Streak Freeze', description: 'Protect streaks with coins', status: 'completed', icon: Shield },
-    ]
-  },
-  {
-    title: 'Social Features',
-    description: 'Connect with friends and compete',
-    items: [
-      { title: 'Friend System', description: 'Add friends and view their progress', status: 'completed', icon: Users },
-      { title: 'Leaderboards', description: 'Compete on XP and streak rankings', status: 'completed', icon: Trophy },
-      { title: 'Public Profiles', description: 'Share your habit journey', status: 'completed', icon: Users },
+      { title: 'Streak Badges', description: 'Six badges, from 7 days to a full year', status: 'completed', icon: Trophy },
     ]
   },
   {
     title: 'Analytics & Insights',
     description: 'Understand your habit patterns',
     items: [
-      { title: 'Dashboard Stats', description: 'Overview of completions, streaks, XP', status: 'completed', icon: BarChart3 },
+      { title: 'Dashboard Stats', description: 'Overview of completions and streaks', status: 'completed', icon: BarChart3 },
       { title: 'Weekly Reports', description: 'Detailed period analytics', status: 'completed', icon: BarChart3 },
     ]
   },

@@ -56,13 +56,12 @@ export async function POST(request: NextRequest) {
       // Get user's weekly stats
       const { data: completions } = await supabase
         .from('habit_completion')
-        .select('id, xp_earned')
+        .select('id')
         .eq('user_id', id)
         .gte('completion_date', startDate)
         .lte('completion_date', endDate)
 
       const totalCompletions = completions?.length || 0
-      const totalXp = completions?.reduce((sum, c) => sum + (c.xp_earned || 0), 0) || 0
 
       // Get current streak
       const { data: streaks } = await supabase
@@ -91,7 +90,6 @@ export async function POST(request: NextRequest) {
       const html = generateWeeklySummaryEmail({
         name: display_name || 'there',
         completions: totalCompletions,
-        xp: totalXp,
         streak: longestStreak,
         habitCount,
       })

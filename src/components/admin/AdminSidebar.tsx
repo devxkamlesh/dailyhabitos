@@ -4,11 +4,9 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Users, Settings, Flag, ShoppingBag, BarChart3, Shield, Bell,
-  CreditCard, ChevronDown, ChevronRight, ArrowLeft, Database, FileText, Megaphone, Award,
-  Target, Flame, Gift, MessageSquare, Activity, Server, Lock,
-  Mail, Zap, TrendingUp, Clock, FileCode, Layers, Globe, Code,
-  Book, Search, Home, PanelLeftClose, PanelLeft, Send, Tag
+  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, Bell, ChevronDown, ArrowLeft,
+  Database, FileText, Megaphone, Target, MessageSquare, Server, Lock, Mail, Zap, Clock,
+  FileCode, Globe, Code, Search, Home, PanelLeftClose, PanelLeft, Send, Tag,
 } from 'lucide-react'
 
 interface NavItem {
@@ -44,8 +42,6 @@ const adminNavSections: NavSection[] = [
     items: [
       { href: '/admin/users', label: 'All Users', icon: Users },
       { href: '/admin/admins', label: 'Admin Roles', icon: Shield },
-      { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
-      { href: '/admin/user-rewards', label: 'User Rewards', icon: Gift },
     ],
   },
   {
@@ -55,11 +51,7 @@ const adminNavSections: NavSection[] = [
     color: 'text-purple-400',
     items: [
       { href: '/admin/blog', label: 'Blog Posts', icon: FileText },
-      { href: '/admin/achievements', label: 'Achievements', icon: Award },
-      { href: '/admin/badges', label: 'Badges', icon: Award },
       { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
-      { href: '/admin/shop', label: 'Shop Items', icon: ShoppingBag },
-      { href: '/admin/streaks', label: 'Streak Config', icon: Flame },
     ],
   },
   {
@@ -85,18 +77,6 @@ const adminNavSections: NavSection[] = [
       { href: '/admin/contacts', label: 'Contact Messages', icon: MessageSquare },
       { href: '/admin/features', label: 'Feature Requests', icon: Flag },
       { href: '/admin/banned', label: 'Banned Users', icon: Lock },
-    ],
-  },
-  {
-    id: 'billing',
-    title: 'Billing',
-    icon: CreditCard,
-    color: 'text-emerald-400',
-    items: [
-      { href: '/admin/orders', label: 'Orders', icon: CreditCard },
-      { href: '/admin/transactions', label: 'Transactions', icon: Activity },
-      { href: '/admin/plans', label: 'Plan Config', icon: Layers },
-      { href: '/admin/coupons', label: 'Coupons', icon: Gift },
     ],
   },
   {

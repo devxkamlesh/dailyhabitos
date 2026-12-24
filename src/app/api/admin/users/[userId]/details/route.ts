@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { badgesFor } from '@/lib/badges'
 import { createClient, getServiceClient } from '@/lib/db/server'
 
 export const dynamic = 'force-dynamic'
@@ -22,23 +23,22 @@ export async function GET(
     }
 
     // Fetch all user data
-    const [userRes, profileRes, subRes, rewardsRes, habitsRes, completionsRes, achievementsRes, focusRes, journalRes, purchasesRes] = await Promise.all([
+    const [userRes, profileRes, habitsRes, completionsRes, streaksRes, focusRes, journalRes] = await Promise.all([
       serviceClient.from('user').select('*').eq('id', userId).single(),
       serviceClient.from('user_profile').select('*').eq('user_id', userId).single(),
-      serviceClient.from('user_subscription').select('*').eq('user_id', userId).single(),
-      serviceClient.from('reward_balance').select('*').eq('user_id', userId).single(),
       serviceClient.from('habit').select('id', { count: 'exact', head: true }).eq('user_id', userId),
       serviceClient.from('habit_completion').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-      serviceClient.from('user_achievement').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+      serviceClient.from('habit_streak').select('current_streak, longest_streak').eq('user_id', userId),
       serviceClient.from('focus_session').select('id, duration_minutes').eq('user_id', userId),
       serviceClient.from('journal_entry').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-      serviceClient.from('user_inventory').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     ])
 
     if (!userRes.data) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
     }
 
+    const streaks = streaksRes.data || []
+    const longestStreak = Math.max(0, ...streaks.map((s) => s.longest_streak || 0))
     const focusSessions = focusRes.data || []
     const totalFocusMinutes = focusSessions.reduce((sum: number, s: { duration_minutes: number }) => sum + (s.duration_minutes || 0), 0)
 
@@ -55,16 +55,15 @@ export async function GET(
         banned_at: userRes.data.banned_at,
         banned_until: userRes.data.banned_until,
         profile: profileRes.data,
-        subscription: subRes.data,
-        rewards: rewardsRes.data,
         stats: {
           habits_count: habitsRes.count || 0,
           completions_count: completionsRes.count || 0,
-          achievements_count: achievementsRes.count || 0,
+          current_streak: Math.max(0, ...streaks.map((s) => s.current_streak || 0)),
+          longest_streak: longestStreak,
+          badges_count: badgesFor(longestStreak).filter((b) => b.earned).length,
           focus_sessions: focusSessions.length,
           focus_minutes: totalFocusMinutes,
           journal_entries: journalRes.count || 0,
-          shop_purchases: purchasesRes.count || 0,
         },
       },
     })

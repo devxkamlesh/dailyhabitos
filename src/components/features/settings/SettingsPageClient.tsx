@@ -12,10 +12,6 @@ import {
   Globe,
   Volume2,
   ChevronRight,
-  Crown,
-  Zap,
-  Calendar,
-  ExternalLink
 } from 'lucide-react'
 import Link from 'next/link'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -36,17 +32,12 @@ interface SettingsPageClientProps {
   initialSettings: any
   initialAccountInfo: any
   initialDeletionRequest: any
-  exportFormats: {
-    csv: boolean
-    json: boolean
-  }
 }
 
 export function SettingsPageClient({
   initialSettings,
   initialAccountInfo,
   initialDeletionRequest,
-  exportFormats,
 }: SettingsPageClientProps) {
   const [settings, setSettings] = useState(initialSettings)
   const [accountInfo] = useState(initialAccountInfo)
@@ -133,18 +124,6 @@ export function SettingsPageClient({
     { id: 'data' as const, label: 'Data & Privacy', icon: Database, description: 'Export & delete account' },
   ]
 
-  const getPlanBadge = () => {
-    switch (accountInfo?.plan) {
-      case 'premium':
-        return { label: 'Premium', color: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' }
-      case 'pro':
-        return { label: 'Pro', color: 'bg-gradient-to-r from-primary to-blue-500 text-white' }
-      default:
-        return { label: 'Free', color: 'bg-foreground-muted/20 text-foreground-muted' }
-    }
-  }
-
-  const badge = getPlanBadge()
   const memberSince = accountInfo?.created_at 
     ? new Date(accountInfo.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : ''
@@ -187,38 +166,9 @@ export function SettingsPageClient({
               </div>
             </div>
             
-            <div className="mt-4 flex items-center justify-between">
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.color}`}>
-                {badge.label}
-              </span>
-              <Link href="/subscription" className="text-xs text-primary hover:underline flex items-center gap-1">
-                Upgrade <ExternalLink size={10} />
-              </Link>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-border/50">
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-purple-400">
-                  <Crown size={12} />
-                  <span className="text-sm font-semibold text-foreground">{accountInfo?.level || 1}</span>
-                </div>
-                <p className="text-[10px] text-foreground-muted">Level</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-primary">
-                  <Zap size={12} />
-                  <span className="text-sm font-semibold text-foreground">{(accountInfo?.total_xp || 0).toLocaleString()}</span>
-                </div>
-                <p className="text-[10px] text-foreground-muted">XP</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-green-400">
-                  <Calendar size={12} />
-                  <span className="text-sm font-semibold text-foreground">{memberSince}</span>
-                </div>
-                <p className="text-[10px] text-foreground-muted">Joined</p>
-              </div>
-            </div>
+            {memberSince && (
+              <p className="mt-4 border-t border-border/50 pt-4 text-xs text-foreground-muted">Joined {memberSince}</p>
+            )}
           </div>
 
           {/* Navigation Menu */}
@@ -346,7 +296,6 @@ export function SettingsPageClient({
               {activeSection === 'data' && (
                 <>
                   <DataExport
-                    availableFormats={exportFormats}
                     onExport={exportData}
                   />
                   <AccountDeletion
@@ -397,10 +346,6 @@ function ProfileSection({ accountInfo }: { accountInfo: any }) {
             <span className="text-sm text-foreground-muted">Display Name</span>
             <span className="text-sm font-medium text-foreground">{accountInfo?.name || 'Not set'}</span>
           </div>
-          <div className="flex items-center justify-between py-2 border-b border-border/50">
-            <span className="text-sm text-foreground-muted">Current Plan</span>
-            <span className="text-sm font-medium text-foreground capitalize">{accountInfo?.plan || 'Free'}</span>
-          </div>
           <div className="flex items-center justify-between py-2">
             <span className="text-sm text-foreground-muted">Member Since</span>
             <span className="text-sm font-medium text-foreground">
@@ -416,22 +361,6 @@ function ProfileSection({ accountInfo }: { accountInfo: any }) {
         </div>
       </div>
 
-      {/* Subscription Link */}
-      <Link
-        href="/subscription"
-        className="flex items-center justify-between rounded-xl border border-primary/30 bg-gradient-to-r from-primary/5 to-primary/10 p-4 transition-all hover:from-primary/10 hover:to-primary/15 group"
-      >
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
-            <Crown className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-medium text-foreground group-hover:text-primary transition-colors">Manage Subscription</h3>
-            <p className="text-sm text-foreground-muted">View plans and billing details</p>
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 text-primary" />
-      </Link>
     </div>
   )
 }

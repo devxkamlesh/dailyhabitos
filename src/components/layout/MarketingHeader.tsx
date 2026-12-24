@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Menu, X, Sparkles, ArrowRight, CheckCircle2, BookOpen, Timer, Zap, BarChart3, Sun, Moon, Monitor, Target } from 'lucide-react'
+import {
+  Menu, X, Sparkles, ArrowRight, CheckCircle2, BookOpen, Timer, Zap, BarChart3, Sun, Moon, Monitor,
+} from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { Logo } from '@/components/shared/Logo'
@@ -24,13 +26,6 @@ const productFeatures = [
     description: 'Build daily routines that stick with smart reminders.',
     icon: CheckCircle2,
     color: 'text-blue-500',
-  },
-  {
-    title: 'Goal Setting',
-    href: '/goals',
-    description: 'Set SMART goals and track progress with milestones.',
-    icon: Target,
-    color: 'text-purple-500',
   },
   {
     title: 'Daily Journal',
@@ -226,13 +221,6 @@ export function MarketingHeader() {
               </NavigationMenuContent>
             </NavigationMenuItem>
 
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link href="/pricing" className={navigationMenuTriggerStyle()}>
-                  Pricing
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
           </NavigationMenuList>
         </NavigationMenu>
 
@@ -312,9 +300,6 @@ export function MarketingHeader() {
                 </MobileNavLink>
                 <MobileNavLink href="/dashboard" onClick={() => setMobileMenuOpen(false)}>
                   Features
-                </MobileNavLink>
-                <MobileNavLink href="/pricing" onClick={() => setMobileMenuOpen(false)}>
-                  Pricing
                 </MobileNavLink>
                 <MobileNavLink href="/about" onClick={() => setMobileMenuOpen(false)}>
                   About

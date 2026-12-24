@@ -2,18 +2,17 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { TrendingUp, Flame, History, BarChart3 } from 'lucide-react'
+import { Flame, History, BarChart3 } from 'lucide-react'
 
 const TABS = [
-  { href: '/progress', label: 'Progress', icon: TrendingUp },
+  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/streak', label: 'Streak', icon: Flame },
   { href: '/history', label: 'History', icon: History },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
 ] as const
 
 /**
  * Shared tab navigation for the unified Insights area
- * (Progress / Streak / History / Analytics).
+ * (Analytics / Streak / History).
  */
 export function InsightsTabs() {
   const pathname = usePathname()
@@ -23,7 +22,7 @@ export function InsightsTabs() {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Insights</h1>
         <p className="text-sm text-foreground-muted">
-          Track your progress, streaks, calendar, history, and analytics
+          Your analytics, streaks and history
         </p>
       </div>
 

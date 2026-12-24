@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { validateAuth } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { SocialService } from '@/lib/services/social-service'
+import { createClient } from '@/lib/db/server'
 
 const feedbackSchema = z.object({
   type: z.enum(['bug', 'feature', 'improvement', 'other']),
@@ -45,18 +45,19 @@ export async function POST(req: NextRequest) {
 
     const { type, title, description, email } = validation.data
 
-    const result = await SocialService.submitFeedback(
-      authResult.context.userId,
-      type,
-      title,
-      description,
-      email
-    )
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('feedback')
+      .insert({ user_id: authResult.context.userId, type, title, description, email, status: 'pending' })
+      .select('id')
+      .single()
+
+    if (error) throw error
 
     return NextResponse.json({
       success: true,
       message: 'Feedback submitted successfully',
-      id: result.id,
+      id: data?.id,
     })
   } catch (error) {
     logger.error(`[${requestId}] Feedback API error`, error)

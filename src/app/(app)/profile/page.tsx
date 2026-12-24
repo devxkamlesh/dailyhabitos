@@ -2,39 +2,18 @@ import { Suspense } from 'react'
 import { createClient } from '@/lib/db/server'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { ProfilePageClient } from '@/components/features/profile'
+import { badgesFor } from '@/lib/badges'
 import { User } from 'lucide-react'
 
 // Server-side data fetching
 async function getProfileData() {
   const supabase = await createClient()
 
-  // XP calculation constants (must match progress page)
-  const XP_BASE = 500
-  const XP_MULTIPLIER = 0.1
-
-  // Calculate level from total XP
-  function calculateLevelFromXP(totalXp: number): { level: number; currentXp: number; nextLevelXp: number; progress: number } {
-    let level = 1
-    let xpRemaining = totalXp
-    
-    while (level < 100) {
-      const xpForThisLevel = Math.floor(XP_BASE * level * (1 + level * XP_MULTIPLIER))
-      if (xpRemaining < xpForThisLevel) break
-      xpRemaining -= xpForThisLevel
-      level++
-    }
-    
-    const nextLevelXp = Math.floor(XP_BASE * level * (1 + level * XP_MULTIPLIER))
-    const progress = Math.min(100, Math.round((xpRemaining / nextLevelXp) * 100))
-    
-    return { level, currentXp: xpRemaining, nextLevelXp, progress }
-  }
-
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
   // V2: Fetch all profile data in parallel
-  const [userResult, profileResult, rewardsResult, completionsResult, habitsResult, badgesResult, subscriptionResult] = await Promise.all([
+  const [userResult, profileResult, completionsResult, habitsResult] = await Promise.all([
     supabase
       .from('user')
       .select('id, email, created_at')
@@ -42,11 +21,6 @@ async function getProfileData() {
       .single(),
     supabase
       .from('user_profile')
-      .select('*')
-      .eq('user_id', user.id)
-      .single(),
-    supabase
-      .from('reward_balance')
       .select('*')
       .eq('user_id', user.id)
       .single(),
@@ -61,18 +35,6 @@ async function getProfileData() {
       .eq('user_id', user.id)
       .eq('is_active', true)
       .eq('is_deleted', false),
-    // Get earned badges count
-    supabase
-      .from('user_achievement')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id),
-    // Get user's subscription plan
-    supabase
-      .from('user_subscription')
-      .select('plan_key, status')
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .single(),
   ])
 
   // V2: Get streak from habit_streak (get all, then find max)
@@ -160,29 +122,17 @@ async function getProfileData() {
     date,
     habits_completed: data.count,
     total_habits: totalActiveHabits,
-    xp_earned: 0,
     perfect_day: data.habits.size >= totalActiveHabits,
     level: Math.min(4, Math.ceil(data.count / 2)) as 0 | 1 | 2 | 3 | 4,
   }))
 
-  // V2: Build stats from reward_balance and habit_streak tables
-  const rewards = rewardsResult.data
-  const totalXp = rewards?.total_xp || rewards?.xp || 0
-  const levelData = calculateLevelFromXP(totalXp)
-  
   const stats = {
-    total_xp: totalXp,
-    coins: rewards?.coins || 0,
-    level: levelData.level,
-    current_xp: levelData.currentXp,
-    next_level_xp: levelData.nextLevelXp,
-    level_progress: levelData.progress,
     current_streak: currentStreakVal,
     longest_streak: longestStreakVal,
     perfect_days: perfectDaysCount,
     total_completions: completionsResult.count || 0,
     total_habits: habitsResult.count || 0,
-    badges_earned: badgesResult.count || 0,
+    badges_earned: badgesFor(longestStreakVal).filter((b) => b.earned).length,
   }
 
   // Format heatmap response
@@ -198,7 +148,6 @@ async function getProfileData() {
     id: userResult.data?.id,
     email: userResult.data?.email,
     created_at: userResult.data?.created_at,
-    plan: subscriptionResult.data?.plan_key || 'free',
     ...profileResult.data,
   }
 

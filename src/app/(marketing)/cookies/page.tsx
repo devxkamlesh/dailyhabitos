@@ -122,7 +122,6 @@ export default function CookiesPage() {
             <ul className="list-disc list-inside text-foreground-muted space-y-2 mt-4">
               <li><strong>Google Analytics</strong> - For website analytics</li>
               <li><strong>Supabase</strong> - For authentication and database services</li>
-              <li><strong>Stripe</strong> - For payment processing (on checkout pages)</li>
             </ul>
           </section>
 

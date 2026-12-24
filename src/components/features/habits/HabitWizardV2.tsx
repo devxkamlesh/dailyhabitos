@@ -5,8 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Zap, Info, Sparkles } from 'lucide-react'
 import * as LucideIcons from 'lucide-react'
 import type { HabitCategory, HabitType, HabitFrequency } from '@/types/database'
 import type { CreateHabitRequest } from '@/types/api'
-import { useInventory } from '@/lib/hooks/use-inventory'
-import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors } from './habitFormConfig'
+import { categories, frequencies, habitTypes, predefinedUnits, dayNames, habitColors, habitIcons } from './habitFormConfig'
 
 interface HabitWizardV2Props {
   onSubmit: (data: CreateHabitRequest) => Promise<boolean>
@@ -39,7 +38,6 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
   const [color, setColor] = useState<string>('#6366f1')
   const [icon, setIcon] = useState<string>('check')
 
-  const { icons, loading: iconsLoading } = useInventory()
   const actualUnit = targetUnit === 'other' ? customUnit : targetUnit
   const isFocusHabit = actualUnit === 'minutes'
 
@@ -84,7 +82,6 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
       reminder_time: reminderTime || undefined,
       color,
       icon,
-      xp_reward: 10,
     }
 
     const success = await onSubmit(habitData)
@@ -284,7 +281,7 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">Focus Mode Enabled</p>
-                      <p className="text-xs text-foreground-muted">Earn 20 XP per completion</p>
+                      <p className="text-xs text-foreground-muted">This habit is ticked off by the focus timer</p>
                     </div>
                   </div>
                 )}
@@ -379,31 +376,28 @@ export function HabitWizardV2({ onSubmit, onCancel }: HabitWizardV2Props) {
 
                 <div>
                   <p className="text-xs text-foreground-muted mb-2">Icon</p>
-                  {iconsLoading ? (
-                    <div className="text-xs text-foreground-muted">Loading...</div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {icons.default.slice(0, 12).map((iconData) => {
-                        const IconComponent = getIconComponent(iconData.icon)
-                        if (!IconComponent) return null
-                        return (
-                          <button
-                            key={iconData.icon}
-                            type="button"
-                            onClick={() => setIcon(iconData.icon)}
-                            title={iconData.name}
-                            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all ${
-                              icon === iconData.icon
-                                ? 'border-primary bg-primary/10 text-primary scale-110'
-                                : 'border-border bg-card text-foreground-muted hover:border-primary/30'
-                            }`}
-                          >
-                            <IconComponent size={14} />
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {habitIcons.map((name) => {
+                      const IconComponent = getIconComponent(name)
+                      if (!IconComponent) return null
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => setIcon(name)}
+                          title={name}
+                          aria-pressed={icon === name}
+                          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all ${
+                            icon === name
+                              ? 'border-primary bg-primary/10 text-primary scale-110'
+                              : 'border-border bg-card text-foreground-muted hover:border-primary/30'
+                          }`}
+                        >
+                          <IconComponent size={14} />
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

@@ -28,9 +28,8 @@ export async function GET(req: NextRequest) {
     }
 
     const settings = await SettingsService.getSettings(authResult.context.userId)
-    const accountInfo = await SettingsService.getAccountInfo(authResult.context.userId)
 
-    return NextResponse.json({ settings, accountInfo })
+    return NextResponse.json({ settings })
   } catch (error) {
     logger.error(`[${requestId}] Settings GET error`, error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

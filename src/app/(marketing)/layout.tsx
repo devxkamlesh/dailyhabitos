@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     default: 'Habitos - Best Free Habit Tracker App 2026',
     template: '%s | Habitos',
   },
-  description: 'Build better habits with Habitos, the best free habit tracker app of 2026. Track daily habits, set goals, journal, and stay focused.',
+  description: 'Build better habits with Habitos, the best free habit tracker app of 2026. Track daily habits, journal, and stay focused.',
 };
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {

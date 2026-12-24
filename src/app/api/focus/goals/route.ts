@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     // V2: focus_session table
     const { data: todaySessions } = await supabase
       .from('focus_session')
-      .select('duration_minutes, xp_earned')
+      .select('duration_minutes')
       .eq('user_id', authResult.context.userId)
       .eq('type', 'focus')
       .gte('started_at', today.toISOString())

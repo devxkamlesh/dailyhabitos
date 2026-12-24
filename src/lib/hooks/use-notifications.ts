@@ -5,7 +5,7 @@ import { api } from '@/lib/api/client'
 
 export interface Notification {
   id: string
-  type: 'habit_reminder' | 'streak_warning' | 'friend_request' | 'achievement' | 'level_up' | 'system'
+  type: 'habit_reminder' | 'streak_warning' | 'achievement' | 'system'
   title: string
   message: string
   icon: string
@@ -17,7 +17,6 @@ export interface Notification {
 export interface NotificationSettings {
   habit_reminders: boolean
   streak_warnings: boolean
-  friend_activity: boolean
   achievements: boolean
   email_notifications: boolean
   push_notifications: boolean

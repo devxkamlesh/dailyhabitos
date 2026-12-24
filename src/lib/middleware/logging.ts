@@ -315,7 +315,7 @@ export const logger = {
    * SECURITY FIX: Log specific security events with severity
    */
   securityEvent(
-    type: 'rate_limit' | 'auth_failure' | 'permission_denied' | 'suspicious_activity' | 'data_access' | 'admin_action' | 'payment' | 'account_change',
+    type: 'rate_limit' | 'auth_failure' | 'permission_denied' | 'suspicious_activity' | 'data_access' | 'admin_action' | 'account_change',
     details: {
       action: string
       userId?: string

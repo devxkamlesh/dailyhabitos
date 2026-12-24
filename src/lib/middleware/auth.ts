@@ -8,10 +8,8 @@
  * API move off Supabase without touching those files.
  *
  * Two differences worth knowing:
- *   * `isAdmin` and `plan` are now real values, resolved in the same query as the
- *     user. The Supabase version hardcoded `plan: 'free'` and `isAdmin: false`
- *     with a comment saying to fetch them later, which meant plan gating in
- *     route handlers was reading a lie.
+ *   * `isAdmin` is now a real value, resolved in the same query as the
+ *     user. The Supabase version hardcoded `isAdmin: false`.
  *   * A banned user now fails authentication outright, so every API route
  *     rejects them. Previously the ban was only enforced on page navigations.
  */
@@ -27,7 +25,6 @@ export interface AuthUser {
   email: string
   fullName: string | null
   avatarUrl: string | null
-  plan: 'free' | 'pro' | 'premium'
   isAdmin: boolean
   createdAt: string
 }
@@ -51,7 +48,6 @@ function toAuthUser(user: SessionUser): AuthUser {
     email: user.email,
     fullName: user.fullName,
     avatarUrl: user.avatarUrl,
-    plan: user.plan,
     isAdmin: user.isAdmin,
     createdAt: user.createdAt,
   }

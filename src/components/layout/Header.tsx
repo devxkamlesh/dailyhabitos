@@ -9,22 +9,18 @@ import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { Logo } from '@/components/shared/Logo'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
-  Award, ShoppingCart, Trophy, Users, Bell, MessageSquare,
-  Settings, LogOut, TrendingUp, Crown, Search, Command,
+  Award, Bell, MessageSquare,
+  Settings, LogOut, TrendingUp, Search, Command,
 } from 'lucide-react'
 
 const mobileNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/progress', label: 'Insights', icon: TrendingUp },
+  { href: '/analytics', label: 'Insights', icon: TrendingUp },
   { href: '/habits', label: 'Habits', icon: CheckSquare },
   { href: '/focus', label: 'Focus Timer', icon: Timer },
   { href: '/journal', label: 'Journal', icon: BookOpen },
   { href: '/achievements', label: 'Badges', icon: Award },
-  { href: '/shop', label: 'Shop', icon: ShoppingCart },
-  { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-  { href: '/friends', label: 'Friends', icon: Users },
   { href: '/profile', label: 'Profile', icon: User },
-  { href: '/subscription', label: 'Subscription', icon: Crown },
   { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -32,7 +28,7 @@ const mobileNavItems = [
 
 export function Header() {
   const [showMobileNav, setShowMobileNav] = useState(false)
-  const { proRoutes, premiumRoutes, enabledRoutes, managedRoutes } = useSidebarFeatures()
+  const { enabledRoutes, managedRoutes } = useSidebarFeatures()
   const router = useRouter()
     const { signOut } = useAuth()
 
@@ -106,8 +102,6 @@ export function Header() {
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-foreground hover:bg-surface">
                     <Icon className="h-[18px] w-[18px] text-foreground-muted" />
                     <span className="flex-1 text-sm font-medium">{item.label}</span>
-                    {proRoutes.has(item.href) && <span className="px-1.5 py-0.5 bg-accent-purple/15 text-accent-purple text-[10px] font-semibold rounded-md">PRO</span>}
-                    {premiumRoutes.has(item.href) && <span className="px-1.5 py-0.5 bg-accent-warning/15 text-accent-warning text-[10px] font-semibold rounded-md">MAX</span>}
                   </Link>
                 )
               })}

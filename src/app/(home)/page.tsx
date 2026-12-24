@@ -2,18 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DayStory } from '@/components/home/DayStory'
 import { Planner } from '@/components/home/Planner'
-import { Plans } from '@/components/home/Plans'
 import { YearChart } from '@/components/home/YearChart'
 import { YearProvider } from '@/components/home/YearContext'
-import { PLAN_PRICING } from '@/lib/services/plan-service'
 
 export const metadata: Metadata = {
-  title: 'Habitos - Best Free Habit Tracker App 2026 | Daily Habits, Goals & Focus',
+  title: 'Habitos - Best Free Habit Tracker App 2026 | Daily Habits, Focus & Journal',
   description: 'Habitos is a free habit tracker that counts every day you show up, so one missed day does not erase your progress. Daily habits, focus timer and journal in one place.',
   keywords: [
     'habit tracker', 'habit tracker app', 'best habit tracker app 2026', 'free habit tracker app',
     'daily habit tracker', 'habit tracker template', 'monthly habit tracker',
-    'goal tracker', 'goal setting app', 'goal tracker app 2026',
     'journal app', 'daily journal app', 'gratitude journal', 'journaling app',
     'focus timer', 'pomodoro timer', 'pomodoro app', 'focus app',
     'productivity app 2026', 'self improvement app', 'habit building app',
@@ -46,8 +43,8 @@ export const metadata: Metadata = {
 
 const FAQS = [
   {
-    q: 'Is the free plan really free?',
-    a: 'Yes. Habits, focus sessions and journal entries are unlimited, and you do not need a card to sign up. The free plan shows ads. Pro and Premium remove them.',
+    q: 'Is it really free?',
+    a: 'Yes. Habits, focus sessions, journal entries and analytics are all free, with no adverts, and you do not need a card to sign up.',
   },
   {
     q: 'Does Habitos still count streaks?',
@@ -63,11 +60,7 @@ const FAQS = [
   },
   {
     q: 'Can I take my data with me?',
-    a: 'Pro exports your data as CSV. Premium adds JSON.',
-  },
-  {
-    q: 'How do I cancel a paid plan?',
-    a: 'Cancel from your settings at any time. You keep the paid features until the end of the period you paid for.',
+    a: 'Yes. You can download it from your settings at any time.',
   },
 ]
 
@@ -116,8 +109,6 @@ export default function HomePage() {
       </YearProvider>
 
       <DayStory />
-
-      <Plans prices={PLAN_PRICING} />
 
       <section className="hm-faq hm-wrap" id="faq" aria-labelledby="faq-title">
         <h2 id="faq-title">Before you sign up</h2>

@@ -23,7 +23,7 @@ const ROLE_PERMISSIONS: Record<string, { label: string; permissions: string[]; i
   admin: {
     label: 'Admin',
     icon: ShieldCheck,
-    permissions: ['Manage users', 'Manage content', 'View analytics', 'Manage shop items', 'Send notifications'],
+    permissions: ['Manage users', 'Manage content', 'View analytics', 'Send notifications'],
   },
   moderator: {
     label: 'Moderator',

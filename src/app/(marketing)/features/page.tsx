@@ -1,11 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { 
-  Target, Timer, Calendar, BookOpen, ShoppingBag, Trophy, 
-  Flame, Zap, Bell, Users, BarChart3, Shield, Sparkles,
-  Check, ArrowRight, Star, Clock, Coins,
-  Smartphone, Globe, Palette
+import {
+  Target, Timer, Calendar, BookOpen, Trophy, Flame, Zap, Bell, BarChart3, Shield, Sparkles, Check, ArrowRight, Star, Clock, Smartphone, Globe, Palette,
 } from 'lucide-react'
 
 const mainFeatures = [
@@ -65,45 +62,40 @@ const mainFeatures = [
   {
     icon: Flame,
     title: 'Streak System',
-    description: 'Build momentum with powerful streak tracking. Protect your progress with streak freezes and earn milestone rewards.',
+    description: 'Build momentum with powerful streak tracking. Rest days never break a streak.',
     color: 'from-red-500 to-rose-500',
     features: [
       'Per-habit streak tracking',
-      'Streak freeze protection',
-      'Milestone badges (7, 30, 100 days)',
-      'Longest streak records',
-      'Streak recovery options'
+      'Rest days that keep your streak',
+      'Badges from 7 days to a year',
+      'Longest streak records'
     ]
   },
   {
     icon: Trophy,
-    title: 'Achievements & XP',
-    description: 'Level up as you build habits. Earn XP, unlock achievements, and climb the leaderboard with friends.',
+    title: 'Streak Badges',
+    description: 'Six badges mark how long you have kept going. Once earned, a badge is yours to keep.',
     color: 'from-yellow-500 to-amber-500',
     features: [
-      'XP rewards for completions',
-      '50+ achievements to unlock',
-      'Level progression system',
-      'Daily & weekly bonuses',
-      'Perfect day rewards'
+      '7, 14 and 30 days',
+      '60 and 100 days',
+      'A full year'
     ]
   },
 ]
 
 const additionalFeatures = [
-  { icon: ShoppingBag, title: 'Reward Shop', description: 'Spend coins on avatars, frames, power-ups, and more' },
-  { icon: Users, title: 'Social Features', description: 'Add friends, compare progress, and compete on leaderboards' },
   { icon: Bell, title: 'Smart Reminders', description: 'Custom notifications at the perfect time for each habit' },
   { icon: BarChart3, title: 'Analytics Dashboard', description: 'Deep insights into your habit patterns and progress' },
   { icon: Shield, title: 'Privacy First', description: 'Your data is encrypted and never sold to third parties' },
-  { icon: Palette, title: 'Customization', description: 'Custom icons and colors for your habits (Pro+)' },
+  { icon: Palette, title: 'Customization', description: 'Custom icons and colors for your habits' },
   { icon: Smartphone, title: 'Mobile Ready', description: 'Fully responsive design works on any device' },
   { icon: Globe, title: 'Timezone Support', description: 'Accurate tracking no matter where you are' },
 ]
 
 const stats = [
-  { value: '50+', label: 'Achievements' },
   { value: '100+', label: 'Habit Templates' },
+  { value: '6', label: 'Streak Badges' },
   { value: '25min', label: 'Focus Sessions' },
   { value: '∞', label: 'Possibilities' },
 ]
@@ -132,7 +124,7 @@ export default function FeaturesPage() {
           </h1>
           
           <p className="text-lg md:text-xl text-foreground-muted max-w-2xl mx-auto mb-10">
-            From simple habit tracking to advanced analytics, focus timers, and gamification — 
+            From simple habit tracking to advanced analytics, a focus timer and a journal, 
             Habitos has everything you need to transform your daily routines.
           </p>
 
@@ -145,10 +137,10 @@ export default function FeaturesPage() {
               <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
-              href="/pricing"
+              href="/features/habits"
               className="px-8 py-4 text-foreground font-medium hover:text-primary transition-colors"
             >
-              View Pricing
+              See Habit Tracking
             </Link>
           </div>
         </div>
@@ -234,7 +226,7 @@ export default function FeaturesPage() {
               </h2>
               <p className="text-foreground-muted mb-6">
                 Our built-in focus timer uses the proven Pomodoro technique to help you maintain 
-                deep focus. Link timers to habits for automatic completion and earn bonus rewards.
+                deep focus. Link timers to habits for automatic completion.
               </p>
               
               <div className="space-y-4">
@@ -254,15 +246,6 @@ export default function FeaturesPage() {
                   <div>
                     <h4 className="font-medium text-foreground">Auto-Complete Habits</h4>
                     <p className="text-sm text-foreground-muted">Focus habits complete automatically when timer ends</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-purple-500/10 rounded-lg">
-                    <Coins className="h-5 w-5 text-purple-400" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-foreground">Bonus Rewards</h4>
-                    <p className="text-sm text-foreground-muted">Earn 2x XP and 3 coins for focus habit completions</p>
                   </div>
                 </div>
               </div>
@@ -309,8 +292,6 @@ export default function FeaturesPage() {
                   </div>
                   <div className="flex items-center gap-2 text-sm text-foreground-muted">
                     <span className="px-3 py-1 bg-purple-500/10 text-purple-400 rounded-full">Session 2/4</span>
-                    <span>•</span>
-                    <span>+25 XP</span>
                   </div>
                 </div>
               </div>
@@ -368,17 +349,11 @@ export default function FeaturesPage() {
                   Get Started Free
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
-                <Link
-                  href="/pricing"
-                  className="px-8 py-4 text-foreground font-medium border border-border rounded-xl hover:bg-surface transition-colors"
-                >
-                  Compare Plans
-                </Link>
               </div>
               
               <p className="mt-6 text-sm text-foreground-muted">
                 <Star className="inline h-4 w-4 text-yellow-400 mr-1" />
-                Free forever plan available • No credit card required
+                Free to use • No credit card required
               </p>
             </div>
           </div>

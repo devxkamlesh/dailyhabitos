@@ -17,7 +17,7 @@ export function HabitsEmptyState() {
           Create Your First Habit
         </h2>
         <p className="text-foreground-muted text-lg mb-8">
-          Start building better routines today. Track your progress, earn rewards, and level up!
+          Start building better routines today. Pick one small thing and tick it off each day.
         </p>
 
         {/* Primary CTA */}
@@ -46,7 +46,7 @@ export function HabitsEmptyState() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-primary mt-0.5">•</span>
-              <span>Track daily to build streaks and earn rewards</span>
+              <span>Track daily to build a streak</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-primary mt-0.5">•</span>

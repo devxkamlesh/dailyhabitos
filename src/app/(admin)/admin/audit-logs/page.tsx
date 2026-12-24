@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { 
-  FileText, Search, ChevronLeft, ChevronRight, User, Settings, Shield, 
-  Ban, Gift, Award, Calendar, Download, Filter, X, Clock, Database,
-  CreditCard, Bell, Trash2, Edit, Plus, Eye, RefreshCw
+import {
+  FileText, Search, ChevronLeft, ChevronRight, User, Settings, Shield, Ban, Download, Filter,
+  X, Clock, Bell, Trash2, Edit, Plus, RefreshCw,
 } from 'lucide-react'
 
 interface AuditLog {
@@ -38,12 +37,6 @@ const ACTIONS = [
   { value: '', label: 'All Actions' },
   { value: 'ban_user', label: 'Ban User' },
   { value: 'unban_user', label: 'Unban User' },
-  { value: 'update_plan', label: 'Update Plan' },
-  { value: 'grant_rewards', label: 'Grant Rewards' },
-  { value: 'create_badge', label: 'Create Badge' },
-  { value: 'update_badge', label: 'Update Badge' },
-  { value: 'delete_badge', label: 'Delete Badge' },
-  { value: 'award_badge', label: 'Award Badge' },
   { value: 'update_setting', label: 'Update Setting' },
   { value: 'update_security_settings', label: 'Security Settings' },
   { value: 'admin_auth_attempt', label: 'Admin Auth' },
@@ -54,10 +47,8 @@ const ACTIONS = [
 const TARGET_TYPES = [
   { value: '', label: 'All Types' },
   { value: 'user', label: 'User' },
-  { value: 'badge', label: 'Badge' },
   { value: 'setting', label: 'Setting' },
   { value: 'system_setting', label: 'System Setting' },
-  { value: 'subscription', label: 'Subscription' },
   { value: 'announcement', label: 'Announcement' },
   { value: 'admin_session', label: 'Admin Session' },
 ]
@@ -135,10 +126,7 @@ export default function AuditLogsPage() {
     if (action.includes('ban')) return Ban
     if (action.includes('user') || action.includes('auth')) return User
     if (action.includes('setting')) return Settings
-    if (action.includes('badge') || action.includes('award')) return Award
-    if (action.includes('reward') || action.includes('grant')) return Gift
     if (action.includes('admin') || action.includes('security')) return Shield
-    if (action.includes('subscription') || action.includes('plan')) return CreditCard
     if (action.includes('notification') || action.includes('announcement')) return Bell
     if (action.includes('delete')) return Trash2
     if (action.includes('update') || action.includes('edit')) return Edit

@@ -34,8 +34,8 @@ const codeTypeLabels: Record<string, { label: string; color: string; icon: strin
     label: 'Google Ads', 
     color: 'bg-yellow-500/20 text-yellow-400',
     icon: '📢',
-    placeholder: 'AW-XXXXXXXXX or ca-pub-XXXXXXXX',
-    help: 'Get from Google Ads > Tools > Conversions or AdSense Publisher ID'
+    placeholder: 'AW-XXXXXXXXX',
+    help: 'Get from Google Ads > Tools > Conversions'
   },
   google_search_console: { 
     label: 'Google Search Console', 
@@ -468,7 +468,6 @@ export default function TrackingCodesPage() {
               <li>• <strong>Google Tag Manager:</strong> Container → Container ID (GTM-XXXXXXX)</li>
               <li>• <strong>Google Ads:</strong> Tools → Conversions → Conversion ID (AW-XXXXXXXX)</li>
               <li>• <strong>Google Search Console:</strong> Settings → Ownership verification → HTML tag</li>
-              <li>• <strong>AdSense:</strong> Account → Publisher ID (ca-pub-XXXXXXXX)</li>
             </ul>
           </div>
         </div>

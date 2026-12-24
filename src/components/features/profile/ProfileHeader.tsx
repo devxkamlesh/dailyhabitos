@@ -1,10 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Edit2, MapPin, Calendar, Award, Coins, Zap, Flame, ExternalLink, Trophy, Target, Star } from 'lucide-react'
-import { DiceBearAvatar, type AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
-import { PlanBadgeAnimated, type PlanType } from '@/components/shared/PlanBadge'
-import { UserCustomTags } from '@/components/features/profile/UserCustomTags'
+import { Edit2, MapPin, Calendar, Flame, ExternalLink, Trophy, Target, Star } from 'lucide-react'
+import { DiceBearAvatar, type AvatarStyle } from '@/components/shared/DiceBearAvatars'
 import type { ProfileResponse } from '@/types/api'
 
 interface ProfileHeaderProps {
@@ -13,15 +11,8 @@ interface ProfileHeaderProps {
       style: AvatarStyle
       seed: string
     }
-    plan?: PlanType
   }
   stats: {
-    total_xp: number
-    coins: number
-    level: number
-    current_xp?: number
-    next_level_xp?: number
-    level_progress?: number
     current_streak: number
     longest_streak?: number
     perfect_days?: number
@@ -47,25 +38,6 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
   const avatarStyle = (profile.avatar_config?.style || 'adventurer') as AvatarStyle
   const avatarSeed = profile.avatar_config?.seed || profile.id || profile.email || 'user'
 
-  // Level title and color based on level
-  const getLevelInfo = (level: number) => {
-    if (level >= 50) return { title: 'Legend', color: 'from-amber-400 to-orange-500', bg: 'bg-amber-500/20', text: 'text-amber-400' }
-    if (level >= 40) return { title: 'Master', color: 'from-purple-400 to-pink-500', bg: 'bg-purple-500/20', text: 'text-purple-400' }
-    if (level >= 30) return { title: 'Expert', color: 'from-blue-400 to-cyan-500', bg: 'bg-blue-500/20', text: 'text-blue-400' }
-    if (level >= 20) return { title: 'Veteran', color: 'from-green-400 to-emerald-500', bg: 'bg-green-500/20', text: 'text-green-400' }
-    if (level >= 10) return { title: 'Apprentice', color: 'from-teal-400 to-cyan-500', bg: 'bg-teal-500/20', text: 'text-teal-400' }
-    if (level >= 5) return { title: 'Novice', color: 'from-slate-400 to-gray-500', bg: 'bg-slate-500/20', text: 'text-slate-400' }
-    return { title: 'Beginner', color: 'from-gray-400 to-slate-500', bg: 'bg-gray-500/20', text: 'text-gray-400' }
-  }
-
-  const levelInfo = getLevelInfo(stats?.level || 1)
-
-  // XP progress to next level - use server-calculated values
-  const currentLevel = stats?.level || 1
-  const currentXP = stats?.current_xp || 0
-  const nextLevelXP = stats?.next_level_xp || Math.floor(500 * currentLevel * (1 + currentLevel * 0.1))
-  const xpProgress = stats?.level_progress || Math.min((currentXP / nextLevelXP) * 100, 100)
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -73,7 +45,7 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
       className="relative overflow-hidden rounded-3xl border border-border bg-card"
     >
       {/* Gradient Header Banner */}
-      <div className={`h-32 bg-gradient-to-r ${levelInfo.color} relative overflow-hidden`}>
+      <div className={`h-32 bg-gradient-to-r from-primary to-accent-purple relative overflow-hidden`}>
         <div className="absolute inset-0 bg-black/20" />
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
         {/* Floating particles */}
@@ -91,7 +63,7 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
             className="relative -mt-16 lg:-mt-12"
           >
             {/* Avatar Ring */}
-            <div className={`absolute -inset-1.5 rounded-full bg-gradient-to-r ${levelInfo.color} opacity-75 blur-sm`} />
+            <div className={`absolute -inset-1.5 rounded-full bg-gradient-to-r from-primary to-accent-purple opacity-75 blur-sm`} />
             <div className="relative h-32 w-32 overflow-hidden rounded-full border-4 border-card bg-surface shadow-2xl">
               <DiceBearAvatar
                 style={avatarStyle}
@@ -101,37 +73,16 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
               />
             </div>
             
-            {/* Level Badge */}
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: 'spring' }}
-              className={`absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br ${levelInfo.color} text-sm font-bold text-white shadow-lg ring-4 ring-card`}
-            >
-              {stats?.level || 1}
-            </motion.div>
           </motion.div>
 
           {/* Name & Info */}
           <div className="mt-4 flex-1 text-center lg:mt-0 lg:pb-2 lg:text-left">
             <div className="flex flex-col items-center gap-2 lg:flex-row lg:gap-3">
               <h1 className="text-2xl font-bold md:text-3xl">{displayName}</h1>
-              <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 rounded-full ${levelInfo.bg} px-3 py-1 text-xs font-semibold ${levelInfo.text}`}>
-                  <Award size={12} />
-                  {levelInfo.title}
-                </span>
-                {/* Plan Badge */}
-                {profile.plan && profile.plan !== 'free' && (
-                  <PlanBadgeAnimated plan={profile.plan} />
-                )}
-              </div>
             </div>
             {profile.username && (
               <p className="mt-1 text-foreground-muted">@{profile.username}</p>
             )}
-            {/* Custom Tags */}
-            <UserCustomTags userId={profile.id} className="mt-2 justify-center lg:justify-start" />
           </div>
 
           {/* Edit Button */}
@@ -193,28 +144,8 @@ export function ProfileHeader({ profile, stats, onEdit }: ProfileHeaderProps) {
           </div>
         )}
 
-        {/* XP Progress Bar */}
-        <div className="mt-6">
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="text-foreground-muted">Level {currentLevel} Progress</span>
-            <span className="font-medium text-foreground">
-              {currentXP.toLocaleString()} / {nextLevelXP.toLocaleString()} XP
-            </span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-surface">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${xpProgress}%` }}
-              transition={{ duration: 1, ease: 'easeOut' }}
-              className={`h-full rounded-full bg-gradient-to-r ${levelInfo.color}`}
-            />
-          </div>
-        </div>
-
         {/* Stats Grid */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatCard icon={<Zap size={18} />} label="Total XP" value={stats?.total_xp || 0} color="text-primary" bg="bg-primary/10" />
-          <StatCard icon={<Coins size={18} />} label="Coins" value={stats?.coins || 0} color="text-amber-500" bg="bg-amber-500/10" />
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatCard icon={<Flame size={18} />} label="Streak" value={stats?.current_streak || 0} color="text-orange-500" bg="bg-orange-500/10" suffix=" days" />
           <StatCard icon={<Trophy size={18} />} label="Best Streak" value={stats?.longest_streak || 0} color="text-yellow-500" bg="bg-yellow-500/10" suffix=" days" />
           <StatCard icon={<Target size={18} />} label="Completions" value={stats?.total_completions || 0} color="text-green-500" bg="bg-green-500/10" />

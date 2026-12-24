@@ -87,34 +87,22 @@ export function TrackingScripts() {
 
         // Google Ads Conversion Tracking
         if (code.code_type === 'google_ads' && code.tracking_id) {
-          // Check if it's AdSense (ca-pub-) or Ads conversion (AW-)
-          if (code.tracking_id.startsWith('ca-pub-')) {
-            return (
+          return (
+            <div key={`gads-${index}`}>
               <Script
-                key={`adsense-${index}`}
-                src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${code.tracking_id}`}
-                crossOrigin="anonymous"
+                src={`https://www.googletagmanager.com/gtag/js?id=${code.tracking_id}`}
                 strategy="afterInteractive"
               />
-            )
-          } else {
-            return (
-              <div key={`gads-${index}`}>
-                <Script
-                  src={`https://www.googletagmanager.com/gtag/js?id=${code.tracking_id}`}
-                  strategy="afterInteractive"
-                />
-                <Script id={`gads-init-${index}`} strategy="afterInteractive">
-                  {`
-                    window.dataLayer = window.dataLayer || [];
-                    function gtag(){dataLayer.push(arguments);}
-                    gtag('js', new Date());
-                    gtag('config', '${code.tracking_id}');
-                  `}
-                </Script>
-              </div>
-            )
-          }
+              <Script id={`gads-init-${index}`} strategy="afterInteractive">
+                {`
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+                  gtag('config', '${code.tracking_id}');
+                `}
+              </Script>
+            </div>
+          )
         }
 
         // Google Search Console (meta tag verification)

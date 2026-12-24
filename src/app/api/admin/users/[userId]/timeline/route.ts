@@ -30,18 +30,6 @@ export async function GET(
       timeline.push({ id: 'signup', type: 'signup', title: 'Account Created', description: 'User signed up', metadata: null, created_at: userData.created_at })
     }
 
-    // Get achievements
-    const { data: achievements } = await serviceClient
-      .from('user_achievement')
-      .select('id, achievement_key, earned_at')
-      .eq('user_id', userId)
-      .order('earned_at', { ascending: false })
-      .limit(20)
-    
-    achievements?.forEach((a: { id: string; achievement_key: string; earned_at: string }) => {
-      timeline.push({ id: `ach-${a.id}`, type: 'achievement', title: 'Achievement Unlocked', description: a.achievement_key, metadata: null, created_at: a.earned_at })
-    })
-
     // Get recent completions
     const { data: completions } = await serviceClient
       .from('habit_completion')
@@ -64,18 +52,6 @@ export async function GET(
     
     focusSessions?.forEach((f: { id: string; duration_minutes: number; status: string; created_at: string }) => {
       timeline.push({ id: `focus-${f.id}`, type: 'focus', title: 'Focus Session', description: `${f.duration_minutes} minutes - ${f.status}`, metadata: null, created_at: f.created_at })
-    })
-
-    // Get reward transactions
-    const { data: transactions } = await serviceClient
-      .from('reward_transaction')
-      .select('id, currency, amount, source_type, description, created_at')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(20)
-    
-    transactions?.forEach((t: { id: string; currency: string; amount: number; source_type: string; description: string; created_at: string }) => {
-      timeline.push({ id: `tx-${t.id}`, type: 'reward', title: `${t.amount >= 0 ? '+' : ''}${t.amount} ${t.currency}`, description: t.description, metadata: { source: t.source_type }, created_at: t.created_at })
     })
 
     // Get notifications

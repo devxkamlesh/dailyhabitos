@@ -132,11 +132,7 @@ export default function LicensesPage() {
                 <ul className="space-y-2 text-foreground-muted">
                   <li className="flex items-start gap-2">
                     <span className="text-green-400">✓</span>
-                    Use Habitos for free (Free plan)
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-green-400">✓</span>
-                    Subscribe to paid plans for premium features
+                    Use Habitos for free
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-green-400">✓</span>
@@ -192,14 +188,10 @@ export default function LicensesPage() {
         </div>
 
         {/* License Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+        <div className="grid grid-cols-3 gap-4 mb-12">
           <div className="bg-card border border-border rounded-xl p-4 text-center">
             <p className="text-2xl font-bold text-green-400 mb-1">Free</p>
             <p className="text-sm text-foreground-muted">To Use</p>
-          </div>
-          <div className="bg-card border border-border rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-primary mb-1">Pro</p>
-            <p className="text-sm text-foreground-muted">Plans Available</p>
           </div>
           <div className="bg-card border border-border rounded-xl p-4 text-center">
             <p className="text-2xl font-bold text-red-400 mb-1">ARR</p>

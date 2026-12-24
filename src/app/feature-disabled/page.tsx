@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { 
   Lock, 
   Wrench, 
-  Crown, 
   ArrowLeft,
   Sparkles
 } from 'lucide-react'
@@ -17,7 +16,6 @@ export default function FeatureDisabledPage() {
   const status = searchParams.get('status') || 'disabled'
   const title = searchParams.get('title')
   const message = searchParams.get('message')
-  const requiredPlan = searchParams.get('required_plan')
 
   // Determine icon and colors based on status
   const getStatusConfig = () => {
@@ -30,15 +28,6 @@ export default function FeatureDisabledPage() {
           borderColor: 'border-amber-500/20',
           defaultTitle: 'Under Maintenance',
           defaultMessage: 'This feature is temporarily unavailable while we make improvements.',
-        }
-      case 'plan_required':
-        return {
-          icon: Crown,
-          color: 'text-amber-500',
-          bgColor: 'bg-amber-500/10',
-          borderColor: 'border-amber-500/20',
-          defaultTitle: 'Upgrade Required',
-          defaultMessage: `Upgrade your plan to access this feature.`,
         }
       case 'beta':
         return {
@@ -92,16 +81,6 @@ export default function FeatureDisabledPage() {
 
           {/* Action buttons */}
           <div className="space-y-3">
-            {status === 'plan_required' && requiredPlan && (
-              <Link
-                href="/subscription"
-                className="flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-semibold text-white hover:opacity-90 transition"
-              >
-                <Crown size={18} />
-                Upgrade to {requiredPlan.charAt(0).toUpperCase() + requiredPlan.slice(1)}
-              </Link>
-            )}
-            
             <Link
               href="/dashboard"
               className="flex items-center justify-center gap-2 w-full rounded-xl border border-border bg-card px-6 py-3 font-medium text-foreground hover:bg-card-hover transition"

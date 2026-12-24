@@ -8,7 +8,6 @@
  * - user_settings → user_setting
  * 
  * SECURITY NOTES:
- * - XP is ONLY awarded via habit completion, NOT focus session completion
  * - Server validates elapsed time before allowing completion
  * - Sessions can only be completed once (idempotent)
  * - Only one active session allowed per user at a time
@@ -32,7 +31,6 @@ export interface FocusSession {
 export interface FocusStats {
   total_sessions_today: number
   total_focus_minutes_today: number
-  total_xp_today: number
   total_sessions_week: number
   total_focus_minutes_week: number
   current_streak: number
@@ -131,7 +129,7 @@ export const FocusService = {
     }
 
     // Create new session
-    // V2: Uses status column, no xp_earned or abandoned columns
+    // V2: Uses status column, no abandoned column
     const { data, error } = await supabase
       .from('focus_session')
       .insert({
@@ -155,7 +153,6 @@ export const FocusService = {
    * - Validates session belongs to user
    * - Checks session not already completed (idempotent)
    * - Validates minimum elapsed time
-   * - NO XP awarded here (XP comes from habit completion only)
    */
   async completeSession(
     userId: string,
@@ -213,7 +210,7 @@ export const FocusService = {
       )
     }
 
-    // Update session - NO XP awarded here
+    // Update session
     // V2: Uses status and ended_at columns
     const { data: updated, error: updateError } = await supabase
       .from('focus_session')
@@ -339,8 +336,7 @@ export const FocusService = {
     weekAgo.setDate(weekAgo.getDate() - 7)
     weekAgo.setHours(0, 0, 0, 0)
 
-    // Fetch week's sessions and today's XP in parallel
-    const [weekDataResult, xpResult] = await Promise.all([
+    const [weekDataResult] = await Promise.all([
       // V2: Uses status column instead of abandoned
       supabase
         .from('focus_session')
@@ -349,14 +345,6 @@ export const FocusService = {
         .eq('type', 'focus')
         .eq('status', 'completed')
         .gte('started_at', weekAgo.toISOString()),
-      // Get today's XP from reward_transaction
-      supabase
-        .from('reward_transaction')
-        .select('amount')
-        .eq('user_id', userId)
-        .eq('currency', 'xp')
-        .gt('amount', 0)
-        .gte('created_at', today.toISOString()),
     ])
 
     const sessions = weekDataResult.data || []
@@ -365,13 +353,10 @@ export const FocusService = {
     // Filter for today's sessions
     const todaySessions = sessions.filter(s => s.started_at >= todayStr)
     
-    // Sum today's XP from transactions
-    const totalXpToday = (xpResult.data || []).reduce((sum, t) => sum + (t.amount || 0), 0)
 
     return {
       total_sessions_today: todaySessions.length,
       total_focus_minutes_today: todaySessions.reduce((sum, s) => sum + s.duration_minutes, 0),
-      total_xp_today: totalXpToday,
       total_sessions_week: sessions.length,
       total_focus_minutes_week: sessions.reduce((sum, s) => sum + s.duration_minutes, 0),
       current_streak: 0,

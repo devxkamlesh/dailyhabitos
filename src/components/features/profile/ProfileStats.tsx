@@ -7,14 +7,10 @@ import {
   Trophy,
   Award,
   Calendar,
-  TrendingUp,
 } from 'lucide-react'
 
 interface ProfileStatsProps {
   stats: {
-    total_xp?: number
-    coins?: number
-    level?: number
     current_streak?: number
     longest_streak?: number
     perfect_days?: number
@@ -70,19 +66,12 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
       color: 'text-pink-500',
       bg: 'bg-pink-500/10',
     },
-    {
-      label: 'Level',
-      value: stats.level || 1,
-      icon: TrendingUp,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
-    },
   ]
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-6">
       <h2 className="mb-4 text-lg font-semibold">Statistics</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {statCards.map((stat) => {
           const Icon = stat.icon
           return (

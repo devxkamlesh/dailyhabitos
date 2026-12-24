@@ -27,15 +27,8 @@ const USER_DATA_TABLES = [
   'focus_sessions',
   'journal_entries',
   'user_achievements',
-  'user_badges',
-  'user_inventory',
-  'user_rewards',
   'user_settings',
-  'user_plans',
-  'orders',
   'notifications',
-  'friend_requests',
-  'friendships',
   'profiles',
 ]
 

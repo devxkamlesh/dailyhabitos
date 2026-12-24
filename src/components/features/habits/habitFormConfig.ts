@@ -69,3 +69,6 @@ export const timePresets = [
   { label: 'Evening', time: '19:00' },
   { label: 'Night', time: '21:00' },
 ]
+
+/** Lucide icon names offered when creating a habit. */
+export const habitIcons = ['check', 'target', 'star', 'heart', 'zap', 'flame', 'trophy', 'book', 'calendar', 'clock']

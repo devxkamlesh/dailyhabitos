@@ -9,7 +9,7 @@
 ## How it was verified
 
 <!-- Delete what does not apply. "CI is green" is not enough for anything that
-     touches data, auth, or payments. -->
+     touches data or auth. -->
 
 - [ ] `npm run type-check`
 - [ ] `npm run lint` (no new errors)
@@ -25,7 +25,6 @@
 
 - [ ] Authentication or sessions
 - [ ] Admin routes or permissions
-- [ ] Payments or subscriptions
 - [ ] Database migrations
 - [ ] Deployment, Docker, or nginx configuration
 - [ ] None of the above

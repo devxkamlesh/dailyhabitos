@@ -132,7 +132,6 @@ export function generateStreakAlertEmail(data: {
 export function generateWeeklySummaryEmail(data: {
   name: string
   completions: number
-  xp: number
   streak: number
   habitCount: number
   perfectDays?: number
@@ -153,14 +152,10 @@ export function generateWeeklySummaryEmail(data: {
           <p style="margin: 8px 0 0; font-size: 14px; color: #6e6e73;">Hey ${data.name}!</p>
         </div>
         
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0;">
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 24px 0;">
           <div style="background: #f5f5f7; border-radius: 12px; padding: 16px; text-align: center;">
             <div style="font-size: 28px; font-weight: 600; color: #1d1d1f;">${data.completions}</div>
             <div style="font-size: 11px; color: #6e6e73; margin-top: 4px;">Completions</div>
-          </div>
-          <div style="background: #f5f5f7; border-radius: 12px; padding: 16px; text-align: center;">
-            <div style="font-size: 28px; font-weight: 600; color: #6366f1;">${data.xp}</div>
-            <div style="font-size: 11px; color: #6e6e73; margin-top: 4px;">XP Earned</div>
           </div>
           <div style="background: #f5f5f7; border-radius: 12px; padding: 16px; text-align: center;">
             <div style="font-size: 28px; font-weight: 600; color: #f59e0b;">🔥 ${data.streak}</div>
@@ -274,8 +269,7 @@ export function generateWelcomeEmail(data: { name: string }): string {
           <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #6e6e73; line-height: 1.8;">
             <li>Create your first habit</li>
             <li>Set reminder times</li>
-            <li>Build streaks & earn XP</li>
-            <li>Level up your life!</li>
+            <li>Build a streak</li>
           </ul>
         </div>
 

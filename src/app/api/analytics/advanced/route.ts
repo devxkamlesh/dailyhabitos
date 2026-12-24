@@ -134,8 +134,6 @@ export async function GET(req: NextRequest) {
       streaksResult,
       focusResult,
       journalResult,
-      rewardsResult,
-      subscriptionResult,
     ] = await Promise.all([
       // Active habits
       supabase
@@ -148,7 +146,7 @@ export async function GET(req: NextRequest) {
       // Completions (last year for heatmap)
       supabase
         .from('habit_completion')
-        .select('id, habit_id, completion_date, completed_at, xp_earned, coins_earned')
+        .select('id, habit_id, completion_date, completed_at')
         .eq('user_id', userId)
         .gte('completion_date', yearAgo)
         .order('completion_date', { ascending: false }),
@@ -174,20 +172,6 @@ export async function GET(req: NextRequest) {
         .gte('entry_date', monthAgo)
         .order('entry_date', { ascending: false }),
       
-      // Rewards
-      supabase
-        .from('reward_balance')
-        .select('xp, total_xp, coins, level')
-        .eq('user_id', userId)
-        .single(),
-      
-      // Subscription
-      supabase
-        .from('user_subscription')
-        .select('plan_key')
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .single(),
     ])
 
     const habits = habitsResult.data || []
@@ -195,8 +179,6 @@ export async function GET(req: NextRequest) {
     const streaks = streaksResult.data || []
     const focusSessions = focusResult.data || []
     const journalEntries = journalResult.data || []
-    const rewards = rewardsResult.data || { xp: 0, total_xp: 0, coins: 0, level: 1 }
-    const plan = subscriptionResult.data?.plan_key || 'free'
 
     // Process data
     const streakMap = new Map(streaks.map(s => [s.habit_id, s]))
@@ -281,15 +263,6 @@ export async function GET(req: NextRequest) {
       // Categories
       categoryBreakdown,
       
-      // Plan & Rewards
-      plan,
-      rewards: {
-        xp: rewards.xp,
-        totalXp: rewards.total_xp,
-        level: rewards.level,
-        coins: rewards.coins,
-      },
-      
       // Monthly
       monthlyStats,
       
@@ -300,7 +273,6 @@ export async function GET(req: NextRequest) {
         totalHabits: day.total,
         completed: day.completed,
         completionRate: day.percentage,
-        xpEarned: day.xpEarned,
         hasMilestone: day.completed === day.total && day.total > 0, // Perfect day
       })),
       focusStats,
@@ -350,7 +322,7 @@ export async function GET(req: NextRequest) {
 // ============================================
 
 interface Habit { id: string; name: string; icon: string; category: string; reminder_time: string | null; created_at: string }
-interface Completion { id: string; habit_id: string; completion_date: string; completed_at: string; xp_earned: number; coins_earned: number }
+interface Completion { id: string; habit_id: string; completion_date: string; completed_at: string }
 interface Streak { habit_id: string; current_streak: number; longest_streak: number; last_completion_date: string | null }
 interface FocusSession { id: string; duration_minutes: number; started_at: string; status: string }
 interface JournalEntry { id: string; entry_date: string; mood: string | null; mood_score: number | null; word_count: number }
@@ -397,8 +369,8 @@ function generateWeeklyData(
   endDate: string
 ) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  const weekly: { day: string; date: string; completed: number; total: number; xpEarned: number; percentage: number }[] = []
   const habitCount = habits.length || 1
+  const weekly: { day: string; date: string; completed: number; total: number; percentage: number }[] = []
 
   for (let i = 6; i >= 0; i--) {
     const d = new Date()
@@ -406,14 +378,12 @@ function generateWeeklyData(
     const dateStr = d.toISOString().split('T')[0]
     const dayCompletions = completions.filter(c => c.completion_date === dateStr)
     const completed = dayCompletions.length
-    const xpEarned = dayCompletions.reduce((sum, c) => sum + (c.xp_earned || 0), 0)
 
     weekly.push({
       day: days[d.getDay()],
       date: dateStr,
       completed,
       total: habitCount,
-      xpEarned,
       percentage: Math.round((completed / habitCount) * 100),
     })
   }
@@ -651,7 +621,6 @@ function generateMonthlyStats(
   startDate: string
 ) {
   const totalCompletions = completions.length
-  const totalXp = completions.reduce((sum, c) => sum + (c.xp_earned || 0), 0)
   
   // Days in range
   const days = Math.ceil((Date.now() - new Date(startDate).getTime()) / (24 * 60 * 60 * 1000))
@@ -685,7 +654,6 @@ function generateMonthlyStats(
 
   return {
     totalCompletions,
-    totalXp,
     avgPerDay,
     perfectDays,
     bestDay: bestDay || 'N/A',

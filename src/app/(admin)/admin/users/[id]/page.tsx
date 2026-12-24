@@ -4,10 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  ArrowLeft, User, Mail, Calendar, Crown, Shield, Target, Flame, Coins, Gem, Star,
-  Trophy, Clock, Activity, Globe, Smartphone, Ban, UserCheck, Edit2, Gift, CreditCard,
-  FileText, AlertTriangle, CheckCircle, XCircle, Zap, TrendingUp, History, Bell,
-  ShoppingBag, BookOpen, Timer, BarChart3, Settings, Key, RefreshCw
+  ArrowLeft, User, Target, Flame, Trophy, Activity, Globe, Ban, UserCheck, AlertTriangle,
+  CheckCircle, XCircle, Bell, BookOpen, Timer, BarChart3, Key, RefreshCw,
 } from 'lucide-react'
 
 interface UserDetails {
@@ -25,32 +23,16 @@ interface UserDetails {
     timezone: string | null
     theme: string | null
   } | null
-  // Subscription
-  subscription: {
-    plan_key: string
-    status: string
-    started_at: string
-    expires_at: string | null
-  } | null
-  // Rewards
-  rewards: {
-    xp: number
-    total_xp: number
-    level: number
-    coins: number
-    gems: number
-    current_streak: number
-    longest_streak: number
-  } | null
   // Stats
   stats: {
     habits_count: number
     completions_count: number
-    achievements_count: number
+    current_streak: number
+    longest_streak: number
+    badges_count: number
     focus_sessions: number
     focus_minutes: number
     journal_entries: number
-    shop_purchases: number
   }
   // Ban Status
   is_banned: boolean
@@ -62,7 +44,7 @@ interface UserDetails {
 
 interface TimelineEvent {
   id: string
-  type: 'signup' | 'login' | 'habit' | 'achievement' | 'purchase' | 'subscription' | 'api' | 'focus' | 'journal' | 'reward' | 'ban' | 'notification'
+  type: 'signup' | 'login' | 'habit' | 'api' | 'focus' | 'journal' | 'ban' | 'notification'
   title: string
   description: string | null
   metadata: Record<string, unknown> | null
@@ -94,27 +76,13 @@ interface UserHabit {
   completion_rate: number
 }
 
-interface RewardTransaction {
-  id: string
-  currency: 'xp' | 'coins' | 'gems'
-  amount: number
-  balance_after: number
-  source_type: string
-  description: string | null
-  created_at: string
-}
-
 const eventIcons: Record<string, { icon: typeof User; color: string; bg: string }> = {
   signup: { icon: User, color: 'text-green-400', bg: 'bg-green-500/20' },
   login: { icon: Key, color: 'text-blue-400', bg: 'bg-blue-500/20' },
   habit: { icon: Target, color: 'text-purple-400', bg: 'bg-purple-500/20' },
-  achievement: { icon: Trophy, color: 'text-amber-400', bg: 'bg-amber-500/20' },
-  purchase: { icon: ShoppingBag, color: 'text-pink-400', bg: 'bg-pink-500/20' },
-  subscription: { icon: Crown, color: 'text-yellow-400', bg: 'bg-yellow-500/20' },
   api: { icon: Globe, color: 'text-cyan-400', bg: 'bg-cyan-500/20' },
   focus: { icon: Timer, color: 'text-orange-400', bg: 'bg-orange-500/20' },
   journal: { icon: BookOpen, color: 'text-indigo-400', bg: 'bg-indigo-500/20' },
-  reward: { icon: Gift, color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
   ban: { icon: Ban, color: 'text-red-400', bg: 'bg-red-500/20' },
   notification: { icon: Bell, color: 'text-sky-400', bg: 'bg-sky-500/20' },
 }
@@ -140,13 +108,10 @@ export default function UserDetailPage() {
   const [timeline, setTimeline] = useState<TimelineEvent[]>([])
   const [apiLogs, setApiLogs] = useState<ApiLog[]>([])
   const [habits, setHabits] = useState<UserHabit[]>([])
-  const [transactions, setTransactions] = useState<RewardTransaction[]>([])
   const [loading, setLoading] = useState(true)
   const [habitsLoading, setHabitsLoading] = useState(false)
-  const [transactionsLoading, setTransactionsLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'behavior' | 'timeline' | 'api' | 'habits' | 'transactions'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'behavior' | 'timeline' | 'api' | 'habits'>('overview')
   const [refreshing, setRefreshing] = useState(false)
-  const [currencyFilter, setCurrencyFilter] = useState<string>('all')
   const [todayActivity, setTodayActivity] = useState<{
     isActiveToday: boolean
     lastSeen: string | null
@@ -166,16 +131,7 @@ export default function UserDetailPage() {
     if (activeTab === 'habits' && habits.length === 0 && !habitsLoading) {
       fetchHabits()
     }
-    if (activeTab === 'transactions' && transactions.length === 0 && !transactionsLoading) {
-      fetchTransactions()
-    }
   }, [activeTab])
-
-  useEffect(() => {
-    if (activeTab === 'transactions') {
-      fetchTransactions()
-    }
-  }, [currencyFilter])
 
   async function fetchUserData() {
     setLoading(true)
@@ -220,24 +176,6 @@ export default function UserDetailPage() {
     }
   }
 
-  async function fetchTransactions() {
-    setTransactionsLoading(true)
-    try {
-      const url = currencyFilter === 'all' 
-        ? `/api/admin/users/${userId}/transactions`
-        : `/api/admin/users/${userId}/transactions?currency=${currencyFilter}`
-      const res = await fetch(url)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.success) setTransactions(data.data || [])
-      }
-    } catch (error) {
-      console.error('Failed to fetch transactions:', error)
-    } finally {
-      setTransactionsLoading(false)
-    }
-  }
-
   async function fetchTodayActivity() {
     try {
       const res = await fetch(`/api/admin/users/${userId}/activity`)
@@ -259,16 +197,6 @@ export default function UserDetailPage() {
   const formatDate = (date: string) => new Date(date).toLocaleDateString('en-IN', { 
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' 
   })
-
-  const getTitle = (level: number): string => {
-    if (level >= 96) return 'Legend'
-    if (level >= 81) return 'Grandmaster'
-    if (level >= 61) return 'Master'
-    if (level >= 41) return 'Expert'
-    if (level >= 26) return 'Practitioner'
-    if (level >= 11) return 'Apprentice'
-    return 'Beginner'
-  }
 
   if (loading) {
     return (
@@ -308,8 +236,6 @@ export default function UserDetailPage() {
             <div>
               <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
                 {user.profile?.display_name || 'No Name'}
-                {user.subscription?.plan_key === 'premium' && <Crown className="h-5 w-5 text-amber-400" />}
-                {user.subscription?.plan_key === 'pro' && <Zap className="h-5 w-5 text-blue-400" />}
               </h1>
               <p className="text-foreground-muted">{user.email}</p>
               {user.profile?.username && <p className="text-sm text-foreground-muted">@{user.profile.username}</p>}
@@ -333,31 +259,22 @@ export default function UserDetailPage() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-purple-500/20"><Star className="h-5 w-5 text-purple-400" /></div>
+            <div className="p-2 rounded-lg bg-purple-500/20"><CheckCircle className="h-5 w-5 text-purple-400" /></div>
             <div>
-              <p className="text-2xl font-bold text-foreground">Lv. {user.rewards?.level || 1}</p>
-              <p className="text-xs text-foreground-muted">{getTitle(user.rewards?.level || 1)} • {(user.rewards?.total_xp || 0).toLocaleString()} XP</p>
+              <p className="text-2xl font-bold text-foreground">{user.stats.completions_count.toLocaleString()}</p>
+              <p className="text-xs text-foreground-muted">Completions</p>
             </div>
           </div>
         </div>
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-500/20"><Coins className="h-5 w-5 text-amber-400" /></div>
+            <div className="p-2 rounded-lg bg-amber-500/20"><Trophy className="h-5 w-5 text-amber-400" /></div>
             <div>
-              <p className="text-2xl font-bold text-amber-400">{(user.rewards?.coins || 0).toLocaleString()}</p>
-              <p className="text-xs text-foreground-muted">Coins</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-cyan-500/20"><Gem className="h-5 w-5 text-cyan-400" /></div>
-            <div>
-              <p className="text-2xl font-bold text-cyan-400">{(user.rewards?.gems || 0).toLocaleString()}</p>
-              <p className="text-xs text-foreground-muted">Gems</p>
+              <p className="text-2xl font-bold text-amber-400">{user.stats.badges_count}</p>
+              <p className="text-xs text-foreground-muted">Badges</p>
             </div>
           </div>
         </div>
@@ -365,8 +282,8 @@ export default function UserDetailPage() {
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-orange-500/20"><Flame className="h-5 w-5 text-orange-400" /></div>
             <div>
-              <p className="text-2xl font-bold text-orange-400">{user.rewards?.current_streak || 0}</p>
-              <p className="text-xs text-foreground-muted">Day Streak • Best: {user.rewards?.longest_streak || 0}</p>
+              <p className="text-2xl font-bold text-orange-400">{user.stats.current_streak}</p>
+              <p className="text-xs text-foreground-muted">Day Streak • Best: {user.stats.longest_streak}</p>
             </div>
           </div>
         </div>
@@ -374,7 +291,7 @@ export default function UserDetailPage() {
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-border">
-        {(['overview', 'behavior', 'timeline', 'api', 'habits', 'transactions'] as const).map(tab => (
+        {(['overview', 'behavior', 'timeline', 'api', 'habits'] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -458,7 +375,7 @@ export default function UserDetailPage() {
 
       {/* Overview Tab */}
       {activeTab === 'overview' && (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-2">
           {/* User Info */}
           <div className="rounded-xl border border-border bg-card p-6">
             <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2"><User className="h-5 w-5" /> Account Info</h3>
@@ -473,44 +390,22 @@ export default function UserDetailPage() {
             </div>
           </div>
 
-          {/* Subscription */}
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2"><CreditCard className="h-5 w-5" /> Subscription</h3>
-            {user.subscription ? (
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between items-center">
-                  <span className="text-foreground-muted">Plan</span>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    user.subscription.plan_key === 'premium' ? 'bg-amber-500/20 text-amber-400' :
-                    user.subscription.plan_key === 'pro' ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-500/20 text-gray-400'
-                  }`}>{user.subscription.plan_key}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-foreground-muted">Status</span><span className={user.subscription.status === 'active' ? 'text-green-400' : 'text-red-400'}>{user.subscription.status}</span></div>
-                <div className="flex justify-between"><span className="text-foreground-muted">Started</span><span className="text-foreground">{formatDate(user.subscription.started_at)}</span></div>
-                <div className="flex justify-between"><span className="text-foreground-muted">Expires</span><span className="text-foreground">{user.subscription.expires_at ? formatDate(user.subscription.expires_at) : 'Never'}</span></div>
-              </div>
-            ) : (
-              <p className="text-foreground-muted text-sm">Free plan (no subscription)</p>
-            )}
-          </div>
-
           {/* Activity Stats */}
           <div className="rounded-xl border border-border bg-card p-6">
             <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2"><BarChart3 className="h-5 w-5" /> Activity Stats</h3>
             <div className="space-y-3 text-sm">
               <div className="flex justify-between"><span className="text-foreground-muted">Habits</span><span className="text-foreground font-medium">{user.stats.habits_count}</span></div>
               <div className="flex justify-between"><span className="text-foreground-muted">Completions</span><span className="text-foreground font-medium">{user.stats.completions_count.toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-foreground-muted">Achievements</span><span className="text-foreground font-medium">{user.stats.achievements_count}</span></div>
+              <div className="flex justify-between"><span className="text-foreground-muted">Badges</span><span className="text-foreground font-medium">{user.stats.badges_count}</span></div>
               <div className="flex justify-between"><span className="text-foreground-muted">Focus Sessions</span><span className="text-foreground font-medium">{user.stats.focus_sessions}</span></div>
               <div className="flex justify-between"><span className="text-foreground-muted">Focus Time</span><span className="text-foreground font-medium">{Math.round(user.stats.focus_minutes / 60)}h {user.stats.focus_minutes % 60}m</span></div>
               <div className="flex justify-between"><span className="text-foreground-muted">Journal Entries</span><span className="text-foreground font-medium">{user.stats.journal_entries}</span></div>
-              <div className="flex justify-between"><span className="text-foreground-muted">Shop Purchases</span><span className="text-foreground font-medium">{user.stats.shop_purchases}</span></div>
             </div>
           </div>
 
           {/* Ban Info */}
           {user.is_banned && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-6 lg:col-span-3">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-6 lg:col-span-2">
               <h3 className="text-lg font-semibold text-red-400 mb-4 flex items-center gap-2"><AlertTriangle className="h-5 w-5" /> Ban Information</h3>
               <div className="grid gap-4 md:grid-cols-4 text-sm">
                 <div><span className="text-foreground-muted block">Type</span><span className="text-foreground font-medium capitalize">{user.ban_type || 'Permanent'}</span></div>
@@ -712,93 +607,6 @@ export default function UserDetailPage() {
                               <XCircle className="h-3 w-3" /> Archived
                             </span>
                           )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Transactions Tab */}
-      {activeTab === 'transactions' && (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">Reward Transactions</h3>
-              <p className="text-sm text-foreground-muted">Last 100 reward transactions</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-foreground-muted">Filter:</span>
-              <select
-                value={currencyFilter}
-                onChange={(e) => setCurrencyFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-border bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="all">All Currencies</option>
-                <option value="xp">XP Only</option>
-                <option value="coins">Coins Only</option>
-                <option value="gems">Gems Only</option>
-              </select>
-            </div>
-          </div>
-          {transactionsLoading ? (
-            <div className="p-8 text-center">
-              <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent" />
-              <p className="mt-2 text-foreground-muted">Loading transactions...</p>
-            </div>
-          ) : transactions.length === 0 ? (
-            <p className="text-foreground-muted text-center py-8">No transactions found</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-card-hover border-b border-border">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Date</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Type</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Amount</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Source</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Description</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase">Balance After</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {transactions.map(tx => {
-                    const isPositive = tx.amount > 0
-                    const currencyIcon = tx.currency === 'xp' ? Star : tx.currency === 'coins' ? Coins : Gem
-                    const CurrencyIcon = currencyIcon
-                    const currencyColor = tx.currency === 'xp' ? 'text-purple-400' : tx.currency === 'coins' ? 'text-amber-400' : 'text-cyan-400'
-                    
-                    return (
-                      <tr key={tx.id} className="hover:bg-card-hover">
-                        <td className="px-4 py-3 text-sm text-foreground-muted">{formatDate(tx.created_at)}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <CurrencyIcon className={`h-4 w-4 ${currencyColor}`} />
-                            <span className={`text-sm font-medium ${currencyColor} uppercase`}>{tx.currency}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={`font-medium ${isPositive ? 'text-green-400' : 'text-red-400'}`}>
-                            {isPositive ? '+' : ''}{tx.amount.toLocaleString()}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="px-2 py-1 rounded-full text-xs font-medium bg-surface text-foreground">
-                            {tx.source_type?.replace(/_/g, ' ') || 'Unknown'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm text-foreground-muted max-w-xs truncate">
-                          {tx.description || '-'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1">
-                            <CurrencyIcon className={`h-3.5 w-3.5 ${currencyColor}`} />
-                            <span className="text-sm text-foreground font-medium">{tx.balance_after?.toLocaleString() || '-'}</span>
-                          </div>
                         </td>
                       </tr>
                     )

@@ -3,11 +3,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  Users, Activity, DollarSign, CheckCircle, Clock, Shield,
-  AlertTriangle, CreditCard, Target, Award, ShoppingBag,
-  MessageSquare, Mail, Flag, Server, Database, FileText, Zap, ArrowUpRight,
-  ArrowDownRight, RefreshCw, ChevronRight, BarChart3, Lock,
-  Megaphone, Gift, Layers, Eye
+  Users, Activity, CheckCircle, Clock, Shield, AlertTriangle, Target, MessageSquare, Mail,
+  Flag, Server, Database, FileText, Zap, ArrowUpRight, ArrowDownRight, RefreshCw,
+  ChevronRight, BarChart3, Lock, Megaphone, Layers, Eye,
 } from 'lucide-react'
 
 interface DashboardMetrics {
@@ -15,8 +13,6 @@ interface DashboardMetrics {
     total: number
     activeToday: number
     newThisWeek: number
-    proUsers: number
-    premiumUsers: number
     bannedUsers: number
     trend: number
   }
@@ -25,13 +21,6 @@ interface DashboardMetrics {
     completionsToday: number
     completionsThisWeek: number
     avgCompletionRate: number
-    trend: number
-  }
-  revenue: {
-    total: number
-    thisMonth: number
-    lastMonth: number
-    pendingOrders: number
     trend: number
   }
   engagement: {
@@ -55,7 +44,7 @@ interface DashboardMetrics {
 
 interface RecentActivity {
   id: string
-  type: 'user_signup' | 'subscription' | 'order' | 'report' | 'feedback'
+  type: 'user_signup' | 'report' | 'feedback'
   message: string
   time: string
   icon: typeof Users
@@ -63,9 +52,8 @@ interface RecentActivity {
 }
 
 const defaultMetrics: DashboardMetrics = {
-  users: { total: 0, activeToday: 0, newThisWeek: 0, proUsers: 0, premiumUsers: 0, bannedUsers: 0, trend: 0 },
+  users: { total: 0, activeToday: 0, newThisWeek: 0, bannedUsers: 0, trend: 0 },
   habits: { total: 0, completionsToday: 0, completionsThisWeek: 0, avgCompletionRate: 0, trend: 0 },
-  revenue: { total: 0, thisMonth: 0, lastMonth: 0, pendingOrders: 0, trend: 0 },
   engagement: { dailyActiveUsers: 0, weeklyActiveUsers: 0, avgSessionDuration: 0, focusSessionsToday: 0 },
   system: { apiHealth: 'healthy', dbHealth: 'healthy', errorRate: 0, avgResponseTime: 0 },
   moderation: { pendingReports: 0, pendingContacts: 0, pendingFeedback: 0 },
@@ -119,7 +107,6 @@ export default function AdminDashboard() {
     return num.toString()
   }
 
-  const formatCurrency = (num: number) => `₹${formatNumber(num)}`
 
   const TrendIndicator = ({ value, suffix = '%' }: { value: number; suffix?: string }) => {
     if (value === 0) return <span className="text-foreground-muted text-xs">No change</span>
@@ -193,7 +180,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         {/* Total Users */}
         <div className="rounded-xl border border-border bg-gradient-to-br from-blue-500/10 to-transparent p-5">
           <div className="flex items-center justify-between">
@@ -239,54 +226,10 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Revenue */}
-        <div className="rounded-xl border border-border bg-gradient-to-br from-emerald-500/10 to-transparent p-5">
-          <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-emerald-500/20">
-              <DollarSign className="h-5 w-5 text-emerald-400" />
-            </div>
-            <TrendIndicator value={metrics.revenue.trend} />
-          </div>
-          <p className="mt-4 text-3xl font-bold text-foreground">{formatCurrency(metrics.revenue.thisMonth)}</p>
-          <p className="text-sm text-foreground-muted">Revenue This Month</p>
-          <div className="mt-2 text-xs text-foreground-muted">
-            {formatCurrency(metrics.revenue.total)} total
-          </div>
-        </div>
       </div>
 
       {/* Secondary Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Link href="/admin/subscriptions" className="rounded-xl border border-border bg-card p-4 hover:bg-card-hover transition-colors group">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/20">
-                <CreditCard className="h-4 w-4 text-amber-400" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-foreground">{metrics.users.proUsers + metrics.users.premiumUsers}</p>
-                <p className="text-xs text-foreground-muted">Paid Users</p>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-foreground-muted group-hover:text-foreground transition-colors" />
-          </div>
-        </Link>
-
-        <Link href="/admin/orders" className="rounded-xl border border-border bg-card p-4 hover:bg-card-hover transition-colors group">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-orange-500/20">
-                <Clock className="h-4 w-4 text-orange-400" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-foreground">{metrics.revenue.pendingOrders}</p>
-                <p className="text-xs text-foreground-muted">Pending Orders</p>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-foreground-muted group-hover:text-foreground transition-colors" />
-          </div>
-        </Link>
-
+      <div className="grid gap-4 md:grid-cols-2">
         <Link href="/admin/banned" className="rounded-xl border border-border bg-card p-4 hover:bg-card-hover transition-colors group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -331,12 +274,8 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
                 { href: '/admin/users', label: 'Users', icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-                { href: '/admin/orders', label: 'Orders', icon: CreditCard, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
                 { href: '/admin/announcements', label: 'Announce', icon: Megaphone, color: 'text-purple-400', bg: 'bg-purple-500/10' },
                 { href: '/admin/feature-flags', label: 'Flags', icon: Flag, color: 'text-orange-400', bg: 'bg-orange-500/10' },
-                { href: '/admin/shop', label: 'Shop', icon: ShoppingBag, color: 'text-pink-400', bg: 'bg-pink-500/10' },
-                { href: '/admin/badges', label: 'Badges', icon: Award, color: 'text-amber-400', bg: 'bg-amber-500/10' },
-                { href: '/admin/coupons', label: 'Coupons', icon: Gift, color: 'text-green-400', bg: 'bg-green-500/10' },
                 { href: '/admin/newsletter', label: 'Newsletter', icon: Mail, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
               ].map((action) => (
                 <Link
@@ -460,49 +399,6 @@ export default function AdminDashboard() {
                 View Details
                 <ChevronRight className="h-4 w-4" />
               </Link>
-            </div>
-          </div>
-
-          {/* Subscription Breakdown */}
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-emerald-400" />
-              Subscriptions
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-gray-400" />
-                  <span className="text-foreground-muted">Free</span>
-                </div>
-                <span className="text-foreground font-medium">
-                  {metrics.users.total - metrics.users.proUsers - metrics.users.premiumUsers}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-blue-400" />
-                  <span className="text-foreground-muted">Pro</span>
-                </div>
-                <span className="text-foreground font-medium">{metrics.users.proUsers}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-purple-400" />
-                  <span className="text-foreground-muted">Premium</span>
-                </div>
-                <span className="text-foreground font-medium">{metrics.users.premiumUsers}</span>
-              </div>
-              <div className="pt-2 border-t border-border">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-muted">Conversion Rate</span>
-                  <span className="text-foreground font-medium">
-                    {metrics.users.total > 0
-                      ? (((metrics.users.proUsers + metrics.users.premiumUsers) / metrics.users.total) * 100).toFixed(1)
-                      : 0}%
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
 

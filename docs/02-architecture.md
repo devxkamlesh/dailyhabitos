@@ -9,8 +9,7 @@
 | Styling | **Tailwind CSS v4**, `tailwind-merge`, `class-variance-authority` |
 | UI / motion | `framer-motion`, `lucide-react`, Radix primitives, `recharts` |
 | Backend | **Supabase** (Postgres, Auth, RLS) via `@supabase/ssr` + `@supabase/supabase-js` |
-| State | `zustand`, React hooks |
-| Payments | **Razorpay** |
+| State | React hooks |
 | Email | **Resend** |
 | Push | **web-push** (VAPID) |
 | Auth extras | `otpauth` + `qrcode` for TOTP 2FA |
@@ -23,19 +22,19 @@
 src/
   app/
     (app)/            # Authenticated user app (shares the app shell layout)
-      (insights)/     # Insights area — tabbed: progress, streak, history, analytics
+      (insights)/     # Insights area — tabbed: analytics, streak, history
       dashboard/      # Main overview
-      habits/  focus/  journal/  tasks/
-      achievements/  inventory/  shop/  leaderboard/  friends/
-      profile/  subscription/  notifications/  feedback/  settings/
+      habits/  focus/  journal/
+      achievements/
+      profile/  notifications/  feedback/  settings/
     (admin)/admin/    # Admin panel (8 grouped sections)
     (auth)/  (public)/ # Auth screens + marketing/blog
     api/              # Route handlers (REST-style endpoints) incl. api/cron/*
   components/
-    features/         # Feature-scoped UI (dashboard, insights, leaderboard, ...)
+    features/         # Feature-scoped UI (dashboard, insights, ...)
     layout/           # Sidebar, Header, MobileBottomNav, ...
     admin/            # AdminSidebar, AdminHeader
-    shared/  ui/  ads/ # Reusable building blocks
+    shared/  ui/       # Reusable building blocks
   lib/
     services/         # Domain logic (habit, streak, notification, auth, ...)
     hooks/            # Data hooks (use-leaderboard, use-social-leaderboard, ...)

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, Plus, Lock, Timer, TrendingUp, Zap, CheckCircle, RefreshCw, Target, Flame, Star } from 'lucide-react'
+import { Check, Plus, Lock, Timer, TrendingUp, CheckCircle, RefreshCw, Target, Flame, Star } from 'lucide-react'
 import { motion } from 'framer-motion'
 import * as LucideIcons from 'lucide-react'
 import { api } from '@/lib/api/client'
@@ -25,7 +25,6 @@ interface HabitWithCompletions {
   type: string
   target_value: number
   target_unit: string | null
-  xp_reward: number
   requires_focus?: boolean
   completions: Record<string, number>
   completedDays: number
@@ -52,7 +51,6 @@ export function MonthlyHabitTracker({ year, month }: Props) {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [processing, setProcessing] = useState<Set<string>>(new Set())
-  const [xpToast, setXpToast] = useState<{ habitId: string; xp: number; isUndo: boolean } | null>(null)
   const [hoveredCell, setHoveredCell] = useState<string | null>(null)
 
   // Guards against the rapid undo/redo race: only the most recent fetch is
@@ -123,11 +121,6 @@ export function MonthlyHabitTracker({ year, month }: Props) {
     setProcessing(prev => new Set(prev).add(habit.id))
 
     const isCompleted = !!habit.completions[date]
-    const xpAmount = habit.xp_reward || 10
-
-    // Show XP toast
-    setXpToast({ habitId: habit.id, xp: xpAmount, isUndo: isCompleted })
-    setTimeout(() => setXpToast(null), 1500)
 
     // Optimistic update
     setData(prev => {
@@ -352,7 +345,6 @@ export function MonthlyHabitTracker({ year, month }: Props) {
                     const isDisabled = isFuture || isPast
                     const cellKey = `${habit.id}-${date}`
                     const isHovered = hoveredCell === cellKey && isDisabled
-                    const showXp = xpToast?.habitId === habit.id && isToday
                     
                     return (
                       <div 
@@ -390,20 +382,12 @@ export function MonthlyHabitTracker({ year, month }: Props) {
                           ) : null}
                         </button>
                         
-                        {/* XP Toast */}
-                        {showXp && (
-                          <div className={`absolute -top-4 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-bold z-20 animate-bounce ${
-                            xpToast.isUndo ? 'bg-red-500/20 text-red-400' : 'bg-accent-success/20 text-accent-success'
-                          }`}>
-                            {xpToast.isUndo ? '−' : '+'}{xpToast.xp}
-                          </div>
-                        )}
                       </div>
                     )
                   })}
                 </div>
                 
-                {/* Right side - XP or Done badge */}
+                {/* Right side - Start or Done badge */}
                 <div className="w-[70px] flex-shrink-0 pl-2 flex justify-end">
                   {isCompletedToday ? (
                     <div className="flex items-center gap-1 px-2 py-1 bg-accent-success/10 rounded-md">
@@ -418,12 +402,7 @@ export function MonthlyHabitTracker({ year, month }: Props) {
                       <Timer size={10} />
                       Start
                     </Link>
-                  ) : (
-                    <div className="flex items-center gap-1 px-2 py-1 bg-accent-warning/10 rounded-md">
-                      <Zap size={10} className="text-accent-warning" />
-                      <span className="text-[10px] font-bold text-accent-warning">+{habit.xp_reward || 10}</span>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
             )

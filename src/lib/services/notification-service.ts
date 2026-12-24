@@ -14,9 +14,7 @@ import { createClient } from '@/lib/db/server'
 export type NotificationType = 
   | 'habit_reminder' 
   | 'streak_warning' 
-  | 'friend_request' 
   | 'achievement' 
-  | 'level_up' 
   | 'system'
 
 export interface Notification {
@@ -34,7 +32,6 @@ export interface Notification {
 export interface NotificationSettings {
   habit_reminders: boolean
   streak_warnings: boolean
-  friend_activity: boolean
   achievements: boolean
   email_notifications: boolean
   push_notifications: boolean
@@ -46,7 +43,6 @@ export interface NotificationSettings {
 const DEFAULT_SETTINGS: NotificationSettings = {
   habit_reminders: true,
   streak_warnings: true,
-  friend_activity: true,
   achievements: true,
   email_notifications: false,
   push_notifications: true,
@@ -215,7 +211,6 @@ export const NotificationService = {
       return {
         habit_reminders: notifSettings.habit_reminders ?? true,
         streak_warnings: notifSettings.streak_alerts ?? true,
-        friend_activity: true, // Not in table, default true
         achievements: notifSettings.achievements ?? true,
         email_notifications: notifSettings.email_enabled ?? false,
         push_notifications: notifSettings.push_enabled ?? true,
@@ -302,10 +297,7 @@ export const NotificationService = {
       case 'habit_reminder':
       case 'streak_warning':
         return settings.habit_reminders || settings.streak_warnings
-      case 'friend_request':
-        return settings.friend_activity
       case 'achievement':
-      case 'level_up':
         return settings.achievements
       case 'system':
         return true // System notifications always sent
@@ -344,42 +336,6 @@ export const NotificationService = {
         `Complete your habits today to keep your ${currentStreak}-day streak!`,
         '🔥',
         '/habits'
-      )
-    } catch {
-      return null
-    }
-  },
-
-  /**
-   * Send friend request notification
-   */
-  async sendFriendRequestNotification(userId: string, fromUserName: string): Promise<Notification | null> {
-    try {
-      return await this.create(
-        userId,
-        'friend_request',
-        'New Friend Request',
-        `${fromUserName} wants to be your friend`,
-        '👥',
-        '/friends'
-      )
-    } catch {
-      return null
-    }
-  },
-
-  /**
-   * Send level up notification
-   */
-  async sendLevelUpNotification(userId: string, newLevel: number): Promise<Notification | null> {
-    try {
-      return await this.create(
-        userId,
-        'level_up',
-        'Level Up!',
-        `Congratulations! You reached Level ${newLevel}!`,
-        '⬆️',
-        '/streak'
       )
     } catch {
       return null

@@ -16,7 +16,6 @@ const pathNames: Record<string, string> = {
   'features': 'Features',
   'habits': 'Habit Tracking',
   'goals': 'Goal Tracking',
-  'pricing': 'Pricing',
   'about': 'About Us',
   'contact': 'Contact',
   'community': 'Community',

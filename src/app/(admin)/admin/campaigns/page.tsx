@@ -13,7 +13,7 @@ interface Campaign {
   description: string | null
   type: 'email' | 'push' | 'in_app'
   status: 'draft' | 'scheduled' | 'active' | 'paused' | 'completed'
-  target_audience: 'all' | 'free' | 'pro' | 'premium' | 'inactive' | 'new'
+  target_audience: 'all' | 'inactive' | 'new'
   target_count: number
   sent_count: number
   open_rate: number
@@ -43,7 +43,7 @@ export default function CampaignsPage() {
     name: '',
     description: '',
     type: 'email' as 'email' | 'push' | 'in_app',
-    target_audience: 'all' as 'all' | 'free' | 'pro' | 'premium' | 'inactive' | 'new',
+    target_audience: 'all' as 'all' | 'inactive' | 'new',
     scheduled_at: '',
   })
 
@@ -181,9 +181,6 @@ export default function CampaignsPage() {
   const getAudienceLabel = (audience: string) => {
     const labels: Record<string, string> = {
       all: 'All Users',
-      free: 'Free Users',
-      pro: 'Pro Users',
-      premium: 'Premium Users',
       inactive: 'Inactive (30d)',
       new: 'New (7d)',
     }
@@ -650,9 +647,6 @@ export default function CampaignsPage() {
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground"
                   >
                     <option value="all">All Users</option>
-                    <option value="free">Free Users</option>
-                    <option value="pro">Pro Users</option>
-                    <option value="premium">Premium Users</option>
                     <option value="inactive">Inactive (30 days)</option>
                     <option value="new">New Users (7 days)</option>
                   </select>

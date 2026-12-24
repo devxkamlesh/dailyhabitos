@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 
 /**
- * Keeps the server-rendered dashboard snapshot (XP/level, focus, stats, chart)
- * in sync after the user completes a habit or task from the dashboard itself.
+ * Keeps the server-rendered dashboard snapshot (focus, stats, chart)
+ * in sync after the user completes a habit from the dashboard itself.
  * HabitsList dispatches `habitUpdated`; TodayTasks dispatches `taskUpdated`.
  * We debounce and call router.refresh() to re-run the server data fetch.
  */

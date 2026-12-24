@@ -1,6 +1,6 @@
 # Habitos
 
-Habit tracking, focus sessions, journalling and a rewards economy, built with
+Habit tracking, focus sessions and journalling, built with
 Next.js 16 and PostgreSQL 17. Runs on a self-hosted VPS.
 
 - Production: <https://dailyhabitos.online>
@@ -15,7 +15,6 @@ Next.js 16 and PostgreSQL 17. Runs on a self-hosted VPS.
 | Database | PostgreSQL 17, self-hosted on the VPS |
 | Data access | `src/lib/db/postgrest.ts` — a PostgREST-shaped query builder over `pg` |
 | Auth | Own implementation: opaque sessions, scrypt hashing, Google OAuth (PKCE) |
-| Payments | Razorpay |
 | Email | Resend |
 | Hosting | Docker on a VPS, behind nginx and Cloudflare |
 

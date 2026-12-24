@@ -40,10 +40,6 @@ export async function GET(request: NextRequest) {
     }
 
     const { data: profile } = await supabase.from('user_profile').select('*').eq('user_id', userId).single()
-    const { data: settings } = await supabase.from('user_setting').select('*').eq('user_id', userId).single()
-    const { data: subscription } = await supabase.from('user_subscription').select('plan_key, status').eq('user_id', userId).eq('status', 'active').single()
-
-    const planType = subscription?.plan_key || 'free'
 
     return NextResponse.json({
       success: true,
@@ -59,9 +55,6 @@ export async function GET(request: NextRequest) {
         avatar_config: profile?.avatar_config,
         timezone: profile?.timezone,
         social_links: profile?.social_links || {},
-        privacy_level: profile?.privacy_level || 'public',
-        show_on_leaderboard: profile?.show_on_leaderboard ?? true,
-        plan: planType,
         createdAt: user.created_at,
         created_at: user.created_at,
         updatedAt: profile?.updated_at || user.updated_at,
@@ -149,8 +142,6 @@ export async function PUT(request: NextRequest) {
         avatar_config: profile.avatar_config,
         timezone: profile.timezone,
         social_links: profile.social_links || {},
-        privacy_level: profile.privacy_level || 'public',
-        show_on_leaderboard: profile.show_on_leaderboard ?? true,
         updatedAt: profile.updated_at,
       },
     }, { headers: getRateLimitHeaders(rateLimitResult) })

@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
       return { ...entry, level }
     }) || []
 
-    // Get current streak from rewards
+    // Get current streak
     const statsResult = await profileService.getStats(userId)
 
     return NextResponse.json(

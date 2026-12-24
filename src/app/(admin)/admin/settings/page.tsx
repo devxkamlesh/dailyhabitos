@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Settings, Save, Plus, Search, Edit, Trash2, X, RefreshCw, Server, Globe, Shield, Zap, Clock, Database, Code, CheckCircle, AlertTriangle, ToggleLeft, ToggleRight, Copy, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import {
+  Settings, Save, Plus, Search, Edit, Trash2, X, RefreshCw, Server, Globe, Shield, Zap, Clock,
+  Database, Code, CheckCircle, AlertTriangle, ToggleLeft, ToggleRight, Copy, ExternalLink,
+  Eye, EyeOff,
+} from 'lucide-react'
 
 interface SystemSetting {
   id: string
@@ -25,8 +29,6 @@ const categoryIcons: Record<string, typeof Settings> = {
   general: Settings,
   features: Zap,
   limits: Shield,
-  rewards: Globe,
-  billing: Database,
   notifications: Clock,
 }
 
@@ -34,8 +36,6 @@ const categoryDescriptions: Record<string, string> = {
   general: 'Core application settings',
   features: 'Feature toggles and flags',
   limits: 'Rate limits and quotas',
-  rewards: 'Gamification settings',
-  billing: 'Payment and subscription config',
   notifications: 'Alert and notification settings',
 }
 
@@ -359,8 +359,6 @@ export default function SystemSettingsPage() {
                   <option value="general">General</option>
                   <option value="features">Features</option>
                   <option value="limits">Limits</option>
-                  <option value="rewards">Rewards</option>
-                  <option value="billing">Billing</option>
                   <option value="notifications">Notifications</option>
                 </select>
               </div>

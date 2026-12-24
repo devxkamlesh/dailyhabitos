@@ -9,7 +9,6 @@ export interface WeeklyDataPoint {
   date: string
   completed: number
   total: number
-  xpEarned: number
   percentage: number
 }
 
@@ -80,7 +79,6 @@ export interface TrendDataPoint {
   totalHabits: number
   completed: number
   completionRate: number
-  xpEarned: number
   hasMilestone?: boolean
 }
 
@@ -140,19 +138,9 @@ export interface AnalyticsData {
   // Categories
   categoryBreakdown: CategoryStat[]
   
-  // Plan & Rewards
-  plan: string
-  rewards: {
-    xp: number
-    totalXp: number
-    level: number
-    coins: number
-  }
-  
   // Monthly
   monthlyStats: {
     totalCompletions: number
-    totalXp: number
     avgPerDay: number
     perfectDays: number
     bestDay: string

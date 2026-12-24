@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import NumberFlow from '@number-flow/react'
 import { 
-  Target, Flame, Star, Coins, TrendingUp, TrendingDown, 
+  Target, Flame, Trophy, CalendarCheck, TrendingUp, TrendingDown, 
   History, ChevronRight, RefreshCw, Zap,
   BarChart3, Brain, Heart, Activity, Sparkles
 } from 'lucide-react'
@@ -119,17 +119,17 @@ export function AdvancedAnalyticsPage() {
           highlight={data.currentStreak >= 7}
         />
         <StatCard 
-          icon={<Star size={20} />} 
-          label="Level" 
-          value={data.rewards.level} 
-          sub={`${data.rewards.xp.toLocaleString()} XP`}
+          icon={<Trophy size={20} />} 
+          label="Longest streak" 
+          value={data.longestStreak} 
+          sub="days"
           color="purple"
         />
         <StatCard 
-          icon={<Coins size={20} />} 
-          label="Coins" 
-          value={data.rewards.coins} 
-          sub="earned"
+          icon={<CalendarCheck size={20} />} 
+          label="Perfect days" 
+          value={data.monthlyStats.perfectDays} 
+          sub="this month"
           color="amber"
         />
       </motion.div>
@@ -340,7 +340,6 @@ export function AdvancedAnalyticsPage() {
 
 function WeeklyBarChart({ data }: { data: AdvancedAnalyticsData['weeklyData'] }) {
   const totalCompleted = data.reduce((s, d) => s + d.completed, 0)
-  const totalXp = data.reduce((s, d) => s + d.xpEarned, 0)
   const avgRate = Math.round(data.reduce((s, d) => s + d.percentage, 0) / 7)
 
   return (
@@ -403,7 +402,7 @@ function WeeklyBarChart({ data }: { data: AdvancedAnalyticsData['weeklyData'] })
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 pt-5 border-t border-border">
+      <div className="grid grid-cols-2 gap-4 pt-5 border-t border-border">
         <motion.div 
           className="text-center"
           initial={{ opacity: 0, y: 10 }}
@@ -412,18 +411,6 @@ function WeeklyBarChart({ data }: { data: AdvancedAnalyticsData['weeklyData'] })
         >
           <NumberFlow value={totalCompleted} className="text-3xl font-bold text-foreground" />
           <p className="text-xs text-foreground-muted mt-1">Completions</p>
-        </motion.div>
-        <motion.div 
-          className="text-center"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-        >
-          <div className="flex items-baseline justify-center gap-0.5">
-            <span className="text-xl text-primary font-medium">+</span>
-            <NumberFlow value={totalXp} className="text-3xl font-bold text-primary" />
-          </div>
-          <p className="text-xs text-foreground-muted mt-1">XP Earned</p>
         </motion.div>
         <motion.div 
           className="text-center"

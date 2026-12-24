@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, User, AtSign, FileText, MapPin, Link as LinkIcon, Twitter, Github, Linkedin, Instagram, Camera, Check, Sparkles } from 'lucide-react'
-import { DiceBearAvatar, ALL_AVATAR_STYLES, type AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
+import { DiceBearAvatar, ALL_AVATAR_STYLES, type AvatarStyle } from '@/components/shared/DiceBearAvatars'
 import type { ProfileResponse } from '@/types/api'
 import { timezones, avatarStyleNames, popularStyles } from './profileEditConfig'
 

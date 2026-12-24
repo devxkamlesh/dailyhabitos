@@ -1,6 +1,4 @@
 import { Suspense } from 'react'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/db/server'
 import { AdvancedAnalyticsPage } from '@/components/features/analytics'
 
 function AnalyticsSkeleton() {
@@ -43,30 +41,7 @@ function AnalyticsSkeleton() {
   )
 }
 
-export default async function AnalyticsPage() {
-  // Check if user has Pro or Premium plan
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    redirect('/login')
-  }
-
-  // Check user's subscription
-  const { data: subscription } = await supabase
-    .from('user_subscription')
-    .select('plan_key, status')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .single()
-
-  const planKey = subscription?.plan_key || 'free'
-  
-  // Analytics is only for Pro and Premium users
-  if (planKey === 'free') {
-    redirect('/feature-disabled?feature=Analytics&status=plan_required&required_plan=pro&message=Analytics%20is%20available%20for%20Pro%20and%20Premium%20users.%20Upgrade%20to%20unlock%20detailed%20insights.')
-  }
-
+export default function AnalyticsPage() {
   return (
     <Suspense fallback={<AnalyticsSkeleton />}>
       <AdvancedAnalyticsPage />

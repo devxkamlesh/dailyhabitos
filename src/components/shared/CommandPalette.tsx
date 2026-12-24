@@ -8,18 +8,14 @@ import {
   Target,
   Timer,
   Trophy,
-  ShoppingBag,
   BarChart3,
   User,
   Settings,
   Flame,
   BookOpen,
-  Users,
   Bell,
   History,
-  TrendingUp,
   Command,
-  BrainCircuit,
 } from 'lucide-react'
 
 interface SearchItem {
@@ -33,22 +29,13 @@ interface SearchItem {
 
 const searchItems: SearchItem[] = [
   { id: 'dashboard', title: 'Dashboard', description: 'View your daily overview', icon: LayoutDashboard, href: '/dashboard', keywords: ['home', 'overview', 'main'] },
-  { id: 'habits', title: 'Habits', description: 'Manage your habits', icon: Target, href: '/habits', keywords: ['tasks', 'goals', 'routines'] },
+  { id: 'habits', title: 'Habits', description: 'Manage your habits', icon: Target, href: '/habits', keywords: ['routines', 'daily'] },
   { id: 'focus', title: 'Focus Timer', description: 'Start a focus session', icon: Timer, href: '/focus', keywords: ['pomodoro', 'timer', 'concentrate'] },
-  { id: 'analytics', title: 'Analytics', description: 'View detailed statistics', icon: BarChart3, href: '/analytics', keywords: ['stats', 'charts', 'data'] },
-  { id: 'progress', title: 'Progress', description: 'Track your level and XP', icon: TrendingUp, href: '/progress', keywords: ['level', 'xp', 'growth'] },
-  { id: 'achievements', title: 'Achievements', description: 'View your badges', icon: Trophy, href: '/achievements', keywords: ['badges', 'rewards', 'trophies'] },
-  { id: 'shop', title: 'Shop', description: 'Spend your coins', icon: ShoppingBag, href: '/shop', keywords: ['store', 'buy', 'coins'] },
+  { id: 'analytics', title: 'Analytics', description: 'View detailed statistics', icon: BarChart3, href: '/analytics', keywords: ['stats', 'charts', 'data', 'insights', 'progress'] },
+  { id: 'achievements', title: 'Achievements', description: 'View your badges', icon: Trophy, href: '/achievements', keywords: ['badges', 'streak', 'trophies'] },
   { id: 'streak', title: 'Streak', description: 'View your streaks', icon: Flame, href: '/streak', keywords: ['consecutive', 'days', 'chain'] },
   { id: 'journal', title: 'Journal', description: 'Write daily entries', icon: BookOpen, href: '/journal', keywords: ['diary', 'notes', 'write'] },
-  // 'interview' stays in the keywords: the feature is still interview prep, the
-  // route just is not called that any more, and people search for what it does.
-  { id: 'my-roadmap', title: 'My Roadmap', description: 'Spaced-repetition study roadmap', icon: BrainCircuit, href: '/my-roadmap', keywords: ['roadmap', 'interview', 'prep', 'revision', 'flashcards', 'spaced', 'fsrs', 'dsa', 'react', 'learn', 'study'] },
-  { id: 'roadmap-review', title: 'Review due topics', description: 'Start a spaced repetition session', icon: BrainCircuit, href: '/my-roadmap/review', keywords: ['review', 'due', 'recall', 'practice', 'roadmap'] },
-  { id: 'roadmap-mock', title: 'Mock interview', description: 'Run a timed, scored round', icon: BrainCircuit, href: '/my-roadmap/mock', keywords: ['mock', 'timed', 'test', 'exam', 'practice', 'interview'] },
   { id: 'history', title: 'History', description: 'View past activity', icon: History, href: '/history', keywords: ['past', 'log', 'records'] },
-  { id: 'friends', title: 'Friends', description: 'Manage your friends', icon: Users, href: '/friends', keywords: ['social', 'connections'] },
-  { id: 'leaderboard', title: 'Leaderboard', description: 'See rankings', icon: Trophy, href: '/leaderboard', keywords: ['rank', 'top', 'competition'] },
   { id: 'profile', title: 'Profile', description: 'View your profile', icon: User, href: '/profile', keywords: ['account', 'me', 'info'] },
   { id: 'notifications', title: 'Notifications', description: 'View notifications', icon: Bell, href: '/notifications', keywords: ['alerts', 'messages'] },
   { id: 'settings', title: 'Settings', description: 'App settings', icon: Settings, href: '/settings', keywords: ['preferences', 'config', 'options'] },

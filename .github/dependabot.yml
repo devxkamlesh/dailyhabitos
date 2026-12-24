@@ -22,10 +22,9 @@ updates:
         patterns: ['*']
         update-types: ['minor', 'patch']
     ignore:
-      # Payments and the database driver are pinned exactly in package.json for a
-      # reason: an unattended bump to either takes real money or real data with
-      # it. Update these deliberately, with a manual test.
-      - dependency-name: 'razorpay'
+      # The database driver is pinned exactly in package.json for a reason: an
+      # unattended bump can take real data with it. Update it deliberately, with
+      # a manual test.
       - dependency-name: 'pg'
 
   - package-ecosystem: github-actions

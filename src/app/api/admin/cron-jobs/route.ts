@@ -24,18 +24,6 @@ const DEFAULT_CRON_JOBS = [
     endpoint: '/api/cron/streak-alerts',
   },
   {
-    name: 'Process Subscription Renewals',
-    description: 'Process subscription renewals and expirations',
-    schedule: '0 1 * * *', // Every day at 1am
-    endpoint: '/api/cron/process-subscriptions',
-  },
-  {
-    name: 'Plan Expiry Notifications',
-    description: 'Notify users whose plans expire soon',
-    schedule: '0 2 * * *', // Every day at 2am
-    endpoint: '/api/cron/plan-expiry-notifications',
-  },
-  {
     name: 'Process Notification Queue',
     description: 'Send queued push/email notifications',
     schedule: '*/5 * * * *', // Every 5 minutes
@@ -54,14 +42,8 @@ const DEFAULT_CRON_JOBS = [
     endpoint: '/api/cron/clean-logs',
   },
   {
-    name: 'Cleanup Stale Orders',
-    description: 'Expire unpaid orders past their window',
-    schedule: '0 */6 * * *', // Every 6 hours
-    endpoint: '/api/cron/cleanup-orders',
-  },
-  {
     name: 'Calculate Weekly Stats',
-    description: 'Generate weekly statistics and leaderboards',
+    description: 'Generate weekly statistics',
     schedule: '0 0 * * 1', // Every Monday at midnight
     endpoint: '/api/cron/weekly-stats',
   },
@@ -70,12 +52,6 @@ const DEFAULT_CRON_JOBS = [
     description: 'Send weekly progress summary emails',
     schedule: '0 9 * * 1', // Every Monday at 9am
     endpoint: '/api/cron/weekly-summary',
-  },
-  {
-    name: 'Award Daily Login Bonus',
-    description: 'Award coins to users who logged in today',
-    schedule: '59 23 * * *', // Every day at 11:59pm
-    endpoint: '/api/cron/daily-bonus',
   },
 ]
 

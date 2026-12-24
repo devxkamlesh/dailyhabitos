@@ -42,7 +42,7 @@ const brandAssets = [
 const companyFacts = [
   { label: 'Founded', value: 'January 2026' },
   { label: 'Headquarters', value: 'Jaipur, India' },
-  { label: 'Pricing', value: 'Free + Premium' },
+  { label: 'Pricing', value: 'Free' },
 ]
 
 export default function PressPage() {
@@ -116,13 +116,11 @@ export default function PressPage() {
               that measures overall habit consistency rather than punishing users for missing a single day.
             </p>
             <p className="text-foreground-muted leading-relaxed mb-4">
-              The app combines habit tracking with goal setting, daily journaling, and a Pomodoro-style focus timer—all 
-              in one integrated platform. With gamification elements like XP, levels, and achievements, Habitos makes 
-              building better habits engaging and rewarding.
+              The app combines habit tracking with daily journaling and a Pomodoro-style focus timer—all 
+              in one place. Six streak badges mark how long you have kept going.
             </p>
             <p className="text-foreground-muted leading-relaxed">
-              Habitos offers a generous free plan with unlimited habits, goals, and journal entries, making personal 
-              development accessible to everyone. Premium plans add advanced analytics, custom icons, and priority support.
+              Habitos is free, with unlimited habits and journal entries.
             </p>
           </div>
         </div>

@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import NumberFlow from '@number-flow/react'
 
 /** Minutes since midnight for each stop. The clock runs between them as you scroll. */
-const STOPS = [6 * 60 + 40, 9 * 60 + 15, 18 * 60 + 5, 21 * 60 + 45]
+const STOPS = [6 * 60 + 40, 9 * 60 + 15, 21 * 60 + 45]
 const SUNSET = 19 * 60 + 15
 
 const clock = (minutes: number) =>
@@ -21,9 +20,7 @@ export function DayStory() {
   const [stretch, setStretch] = useState(true)
   const [read, setRead] = useState(false)
   const [water, setWater] = useState(5)
-  const [coins, setCoins] = useState(0)
 
-  const habitsDone = Number(stretch) + Number(read) + Number(water >= WATER_TARGET)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -121,36 +118,13 @@ export function DayStory() {
             <time>{clock(STOPS[1])}</time>
             <h3>Give one thing your whole attention</h3>
             <p>Pick a length and press start. A session can stand alone or belong to one of your habits.</p>
-            <FocusDemo onFinish={(minutes) => setCoins((n) => n + (minutes >= 60 ? 2 : 1))} />
+            <FocusDemo />
           </article>
 
           <article className="hm-stop" data-stop>
             <time>{clock(STOPS[2])}</time>
-            <h3>Collect something for it, if you like</h3>
-            <p>
-              Check-ins earn XP and focus sessions earn coins. There are badges, a shop and a leaderboard you can share
-              with friends. Ignore all of it and the tracker works just the same.
-            </p>
-            <div className="hm-demo hm-earned">
-              <div>
-                <strong>
-                  <NumberFlow value={habitsDone * 10} />
-                </strong>
-                <span>XP from {habitsDone === 1 ? '1 habit' : `${habitsDone} habits`} you checked above</span>
-              </div>
-              <div>
-                <strong>
-                  <NumberFlow value={coins} />
-                </strong>
-                <span>{coins === 1 ? 'coin' : 'coins'}. Finish the timer above to earn {coins ? 'more' : 'one'}</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="hm-stop" data-stop>
-            <time>{clock(STOPS[3])}</time>
             <h3>Write down how it really went</h3>
-            <p>A mood, a few lines, one thing you were grateful for. It takes two minutes, and entries are never shown on your profile or the leaderboard.</p>
+            <p>A mood, a few lines, one thing you were grateful for. It takes two minutes, and only you can read it.</p>
             <JournalDemo />
           </article>
         </div>
@@ -159,12 +133,10 @@ export function DayStory() {
   )
 }
 
-function FocusDemo({ onFinish }: { onFinish: (minutes: number) => void }) {
+function FocusDemo() {
   const [minutes, setMinutes] = useState(25)
   const [left, setLeft] = useState(25 * 60)
   const [running, setRunning] = useState(false)
-  const finish = useRef(onFinish)
-  finish.current = onFinish
 
   useEffect(() => {
     if (!running) return
@@ -173,10 +145,7 @@ function FocusDemo({ onFinish }: { onFinish: (minutes: number) => void }) {
     const id = setInterval(() => {
       const remaining = Math.max(0, Math.round((end - Date.now()) / 1000))
       setLeft(remaining)
-      if (remaining === 0) {
-        setRunning(false)
-        finish.current(minutes)
-      }
+      if (remaining === 0) setRunning(false)
     }, 250)
     return () => clearInterval(id)
     // `left` is only the starting point; the interval owns it from then on.

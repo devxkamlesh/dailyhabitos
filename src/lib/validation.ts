@@ -124,7 +124,6 @@ export const createHabitSchema = z.object({
   type: habitTypeSchema.default('boolean'),
   target_value: z.number().int().positive().max(10000).optional(),
   target_unit: z.string().max(50).optional(),
-  xp_reward: z.number().int().min(5).max(100).default(10),
   frequency: habitFrequencySchema.default('daily'),
   days_of_week: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5, 6, 7]),
   // Time window
@@ -172,7 +171,6 @@ export const updateHabitSchema = z.object({
   category: habitCategorySchema.optional(),
   target_value: z.number().int().positive().max(10000).optional(),
   target_unit: z.string().max(50).optional(),
-  xp_reward: z.number().int().min(5).max(100).optional(),
   frequency: habitFrequencySchema.optional(),
   days_of_week: z.array(z.number().int().min(1).max(7)).optional(),
   // Time window
@@ -312,15 +310,6 @@ export type JournalMood = z.infer<typeof journalMoodSchema>
  * All dynamic query values must be validated against allowed values
  */
 
-// Payment transaction status
-export const paymentStatusSchema = z.enum(['captured', 'failed', 'refunded', 'all'])
-
-// Subscription status
-export const subscriptionStatusSchema = z.enum(['active', 'cancelled', 'expired', 'past_due', 'all'])
-
-// Reward currency
-export const rewardCurrencySchema = z.enum(['xp', 'coins', 'gems'])
-
 // Sort order
 export const sortOrderSchema = z.enum(['asc', 'desc'])
 
@@ -347,12 +336,9 @@ export const featureKeySchema = z.string()
   .max(100)
   .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid feature key format')
 
-// Plan type
-export const planTypeSchema = z.enum(['free', 'pro', 'premium'])
-
 // Notification type
 export const notificationTypeSchema = z.enum([
-  'achievement', 'streak', 'reminder', 'social', 'system', 'payment', 'all'
+  'achievement', 'streak', 'reminder', 'system', 'all'
 ])
 
 /**
@@ -437,7 +423,3 @@ export function safeDateParam(
   return value
 }
 
-export type PaymentStatus = z.infer<typeof paymentStatusSchema>
-export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>
-export type RewardCurrency = z.infer<typeof rewardCurrencySchema>
-export type PlanType = z.infer<typeof planTypeSchema>

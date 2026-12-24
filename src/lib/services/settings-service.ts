@@ -6,7 +6,6 @@
  * V2 Table Mapping:
  * - user_settings → user_setting
  * - profiles → user + user_profile
- * - user_rewards → reward_balance
  * - habits → habit
  * - habit_logs → habit_completion
  * - daily_journal → journal_entry
@@ -36,7 +35,6 @@ export interface UserSettings {
   notification_settings: {
     habit_reminders: boolean
     streak_warnings: boolean
-    friend_activity: boolean
     achievements: boolean
     email_notifications: boolean
     push_notifications: boolean
@@ -106,7 +104,6 @@ export const SettingsService = {
         notification_settings: notifSettings ? {
           habit_reminders: notifSettings.habit_reminders ?? true,
           streak_warnings: notifSettings.streak_alerts ?? true,
-          friend_activity: true,
           achievements: notifSettings.achievements ?? true,
           email_notifications: notifSettings.email_enabled ?? false,
           push_notifications: notifSettings.push_enabled ?? true,
@@ -116,7 +113,6 @@ export const SettingsService = {
         } : {
           habit_reminders: data.notifications_enabled ?? true,
           streak_warnings: data.notifications_enabled ?? true,
-          friend_activity: data.notifications_enabled ?? true,
           achievements: data.notifications_enabled ?? true,
           email_notifications: data.email_notifications ?? false,
           push_notifications: data.notifications_enabled ?? true,
@@ -290,7 +286,7 @@ export const SettingsService = {
   // ==================== DATA EXPORT ====================
 
   /**
-   * V2: Uses habit, habit_completion, journal_entry, user, user_profile, reward_balance tables
+   * V2: Uses habit, habit_completion, journal_entry, user, user_profile tables
    */
   async exportData(userId: string, exportType: 'habits' | 'journal' | 'all', format: 'csv' | 'json'): Promise<{
     habits?: any[]
@@ -312,7 +308,7 @@ export const SettingsService = {
       // V2: Use habit_completion table
       const { data: logs } = await supabase
         .from('habit_completion')
-        .select('habit_id, completion_date, value, xp_earned')
+        .select('habit_id, completion_date, value')
         .eq('user_id', userId)
         .order('completion_date', { ascending: false })
         .limit(1000)
@@ -349,13 +345,6 @@ export const SettingsService = {
         .eq('user_id', userId)
         .single()
 
-      // V2: Use reward_balance table
-      const { data: rewards } = await supabase
-        .from('reward_balance')
-        .select('total_xp, coins, level')
-        .eq('user_id', userId)
-        .single()
-
       // V2: Get streak from habit_streak
       const { data: streaks } = await supabase
         .from('habit_streak')
@@ -368,9 +357,6 @@ export const SettingsService = {
         email: user?.email,
         name: profile?.display_name,
         created_at: user?.created_at,
-        total_xp: rewards?.total_xp || 0,
-        coins: rewards?.coins || 0,
-        level: rewards?.level || 1,
         current_streak: currentStreak,
       }
     }
@@ -451,66 +437,5 @@ export const SettingsService = {
 
     if (error && error.code !== 'PGRST116') throw error
     return data
-  },
-
-  // ==================== ACCOUNT INFO ====================
-
-  /**
-   * V2: Uses user, user_profile, user_subscription, subscription_plan, reward_balance tables
-   */
-  async getAccountInfo(userId: string): Promise<{
-    email: string
-    name: string | null
-    plan: string
-    created_at: string
-    total_xp: number
-    level: number
-  }> {
-    const supabase = await createClient()
-
-    // V2: Get user from user table
-    const { data: user, error: userError } = await supabase
-      .from('user')
-      .select('email, created_at')
-      .eq('id', userId)
-      .single()
-
-    if (userError) throw userError
-
-    // V2: Get profile from user_profile
-    const { data: profile } = await supabase
-      .from('user_profile')
-      .select('display_name')
-      .eq('user_id', userId)
-      .single()
-
-    // V2: Get plan from user_subscription (uses plan_key directly)
-    let planType = 'free'
-    const { data: subscription } = await supabase
-      .from('user_subscription')
-      .select('plan_key')
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .single()
-
-    if (subscription?.plan_key) {
-      planType = subscription.plan_key
-    }
-
-    // V2: Get rewards from reward_balance
-    const { data: rewards } = await supabase
-      .from('reward_balance')
-      .select('total_xp, level')
-      .eq('user_id', userId)
-      .single()
-
-    return {
-      email: user.email,
-      name: profile?.display_name || null,
-      plan: planType,
-      created_at: user.created_at,
-      total_xp: rewards?.total_xp || 0,
-      level: rewards?.level || 1
-    }
   },
 }

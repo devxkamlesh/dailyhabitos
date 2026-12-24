@@ -17,9 +17,9 @@ import { sessionCookieName } from '@/lib/auth/session-name'
  *   * Ban enforcement -> lib/auth/service.ts validateSession(). A banned user now
  *     fails authentication on every API route, not only on page navigation, which
  *     is strictly stronger than before.
- *   * Feature-flag and plan gating -> src/app/(app)/layout.tsx, via
- *     featureFlagService.checkRouteAccess. It needs the feature_flag row and the
- *     user's subscription, so it has to run somewhere with a database connection.
+ *   * Feature-flag gating -> src/app/(app)/layout.tsx, via
+ *     featureFlagService.checkRouteAccess. It needs the feature_flag row, so it
+ *     has to run somewhere with a database connection.
  *     Middleware's only remaining part in that is forwarding the pathname on the
  *     `x-dhos-pathname` header, because a layout cannot otherwise see which page
  *     is being rendered.
@@ -41,7 +41,7 @@ function forward(request: NextRequest): NextResponse {
   return NextResponse.next({ request: { headers } })
 }
 
-const PUBLIC_ROUTES = ['/', '/about', '/contact', '/pricing', '/privacy', '/terms', '/banned']
+const PUBLIC_ROUTES = ['/', '/about', '/contact', '/privacy', '/terms', '/banned']
 
 const AUTH_ROUTES = ['/login', '/signup', '/reset-password', '/verify', '/forgot-password']
 
@@ -50,23 +50,14 @@ const PROTECTED_ROUTES = [
   '/habits',
   '/analytics',
   '/journal',
-  '/shop',
   '/settings',
   '/profile',
   '/streak',
-  '/leaderboard',
-  '/friends',
-  '/social-leaderboard',
+  '/history',
   '/feedback',
   '/achievements',
   '/focus',
   '/notifications',
-  '/progress',
-  '/subscription',
-  '/my-roadmap',
-  '/tasks',
-  '/inventory',
-  '/coming-soon',
 ]
 
 const ADMIN_ROUTES = ['/admin']

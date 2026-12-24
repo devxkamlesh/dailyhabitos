@@ -84,27 +84,14 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">6. Subscriptions and Payments</h2>
-            <ul className="list-disc list-inside text-foreground-muted space-y-2">
-              <li>Some features require a paid subscription</li>
-              <li>Subscriptions automatically renew unless cancelled</li>
-              <li>Prices may change with 30 days notice</li>
-              <li>Refunds are handled on a case-by-case basis</li>
-              <li>You can cancel your subscription at any time</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">7. Virtual Currency and Items</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">6. Price</h2>
             <p className="text-foreground-muted leading-relaxed">
-              Coins and virtual items earned or purchased within the app have no real-world value 
-              and cannot be exchanged for cash. We reserve the right to modify the virtual economy 
-              at any time.
+              Habitos is free to use. We do not take payments in the app.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">8. Intellectual Property</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">7. Intellectual Property</h2>
             <p className="text-foreground-muted leading-relaxed">
               Habitos and its original content, features, and functionality are owned by us 
               and are protected by international copyright, trademark, and other intellectual 
@@ -113,7 +100,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">9. Termination</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">8. Termination</h2>
             <p className="text-foreground-muted leading-relaxed">
               We may terminate or suspend your account at any time for violations of these terms. 
               You may delete your account at any time through the app settings. Upon termination, 
@@ -122,7 +109,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">10. Disclaimer of Warranties</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">9. Disclaimer of Warranties</h2>
             <p className="text-foreground-muted leading-relaxed">
               The service is provided &quot;as is&quot; without warranties of any kind. We do not guarantee 
               that the service will be uninterrupted, secure, or error-free. We are not responsible 
@@ -131,7 +118,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">11. Limitation of Liability</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">10. Limitation of Liability</h2>
             <p className="text-foreground-muted leading-relaxed">
               To the maximum extent permitted by law, we shall not be liable for any indirect, 
               incidental, special, consequential, or punitive damages resulting from your use 
@@ -140,7 +127,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">12. Changes to Terms</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">11. Changes to Terms</h2>
             <p className="text-foreground-muted leading-relaxed">
               We reserve the right to modify these terms at any time. We will notify users of 
               significant changes via email or in-app notification. Continued use of the service 
@@ -149,7 +136,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">13. Governing Law</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">12. Governing Law</h2>
             <p className="text-foreground-muted leading-relaxed">
               These terms shall be governed by and construed in accordance with the laws of India, 
               without regard to conflict of law principles.
@@ -157,7 +144,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">14. Contact</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">13. Contact</h2>
             <p className="text-foreground-muted leading-relaxed">
               For questions about these Terms of Service:
             </p>

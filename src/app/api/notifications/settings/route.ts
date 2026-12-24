@@ -16,7 +16,6 @@ import { NotificationService } from '@/lib/services/notification-service'
 const updateSettingsSchema = z.object({
   habit_reminders: z.boolean().optional(),
   streak_warnings: z.boolean().optional(),
-  friend_activity: z.boolean().optional(),
   achievements: z.boolean().optional(),
   email_notifications: z.boolean().optional(),
   push_notifications: z.boolean().optional(),

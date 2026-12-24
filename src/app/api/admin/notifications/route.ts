@@ -16,7 +16,7 @@ const sendSchema = z.object({
   body: z.string().min(1).max(500),
   url: z.string().optional(),
   channel: z.enum(['push', 'email', 'both']).default('push'),
-  target: z.enum(['all', 'premium', 'free', 'specific']).default('all'),
+  target: z.enum(['all', 'specific']).default('all'),
   userIds: z.array(z.string().uuid()).optional(),
 })
 
@@ -96,29 +96,8 @@ export async function POST(req: NextRequest) {
     if (target === 'specific' && userIds?.length) {
       targetUserIds = userIds
     } else {
-      let query = supabase.from('user').select('id')
-      
-      if (target === 'premium') {
-        const { data: premiumUsers } = await supabase
-          .from('user_subscription')
-          .select('user_id')
-          .in('plan_key', ['pro', 'premium'])
-          .eq('status', 'active')
-        targetUserIds = premiumUsers?.map(u => u.user_id) || []
-      } else if (target === 'free') {
-        const { data: premiumUsers } = await supabase
-          .from('user_subscription')
-          .select('user_id')
-          .in('plan_key', ['pro', 'premium'])
-          .eq('status', 'active')
-        const premiumIds = new Set(premiumUsers?.map(u => u.user_id) || [])
-        
-        const { data: allUsers } = await query
-        targetUserIds = allUsers?.filter(u => !premiumIds.has(u.id)).map(u => u.id) || []
-      } else {
-        const { data: allUsers } = await query
-        targetUserIds = allUsers?.map(u => u.id) || []
-      }
+      const { data: allUsers } = await supabase.from('user').select('id')
+      targetUserIds = allUsers?.map(u => u.id) || []
     }
 
     if (!targetUserIds.length) {

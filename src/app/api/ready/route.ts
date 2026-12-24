@@ -38,7 +38,6 @@ interface ReadinessCheck {
     }
     services: {
       database: 'ready' | 'not_ready'
-      razorpay: 'ready' | 'not_ready'
     }
   }
 }
@@ -51,7 +50,6 @@ export async function GET() {
     environment: { status: 'ready' },
     services: {
       database: 'not_ready',
-      razorpay: 'ready',
     },
   }
 
@@ -88,9 +86,6 @@ export async function GET() {
     // 2. Check critical environment variables
     const criticalVars = [
       'DATABASE_URL',
-      'RAZORPAY_KEY_ID',
-      'RAZORPAY_KEY_SECRET',
-      'RAZORPAY_WEBHOOK_SECRET',
     ]
 
     const missingVars = criticalVars.filter((v) => !process.env[v])
@@ -103,13 +98,7 @@ export async function GET() {
       ready = false
     }
 
-    // 3. Check Razorpay configuration
-    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
-      checks.services.razorpay = 'not_ready'
-      ready = false
-    }
-
-    // 4. Check recommended environment variables (warnings, not blockers)
+    // 3. Check recommended environment variables (warnings, not blockers)
     const recommendedVars = [
       'TWO_FACTOR_ENCRYPTION_KEY',
       'NEXT_PUBLIC_SENTRY_DSN',

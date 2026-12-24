@@ -10,7 +10,6 @@ interface FeatureFlag {
   description: string | null
   is_enabled: boolean
   rollout_percentage: number
-  allowed_plans: string[]
   created_at: string
   updated_at: string
 }
@@ -29,7 +28,6 @@ export default function FeatureFlagsPage() {
     description: '',
     is_enabled: false,
     rollout_percentage: 100,
-    allowed_plans: ['free', 'pro', 'premium'],
   })
 
   useEffect(() => {
@@ -75,7 +73,7 @@ export default function FeatureFlagsPage() {
       if (data.success) {
         setFlags([...flags, data.data])
         setShowCreate(false)
-        setNewFlag({ key: '', name: '', description: '', is_enabled: false, rollout_percentage: 100, allowed_plans: ['free', 'pro', 'premium'] })
+        setNewFlag({ key: '', name: '', description: '', is_enabled: false, rollout_percentage: 100 })
       }
     } finally {
       setSaving(null)
@@ -178,28 +176,6 @@ export default function FeatureFlagsPage() {
                   className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Allowed Plans</label>
-                <div className="flex gap-2">
-                  {['free', 'pro', 'premium'].map((plan) => (
-                    <label key={plan} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={newFlag.allowed_plans.includes(plan)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setNewFlag({ ...newFlag, allowed_plans: [...newFlag.allowed_plans, plan] })
-                          } else {
-                            setNewFlag({ ...newFlag, allowed_plans: newFlag.allowed_plans.filter(p => p !== plan) })
-                          }
-                        }}
-                        className="rounded border-border"
-                      />
-                      <span className="text-sm text-foreground capitalize">{plan}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
               <div className="flex justify-end gap-2 pt-4">
                 <button
                   onClick={() => setShowCreate(false)}
@@ -249,9 +225,6 @@ export default function FeatureFlagsPage() {
                   <div className="flex items-center gap-4 mt-3">
                     <span className="text-xs text-foreground-muted">
                       Rollout: <span className="text-foreground">{flag.rollout_percentage}%</span>
-                    </span>
-                    <span className="text-xs text-foreground-muted">
-                      Plans: <span className="text-foreground">{flag.allowed_plans.join(', ')}</span>
                     </span>
                   </div>
                 </div>

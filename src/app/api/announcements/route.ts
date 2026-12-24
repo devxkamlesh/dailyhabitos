@@ -13,16 +13,6 @@ export async function GET() {
     const serviceClient = createServiceClient()
     const now = new Date().toISOString()
 
-    // Get user's subscription to filter by target_audience
-    const { data: subscription } = await serviceClient
-      .from('user_subscription')
-      .select('plan_key')
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .single()
-
-    const userPlan = subscription?.plan_key || 'free'
-
     // Get dismissed announcement IDs for this user
     const { data: dismissals } = await serviceClient
       .from('announcement_dismissal')
@@ -48,17 +38,7 @@ export async function GET() {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 })
     }
 
-    // Filter by target audience and dismissed
-    const filtered = (announcements || []).filter(a => {
-      // Skip dismissed
-      if (dismissedIds.includes(a.id)) return false
-      // Filter by audience
-      if (a.target_audience === 'all') return true
-      if (a.target_audience === 'free' && userPlan === 'free') return true
-      if (a.target_audience === 'pro' && userPlan === 'pro') return true
-      if (a.target_audience === 'premium' && (userPlan === 'premium' || userPlan === 'max')) return true
-      return false
-    })
+    const filtered = (announcements || []).filter(a => !dismissedIds.includes(a.id))
 
     return NextResponse.json({ success: true, data: filtered })
   } catch (error) {

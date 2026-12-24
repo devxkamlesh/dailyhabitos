@@ -1,6 +1,6 @@
 'use client'
 
-import { DiceBearAvatar, type AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
+import { DiceBearAvatar, type AvatarStyle } from '@/components/shared/DiceBearAvatars'
 
 interface AvatarConfig {
   style?: AvatarStyle

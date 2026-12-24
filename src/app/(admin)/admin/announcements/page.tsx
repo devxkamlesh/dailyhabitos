@@ -8,7 +8,7 @@ interface Announcement {
   title: string
   content: string
   type: 'info' | 'warning' | 'success' | 'promo'
-  target_audience: 'all' | 'free' | 'pro' | 'premium'
+  target_audience: 'all'
   is_active: boolean
   priority: number
   starts_at: string | null
@@ -30,7 +30,7 @@ export default function AnnouncementsPage() {
     title: '',
     content: '',
     type: 'info' as 'info' | 'warning' | 'success' | 'promo',
-    target_audience: 'all' as 'all' | 'free' | 'pro' | 'premium',
+    target_audience: 'all' as const,
     is_active: true,
     priority: 0,
     starts_at: '',
@@ -171,7 +171,7 @@ export default function AnnouncementsPage() {
   }
 
   const getAudienceLabel = (audience: string) => {
-    const labels = { all: 'All Users', free: 'Free Only', pro: 'Pro Only', premium: 'Premium Only' }
+    const labels = { all: 'All Users' }
     return labels[audience as keyof typeof labels] || audience
   }
 
@@ -326,9 +326,6 @@ export default function AnnouncementsPage() {
                     className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="all">All Users</option>
-                    <option value="free">Free Users Only</option>
-                    <option value="pro">Pro Users Only</option>
-                    <option value="premium">Premium Users Only</option>
                   </select>
                 </div>
               </div>

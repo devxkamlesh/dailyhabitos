@@ -4,9 +4,6 @@
  * 
  * Focus habits (requires_focus=true) can ONLY be completed via focus_timer source.
  * Regular habits can be completed manually.
- * 
- * Focus habit rewards: 20 XP (2x) + 3 coins
- * Regular habit rewards: xp_reward value (default 10 XP)
  */
 
 export const dynamic = 'force-dynamic'
@@ -74,8 +71,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     logger.info('Habit completed', { 
       habitId, 
       userId, 
-      xpEarned: result.data?.xp_earned,
-      coinsEarned: result.data?.coins_earned,
       newStreak: result.data?.new_streak
     })
 

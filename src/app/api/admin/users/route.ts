@@ -30,7 +30,6 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1')
     const pageSize = parseInt(searchParams.get('pageSize') || '20')
     const search = searchParams.get('search') || ''
-    const plan = searchParams.get('plan') || ''
     const status = searchParams.get('status') || ''
     
     const offset = (page - 1) * pageSize
@@ -102,22 +101,7 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    // Get subscription data for plan filtering
     const userIds = users?.map(u => u.id) || []
-    
-    let subscriptions: Record<string, string> = {}
-    if (userIds.length > 0) {
-      const { data: subs } = await supabase
-        .from('user_subscription')
-        .select('user_id, plan_key')
-        .in('user_id', userIds)
-        .eq('status', 'active')
-      
-      subscriptions = (subs || []).reduce((acc, s) => {
-        acc[s.user_id] = s.plan_key
-        return acc
-      }, {} as Record<string, string>)
-    }
 
     // Get habit counts (exclude deleted habits)
     let habitCounts: Record<string, number> = {}
@@ -136,9 +120,8 @@ export async function GET(request: NextRequest) {
 
 
     // Transform data
-    let transformedUsers = (users || []).map(user => {
+    const transformedUsers = (users || []).map(user => {
       const profile = Array.isArray(user.user_profile) ? user.user_profile[0] : user.user_profile
-      const userPlan = subscriptions[user.id] || 'free'
       
       return {
         id: user.id,
@@ -146,7 +129,6 @@ export async function GET(request: NextRequest) {
         display_name: profile?.display_name || null,
         username: profile?.username || null,
         avatar_url: profile?.avatar_url || null,
-        plan: userPlan,
         is_banned: user.is_banned || false,
         ban_type: (user as Record<string, unknown>).ban_type || null,
         ban_reason: (user as Record<string, unknown>).ban_reason || null,
@@ -156,11 +138,6 @@ export async function GET(request: NextRequest) {
         habits_count: habitCounts[user.id] || 0,
       }
     })
-
-    // Apply plan filter (client-side since it's from a different table)
-    if (plan) {
-      transformedUsers = transformedUsers.filter(u => u.plan === plan)
-    }
 
     const total = count || 0
     const totalPages = Math.ceil(total / pageSize)

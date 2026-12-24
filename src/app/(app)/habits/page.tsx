@@ -32,7 +32,7 @@ async function getHabitsData() {
     // Get today's completions separately
     supabase
       .from('habit_completion')
-      .select('habit_id, id, value, notes, xp_earned, completed_at')
+      .select('habit_id, id, value, notes, completed_at')
       .eq('user_id', user.id)
       .eq('completion_date', today)
   ])

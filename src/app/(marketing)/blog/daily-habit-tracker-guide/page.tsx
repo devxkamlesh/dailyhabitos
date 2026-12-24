@@ -120,10 +120,9 @@ export default function DailyHabitTrackerGuidePage() {
           <ul className="space-y-3 mb-8">
             {[
               'No streak anxiety - we show consistency rates instead',
-              'Built-in goal tracking - connect habits to bigger goals',
               'Daily journal - reflect on your progress',
               'Focus timer - deep work sessions that count toward habits',
-              'Gamification done right - XP and levels that motivate without manipulating',
+              'Six streak badges - something to aim for, with nothing to buy',
             ].map((item, i) => (
               <li key={i} className="flex items-start gap-3 text-foreground-muted">
                 <CheckCircle size={18} className="text-accent-success mt-0.5 flex-shrink-0" />

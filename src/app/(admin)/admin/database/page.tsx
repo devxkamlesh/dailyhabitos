@@ -28,11 +28,7 @@ interface TableDetail {
 const tableCategories: Record<string, string[]> = {
   'Users & Auth': ['user', 'user_profile', 'user_settings', 'user_admin_role'],
   'Habits': ['habit', 'habit_completion', 'habit_streak'],
-  'Rewards & Gamification': ['reward_balance', 'reward_transaction', 'achievement_definition', 'user_achievement', 'badge_definition', 'user_badge'],
-  'Billing & Subscriptions': ['subscription_plan', 'user_subscription', 'subscription_history', 'payment_order', 'payment_transaction', 'coupon', 'coupon_usage'],
-  'Shop': ['shop_item', 'shop_transaction', 'user_inventory'],
   'Features': ['focus_session', 'journal_entry', 'notification', 'announcement', 'announcement_dismissal'],
-  'Social': ['friendship'],
   'System': ['feature_flag', 'api_logs'],
 }
 

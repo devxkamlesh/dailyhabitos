@@ -81,7 +81,6 @@ export default function NotificationsPage() {
     body: '',
     url: '',
     channel: 'push' as 'push' | 'email' | 'both',
-    target: 'all' as 'all' | 'premium' | 'free',
   })
 
   const fetchData = useCallback(async () => {
@@ -150,7 +149,7 @@ export default function NotificationsPage() {
       if (data.success) {
         fetchData()
         setShowModal(false)
-        setFormData({ title: '', body: '', url: '', channel: 'push', target: 'all' })
+        setFormData({ title: '', body: '', url: '', channel: 'push' })
         alert(`Queued ${data.queued} notifications`)
       } else {
         alert(data.error || 'Failed to send')
@@ -537,15 +536,6 @@ export default function NotificationsPage() {
                     <option value="push">Push Only</option>
                     <option value="email">Email Only</option>
                     <option value="both">Push + Email</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Target</label>
-                  <select value={formData.target} onChange={(e) => setFormData({ ...formData, target: e.target.value as 'all' | 'premium' | 'free' })}
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground">
-                    <option value="all">All Users</option>
-                    <option value="premium">Premium</option>
-                    <option value="free">Free</option>
                   </select>
                 </div>
               </div>

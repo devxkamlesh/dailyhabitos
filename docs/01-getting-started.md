@@ -5,7 +5,7 @@
 - **Node.js** 20+ (Next.js 16 requires a modern runtime)
 - **npm** (the repo ships a `package-lock.json`)
 - A **Supabase** project (Postgres + Auth)
-- Optional integrations: **Razorpay** (payments), **Resend** (email),
+- Optional integrations: **Resend** (email),
   **VAPID** keys (web push)
 
 ## 1. Install
@@ -29,7 +29,6 @@ Key variables (see `.env.local.example` for the full list and rotation notes):
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client (browser) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side full DB access — **keep secret** |
 | `NEXT_PUBLIC_APP_URL` | Must match your deployment URL |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Payments |
 | `CRON_SECRET` | Protects `/api/cron/*` endpoints (`openssl rand -hex 32`) |
 | `TWO_FACTOR_ENCRYPTION_KEY` | AES-256-GCM key for 2FA secrets (`openssl rand -base64 32`) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web push notifications |

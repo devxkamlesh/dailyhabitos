@@ -8,16 +8,12 @@ interface SidebarFeature {
   name: string
   route: string | null
   enabled: boolean
-  required_plan: string | null
   show_in_sidebar: boolean
 }
 
 interface FeatureData {
   enabledRoutes: Set<string>
   managedRoutes: Set<string>
-  planTags: Map<string, 'pro' | 'premium' | null>
-  proRoutes: Set<string>
-  premiumRoutes: Set<string>
 }
 
 // Global cache to share between components
@@ -35,9 +31,6 @@ async function fetchFeaturesFromAPI(): Promise<FeatureData | null> {
       const features: SidebarFeature[] = json.data
       const enabledRoutes = new Set<string>()
       const managedRoutes = new Set<string>()
-      const planTags = new Map<string, 'pro' | 'premium' | null>()
-      const proRoutes = new Set<string>()
-      const premiumRoutes = new Set<string>()
 
       features.forEach((f) => {
         if (f.route) {
@@ -45,19 +38,10 @@ async function fetchFeaturesFromAPI(): Promise<FeatureData | null> {
           if (f.enabled && f.show_in_sidebar !== false) {
             enabledRoutes.add(f.route)
           }
-          if (f.required_plan === 'pro') {
-            planTags.set(f.route, 'pro')
-            proRoutes.add(f.route)
-          } else if (f.required_plan === 'premium') {
-            planTags.set(f.route, 'premium')
-            premiumRoutes.add(f.route)
-          } else {
-            planTags.set(f.route, null)
-          }
         }
       })
 
-      return { enabledRoutes, managedRoutes, planTags, proRoutes, premiumRoutes }
+      return { enabledRoutes, managedRoutes }
     }
     return null
   } catch (error) {
@@ -71,9 +55,6 @@ export function useSidebarFeatures() {
     globalCache || {
       enabledRoutes: new Set<string>(),
       managedRoutes: new Set<string>(),
-      planTags: new Map<string, 'pro' | 'premium' | null>(),
-      proRoutes: new Set<string>(),
-      premiumRoutes: new Set<string>(),
     }
   )
   const [loading, setLoading] = useState(!globalCache)

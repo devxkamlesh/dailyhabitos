@@ -7,7 +7,6 @@ import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
 import { TrackingScripts } from '@/components/TrackingScripts';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { DialogProvider } from '@/components/ui/dialog';
-import { PLAN_PRICING } from '@/lib/services/plan-service';
 import './globals.css';
 
 /**
@@ -42,11 +41,11 @@ export const metadata: Metadata = {
     default: 'Habitos - Best Free Habit Tracker App 2026 | Build Daily Habits',
     template: '%s | Habitos',
   },
-  description: 'Habitos is the best free habit tracker app for 2026. Build daily habits, track goals, journal your thoughts, and stay focused with our all-in-one productivity app. No streak anxiety, just results.',
+  description: 'Habitos is the best free habit tracker app for 2026. Build daily habits, keep a journal, and stay focused with a timer, all in one app.',
   keywords: [
     'habit tracker', 'habit tracker app', 'best habit tracker app', 'free habit tracker app',
     'daily habit tracker', 'habit tracker 2026', 'best habit tracker 2026',
-    'goal tracker', 'goal setting app', 'productivity app',
+    'productivity app',
     'journal app', 'daily journal', 'gratitude journal',
     'focus timer', 'pomodoro timer', 'deep work',
     'habit building', 'self improvement', 'personal development',
@@ -71,7 +70,7 @@ export const metadata: Metadata = {
     url: 'https://dailyhabitos.online',
     siteName: 'Habitos',
     title: 'Habitos - Best Free Habit Tracker App 2026',
-    description: 'Build habits that stick. Track goals, journal daily, and stay focused with the best free habit tracker app of 2026.',
+    description: 'Build habits that stick. Track habits, journal daily, and stay focused with the best free habit tracker app of 2026.',
     images: [
       {
         url: '/og-image.png',
@@ -126,7 +125,7 @@ const jsonLd = {
   name: 'Habitos',
   alternateName: 'Habitos',
   url: 'https://dailyhabitos.online',
-  description: 'Best free habit tracker app for 2026. Build daily habits, track goals, journal, and stay focused.',
+  description: 'Best free habit tracker app for 2026. Build daily habits, keep a journal, and stay focused.',
   applicationCategory: 'LifestyleApplication',
   applicationSubCategory: 'Productivity',
   operatingSystem: 'Web, iOS, Android',
@@ -136,49 +135,13 @@ const jsonLd = {
   dateModified: new Date().toISOString().split('T')[0],
   inLanguage: 'en-US',
   isAccessibleForFree: true,
-  offers: {
-    '@type': 'AggregateOffer',
-    lowPrice: String(PLAN_PRICING.free.monthly),
-    highPrice: String(PLAN_PRICING.premium.monthly),
-    priceCurrency: PLAN_PRICING.free.currency,
-    offerCount: 3,
-    offers: [
-      {
-        '@type': 'Offer',
-        name: 'Free Plan',
-        price: String(PLAN_PRICING.free.monthly),
-        priceCurrency: PLAN_PRICING.free.currency,
-        description: 'All core features with ads',
-      },
-      {
-        '@type': 'Offer',
-        name: 'Pro Plan',
-        price: String(PLAN_PRICING.pro.monthly),
-        priceCurrency: PLAN_PRICING.pro.currency,
-        priceValidUntil: '2026-12-31',
-        description: 'No ads + Analytics + Custom Icons',
-      },
-      {
-        '@type': 'Offer',
-        name: 'Premium Plan',
-        price: String(PLAN_PRICING.premium.monthly),
-        priceCurrency: PLAN_PRICING.premium.currency,
-        priceValidUntil: '2026-12-31',
-        description: 'Everything + Priority Support',
-      },
-    ],
-  },
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
   featureList: [
     'Daily Habit Tracking',
-    'Goal Setting & Tracking',
     'Focus Timer / Pomodoro',
     'Daily Journal',
+    'Streaks and Badges',
     'Analytics & Insights',
-    'Gamification with XP & Levels',
-    'Cross-platform Sync',
-    'Consistency Score™',
-    'Streak Protection',
-    'Social Leaderboards',
   ],
   screenshot: [
     {
@@ -261,7 +224,7 @@ const faqSchema = {
       name: 'Is Habitos really free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! Habitos offers a generous free plan with unlimited habits, goals, journal entries, and focus sessions. Premium adds advanced analytics and team features.',
+        text: 'Yes. Habits, journal entries, focus sessions and analytics are all free, with no card needed.',
       },
     },
     {
@@ -269,15 +232,7 @@ const faqSchema = {
       name: 'How is Habitos different from other habit trackers?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Habitos doesn't punish you for missing days. We focus on consistency rates, not streaks. Plus, we include goal tracking, journaling, and focus timer—all in one app.",
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can I use Habitos for goal tracking?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Absolutely! Set SMART goals, break them into milestones, and track progress with beautiful visualizations. Perfect for New Year resolutions or quarterly goals.',
+        text: "Habitos doesn't punish you for missing days. It shows how much you completed next to your streak, and it has a journal and a focus timer in the same app.",
       },
     },
     {

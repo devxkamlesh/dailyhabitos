@@ -162,6 +162,17 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/progress',
+        destination: '/analytics',
+        permanent: false,
+      },
+      {
+        // Not permanent: the page comes back if paid plans do.
+        source: '/pricing',
+        destination: '/',
+        permanent: false,
+      },
+      {
         source: '/rss',
         destination: '/feed.xml',
         permanent: true,

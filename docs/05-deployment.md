@@ -20,7 +20,6 @@ Set every variable from `.env.local.example` in your host's environment. Critica
 server-only secrets (never expose to the browser):
 
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
 - `CRON_SECRET`
 - `TWO_FACTOR_ENCRYPTION_KEY`
 - `VAPID_PRIVATE_KEY`
@@ -51,13 +50,9 @@ Real endpoints:
 | Endpoint | Purpose |
 | --- | --- |
 | `clean-logs` | Prune old log rows |
-| `cleanup-orders` | Expire stale/pending orders |
-| `daily-bonus` | Grant daily login bonus |
 | `habit-reminders` | Send habit reminder notifications |
-| `plan-expiry-notifications` | Warn users before plan expiry |
 | `process-deletions` | Process scheduled account/data deletions |
 | `process-notifications` | Flush queued notifications |
-| `process-subscriptions` | Renew/downgrade subscriptions |
 | `reset-streaks` | Zero streaks with no recent completion (uses `habit_streak`) |
 | `streak-alerts` | Nudge users at risk of losing a streak |
 | `weekly-stats` | Aggregate weekly stats |
@@ -71,6 +66,5 @@ Bump the service worker / cache version on releases that change cached assets.
 ## Post-deploy checks
 
 1. Auth (sign-up, login, 2FA) works against the deployed Supabase project.
-2. A Razorpay test payment + webhook reaches `/api/.../webhook`.
 3. One cron endpoint returns 200 with the correct `CRON_SECRET` (401 without).
 4. Push notifications deliver (valid VAPID keys + subject).

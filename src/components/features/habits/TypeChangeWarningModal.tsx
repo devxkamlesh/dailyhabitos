@@ -66,7 +66,7 @@ export function TypeChangeWarningModal({
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-accent-warning mt-0.5">•</span>
-                  <span>Streak and XP earned are preserved</span>
+                  <span>Your streak is preserved</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-accent-warning mt-0.5">•</span>

@@ -1,9 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { 
-  Search, BookOpen, MessageCircle, Mail, ArrowRight,
-  HelpCircle, Zap, Target, Timer, BookMarked, Trophy,
-  Settings, CreditCard, Users, Shield
+import {
+  Search, BookOpen, MessageCircle, Mail, ArrowRight, HelpCircle, Zap, Target, Timer, BookMarked, Trophy, Settings, Shield,
 } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -47,21 +45,15 @@ const categories = [
   },
   {
     icon: Trophy,
-    title: 'Gamification',
-    description: 'XP, levels, and achievements',
-    articles: ['How XP works', 'Unlocking achievements', 'Leaderboard rankings'],
+    title: 'Streaks & Badges',
+    description: 'How streaks and the six badges work',
+    articles: ['How streaks work', 'Rest days', 'Earning badges'],
   },
   {
     icon: Settings,
     title: 'Account & Settings',
     description: 'Manage your account',
     articles: ['Profile settings', 'Notification preferences', 'Data export'],
-  },
-  {
-    icon: CreditCard,
-    title: 'Billing & Plans',
-    description: 'Subscription and payments',
-    articles: ['Plan comparison', 'Upgrading your plan', 'Cancellation policy'],
   },
   {
     icon: Shield,
@@ -75,7 +67,6 @@ const popularArticles = [
   'How does Consistency Score™ work?',
   'What happens if I miss a day?',
   'How to set up habit reminders',
-  'Difference between Free and Pro plans',
   'How to export my data',
   'Connecting Google Calendar',
 ]

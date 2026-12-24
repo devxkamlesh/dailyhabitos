@@ -10,7 +10,6 @@ interface TrendData {
   totalHabits: number
   completed: number
   completionRate: number
-  xpEarned: number
   hasMilestone?: boolean
 }
 
@@ -38,7 +37,6 @@ export function HabitTrendsChart({
 
   // Calculate totals
   const totalCompleted = data.reduce((sum, d) => sum + d.completed, 0)
-  const totalXp = data.reduce((sum, d) => sum + d.xpEarned, 0)
   const avgRate = Math.round(data.reduce((sum, d) => sum + d.completionRate, 0) / data.length)
 
   // Custom tooltip
@@ -64,13 +62,6 @@ export function HabitTrendsChart({
                 <span className="text-xs text-foreground-muted">Rate</span>
               </div>
               <span className="text-sm font-bold text-emerald-500">{data.completionRate}%</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-amber-500" />
-                <span className="text-xs text-foreground-muted">XP</span>
-              </div>
-              <span className="text-sm font-bold text-amber-500">{data.xpEarned}</span>
             </div>
             {data.hasMilestone && (
               <div className="flex items-center gap-2 pt-1.5 border-t border-border">
@@ -114,10 +105,6 @@ export function HabitTrendsChart({
               <NumberFlow value={avgRate} className="text-2xl font-bold text-emerald-500" />
               <span className="text-sm text-foreground-muted">%</span>
             </div>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-foreground-muted">Total XP</p>
-            <NumberFlow value={totalXp} className="text-2xl font-bold text-amber-500" />
           </div>
         </div>
       </div>
@@ -186,18 +173,6 @@ export function HabitTrendsChart({
               animationDuration={1000}
             />
             
-            {/* Line 2 - XP earned */}
-            <Line 
-              type="monotone" 
-              dataKey="xpEarned" 
-              stroke="rgb(245, 158, 11)" 
-              strokeWidth={2.5}
-              dot={{ fill: 'rgb(245, 158, 11)', r: 4 }}
-              activeDot={{ r: 6 }}
-              name="XP Earned"
-              animationDuration={1200}
-            />
-            
             {/* Scatter - Milestones */}
             <Scatter 
               dataKey={(entry: TrendData) => entry.hasMilestone ? entry.completed : null}
@@ -218,10 +193,6 @@ export function HabitTrendsChart({
         <div className="flex items-center gap-2">
           <div className="w-8 h-0.5 bg-emerald-500 rounded" />
           <span className="text-xs text-foreground-muted">Completion Rate</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-0.5 bg-amber-500 rounded" />
-          <span className="text-xs text-foreground-muted">XP Earned</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-primary/20 rounded" />

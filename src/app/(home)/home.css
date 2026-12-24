@@ -375,11 +375,6 @@ html[data-theme='dark']:has(.hm) { background: #0d1046; }
 .hm-choices button:hover { background: var(--tint); }
 .hm-choices button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
-.hm-earned { display: grid; grid-template-columns: 1fr 1fr; }
-.hm-earned > div { padding: 1.25rem 1.25rem 1.5rem; }
-.hm-earned > div + div { border-left: 2px solid var(--ink); }
-.hm-earned strong { display: block; font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.hm-earned span { font-size: 0.9375rem; font-weight: 500; line-height: 1.35; display: block; max-width: 22ch; }
 
 .hm-journal { padding: 1.5rem; }
 .hm-journal legend { font-weight: 700; margin-bottom: 0.6rem; }
@@ -393,21 +388,6 @@ html[data-theme='dark']:has(.hm) { background: #0d1046; }
 .hm-journal dd { margin-top: 0.25rem; font-size: 1.125rem; line-height: 2.25rem; background: repeating-linear-gradient(transparent 0 calc(2.25rem - 1px), var(--rule) calc(2.25rem - 1px) 2.25rem); }
 
 /* ---- Plans ---- */
-.hm-plans { padding-block: clamp(5rem, 11vw, 10rem); scroll-margin-top: 4rem; }
-.hm-plans-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; }
-.hm-plans-head h2 { grid-column: 1 / -1; }
-.hm-plans-head p { max-width: 54ch; }
-.hm-plan-table { width: 100%; margin-top: 3rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.hm-plan-table :is(th, td):first-child { width: 40%; }
-.hm-plan-table thead th { text-align: left; vertical-align: bottom; padding: 0 0 1.25rem 0.75rem; }
-.hm-plan-name { display: block; font-size: 1.25rem; font-weight: 700; }
-.hm-plan-price { display: inline-block; font-size: clamp(2rem, 4.6vw, 4rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.hm-plan-per { font-weight: 500; font-size: 0.9375rem; margin-left: 0.4rem; }
-.hm-plan-table tbody th { text-align: left; font-weight: 500; padding: 0.55rem 1rem 0.55rem 0; border-top: 1px solid var(--rule); }
-.hm-plan-table tbody td { height: 3rem; border-top: 5px solid var(--paper); background: var(--tint) padding-box; border-left: 0.75rem solid transparent; background-clip: padding-box; padding: 0 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.hm-plan-table tbody td[data-on='true'] { background-color: var(--ink); color: var(--paper); }
-.hm-plan-table tfoot td { padding: 1.5rem 0 0 0.75rem; }
-.hm-plan-table tfoot .hm-btn { width: 100%; }
 
 /* ---- FAQ ---- */
 .hm-faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2.5rem clamp(2rem, 6vw, 7rem); padding-bottom: clamp(5rem, 11vw, 10rem); scroll-margin-top: 6rem; }
@@ -509,19 +489,7 @@ html[data-theme='dark']:has(.hm) { background: #0d1046; }
   .hm-focus .hm-choices { display: grid; grid-template-columns: repeat(4, 1fr); }
   .hm-focus .hm-choices button { padding: 0; }
 
-  .hm-plans-head { grid-template-columns: 1fr; }
-  .hm-plans-head .hm-choices { justify-self: start; }
   /* Each feature name gets its own line above its three cells. */
-  .hm-plan-table,
-  .hm-plan-table :is(thead, tbody, tfoot) { display: block; }
-  .hm-plan-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; }
-  .hm-plan-table :is(thead, tfoot) td:first-child { display: none; }
-  .hm-plan-table tbody th { grid-column: 1 / -1; width: auto !important; padding: 0.9rem 0 0.35rem; border-top: 0; }
-  .hm-plan-table thead th,
-  .hm-plan-table tfoot td { width: auto !important; padding-left: 0; }
-  .hm-plan-table tbody td { height: 2rem; border: 0; padding: 0 0.6rem; display: flex; align-items: center; }
-  .hm-plan-per { display: block; margin-left: 0; }
-  .hm-plan-table tfoot .hm-btn { padding: 0 0.25rem; font-size: 0.9375rem; }
 
   .hm-close-inner { grid-template-columns: 1fr; }
   .hm-square { width: 100%; aspect-ratio: 4 / 3; }

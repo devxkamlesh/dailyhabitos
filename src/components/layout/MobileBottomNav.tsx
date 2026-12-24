@@ -16,7 +16,7 @@ const mobileNavItems: NavItem[] = [
   { href: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { href: '/habits', label: 'Habits', icon: CheckSquare },
   { href: '/focus', label: 'Focus', icon: Timer },
-  { href: '/progress', label: 'Progress', icon: BarChart3 },
+  { href: '/analytics', label: 'Insights', icon: BarChart3 },
   { href: '/profile', label: 'Profile', icon: User },
 ]
 

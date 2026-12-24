@@ -58,8 +58,8 @@ const goalFeatures = [
   },
   {
     icon: Trophy,
-    title: 'Achievement Rewards',
-    description: 'Earn XP and badges when you complete goals and milestones.',
+    title: 'Looking Back',
+    description: 'Mark goals and milestones as done and look back on them.',
   },
 ]
 
@@ -159,7 +159,7 @@ export default function GoalsFeaturePage() {
               { step: '01', title: 'Define Your Goal', description: 'Set a clear, measurable goal with a target date. Use our SMART goal template for best results.' },
               { step: '02', title: 'Break Into Milestones', description: 'Divide your goal into smaller milestones. Each milestone brings you closer to success.' },
               { step: '03', title: 'Track Progress', description: 'Update your progress regularly. Watch your completion percentage grow over time.' },
-              { step: '04', title: 'Celebrate Achievement', description: 'Earn XP, badges, and rewards when you complete milestones and goals.' },
+              { step: '04', title: 'Celebrate Achievement', description: 'Look back on what you finished and pick the next one.' },
             ].map((item, i) => (
               <div key={i} className="flex gap-6 items-start">
                 <div className="w-12 h-12 rounded-full bg-purple-500/10 border-2 border-purple-500 flex items-center justify-center shrink-0">

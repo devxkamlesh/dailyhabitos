@@ -3,7 +3,7 @@
 import { useState, memo } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api/client'
-import { CheckCircle, Target, Flame, Zap, Timer, Clock, RefreshCw, TrendingUp } from 'lucide-react'
+import { CheckCircle, Target, Flame, Timer, Clock, RefreshCw, TrendingUp } from 'lucide-react'
 import NumberFlow from '@number-flow/react'
 
 interface Habit {
@@ -13,7 +13,6 @@ interface Habit {
   type: string
   target_value?: number
   target_unit?: string
-  xp_reward?: number
   current_streak?: number
   completed_today: boolean
   current_value?: number | null
@@ -123,7 +122,6 @@ const HabitItem = memo(function HabitItem({
   onToggle: () => void
   formatTime: (time?: string) => string | null
 }) {
-  const [showXPPreview, setShowXPPreview] = useState(false)
   const isCompleted = habit.completed_today
   const isFocusHabit = habit.requires_focus || habit.target_unit === 'minutes'
   const isNumeric = habit.type === 'numeric'
@@ -131,7 +129,6 @@ const HabitItem = memo(function HabitItem({
   const targetValue = habit.target_value || 1
   const progressPercent = isNumeric ? Math.min(100, Math.round((currentValue / targetValue) * 100)) : 0
   const streak = habit.current_streak ?? 0
-  const xpReward = habit.xp_reward || 10
 
   return (
     <div 
@@ -140,8 +137,6 @@ const HabitItem = memo(function HabitItem({
           ? 'bg-accent-success/10 border border-accent-success/20' 
           : 'bg-surface hover:bg-surface-secondary hover:shadow-md'
       }`}
-      onMouseEnter={() => setShowXPPreview(true)}
-      onMouseLeave={() => setShowXPPreview(false)}
     >
       <div className="flex items-start gap-3">
         {/* Status indicator line */}
@@ -191,12 +186,6 @@ const HabitItem = memo(function HabitItem({
               </span>
             )}
             
-            {/* XP Preview on hover */}
-            {showXPPreview && !isCompleted && (
-              <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-primary/10 rounded-full text-[10px] font-medium text-primary animate-fade-in">
-                <Zap size={8} />+{xpReward} XP
-              </span>
-            )}
           </div>
           
           {/* Habit Name */}
@@ -241,13 +230,13 @@ const HabitItem = memo(function HabitItem({
               disabled={processing}
               className={`flex items-center gap-1 px-2.5 py-1.5 bg-primary/10 text-primary rounded-lg text-[10px] font-semibold hover:bg-primary/20 hover:scale-105 transition-all ${processing ? 'opacity-50 scale-95' : ''}`}
             >
-              <Zap size={12} className={processing ? 'animate-pulse' : ''} />
-              +{xpReward}
+              <CheckCircle size={12} className={processing ? 'animate-pulse' : ''} />
+              Tick off
             </button>
           ) : (
             <div className="flex items-center gap-1 px-2.5 py-1.5 bg-accent-success/10 rounded-lg">
               <CheckCircle size={12} className="text-accent-success" />
-              <span className="text-[10px] font-medium text-accent-success">+{xpReward}</span>
+              <span className="text-[10px] font-medium text-accent-success">Done</span>
             </div>
           )}
         </div>

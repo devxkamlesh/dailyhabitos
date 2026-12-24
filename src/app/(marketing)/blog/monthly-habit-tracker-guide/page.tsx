@@ -148,7 +148,6 @@ export default function MonthlyHabitTrackerGuidePage() {
                 'Monthly consistency percentage for each habit',
                 'Trend analysis comparing month-over-month',
                 'Export options for printable PDFs',
-                'Weekly and monthly goal setting',
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-3 text-foreground-muted">
                   <CheckCircle size={18} className="text-accent-success mt-0.5 flex-shrink-0" />

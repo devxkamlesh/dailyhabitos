@@ -48,13 +48,12 @@ const sections = [
           <li>Email address (for account creation and communication)</li>
           <li>Name (optional, for personalization)</li>
           <li>Profile picture (optional)</li>
-          <li>Payment information (processed securely by our payment provider)</li>
         </ul>
         <h3 className="mb-2 text-base font-semibold text-foreground">Usage data</h3>
         <ul className="list-inside list-disc space-y-2">
           <li>Habit tracking data (habits, completions, Consistency Score)</li>
           <li>Journal entries and mood data</li>
-          <li>Goals and focus session history</li>
+          <li>Focus session history</li>
           <li>App usage analytics (pages visited, features used)</li>
           <li>Device information (browser type, operating system)</li>
         </ul>
@@ -69,7 +68,6 @@ const sections = [
         <li>To provide and maintain our service</li>
         <li>To personalize your experience</li>
         <li>To send habit reminders and notifications you opt into</li>
-        <li>To process payments and manage subscriptions</li>
         <li>To improve our app based on aggregate usage patterns</li>
         <li>To communicate important updates and new features</li>
         <li>To provide customer support</li>
@@ -101,7 +99,7 @@ const sections = [
       <>
         <p>We do not sell your personal information. We may share limited data with:</p>
         <ul className="mt-4 list-inside list-disc space-y-2">
-          <li>Service providers (hosting, analytics, payment processing) under strict agreements</li>
+          <li>Service providers (hosting, analytics) under strict agreements</li>
           <li>Legal authorities when required by law</li>
           <li>Other users—only the data you explicitly choose to make public</li>
         </ul>

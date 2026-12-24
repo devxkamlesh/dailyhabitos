@@ -2,7 +2,7 @@
 
 import { memo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Target, Timer, BookOpen, CheckSquare } from 'lucide-react'
+import { Plus, Target, Timer, BookOpen } from 'lucide-react'
 
 interface QuickAction {
   icon: React.ElementType
@@ -15,7 +15,6 @@ interface QuickAction {
 const quickActions: QuickAction[] = [
   { icon: Target, label: 'New Habit', href: '/habits/new', color: 'text-primary', bgColor: 'bg-primary/10' },
   { icon: Timer, label: 'Start 25min Focus', href: '/focus?mode=free&duration=25', color: 'text-accent-warning', bgColor: 'bg-accent-warning/10' },
-  { icon: CheckSquare, label: 'Tasks', href: '/tasks', color: 'text-accent-success', bgColor: 'bg-accent-success/10' },
   { icon: BookOpen, label: 'Journal', href: '/journal', color: 'text-accent-purple', bgColor: 'bg-accent-purple/10' },
 ]
 

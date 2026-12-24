@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api/client'
 import {
   HabitList,
@@ -31,12 +31,15 @@ interface HabitsPageClientProps {
 
 export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }: HabitsPageClientProps) {
   const router = useRouter()
+  // /habits?edit=<id> opens the edit form, for the Edit button on a habit's own page
+  const editId = useSearchParams().get('edit')
+  const habitToEdit = initialHabits.find((h) => h.id === editId) ?? null
   const [habits, setHabits] = useState<HabitWithStatus[]>(initialHabits)
   const [currentStreak, setCurrentStreak] = useState(globalStreak)
   const [filter, setFilter] = useState<HabitFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
-  const [showEditForm, setShowEditForm] = useState(false)
-  const [editingHabit, setEditingHabit] = useState<HabitWithStatus | null>(null)
+  const [showEditForm, setShowEditForm] = useState(habitToEdit !== null)
+  const [editingHabit, setEditingHabit] = useState<HabitWithStatus | null>(habitToEdit)
   const [error, setError] = useState<string | null>(null)
 
   // Refresh habits when page becomes visible
@@ -151,7 +154,6 @@ export function HabitsPageClient({ initialHabits, globalStreak, longestStreak }:
       end_date: habit.end_date || undefined,
       color: habit.color || undefined,
       icon: habit.icon || undefined,
-      xp_reward: habit.xp_reward,
       tags: habit.tags || undefined,
     }
 

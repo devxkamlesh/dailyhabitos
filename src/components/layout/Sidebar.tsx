@@ -5,19 +5,16 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, CheckSquare, Timer, BookOpen, TrendingUp,
-  Award, ShoppingCart, Trophy, Users, Bell,
-  MessageSquare, Settings, ChevronDown, User, Crown, Package,
-  LogOut, ListTodo, ChevronLeft, ChevronRight, BrainCircuit,
+  Award, Bell, MessageSquare, Settings, ChevronDown, User,
+  LogOut, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { useRewards } from '@/lib/hooks/use-rewards'
-import { calculateLevelFromXP } from '@/lib/utils/level-calculator'
 import { api } from '@/lib/api/client'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Logo } from '@/components/shared/Logo'
-import type { AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
+import type { AvatarStyle } from '@/components/shared/DiceBearAvatars'
 
 /**
  * The icon slot accepts the svg props lucide actually takes, so decorative icons can
@@ -34,27 +31,18 @@ interface NavSection { title: string; items: NavItem[] }
 const navSections: NavSection[] = [
   { title: 'Overview', items: [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/progress', label: 'Insights', icon: TrendingUp },
+    { href: '/analytics', label: 'Insights', icon: TrendingUp },
   ]},
-  { title: 'Habits & Goals', items: [
+  { title: 'Habits', items: [
     { href: '/habits', label: 'Habits', icon: CheckSquare },
-    { href: '/tasks', label: 'Tasks', icon: ListTodo },
     { href: '/focus', label: 'Focus Timer', icon: Timer },
     { href: '/journal', label: 'Journal', icon: BookOpen },
-    { href: '/my-roadmap', label: 'My Roadmap', icon: BrainCircuit },
   ]},
   { title: 'Achievements', items: [
     { href: '/achievements', label: 'Badges', icon: Award },
-    { href: '/inventory', label: 'Inventory', icon: Package },
-    { href: '/shop', label: 'Shop', icon: ShoppingCart },
-  ]},
-  { title: 'Social', items: [
-    { href: '/friends', label: 'Friends', icon: Users },
-    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   ]},
   { title: 'Account', items: [
     { href: '/profile', label: 'Profile', icon: User },
-    { href: '/subscription', label: 'Subscription', icon: Crown },
     { href: '/notifications', label: 'Notifications', icon: Bell },
     { href: '/feedback', label: 'Feedback', icon: MessageSquare },
     { href: '/settings', label: 'Settings', icon: Settings },
@@ -62,12 +50,11 @@ const navSections: NavSection[] = [
 ]
 
 const NavSectionComponent = memo(function NavSectionComponent({
-  section, enabledRoutes, managedRoutes, planTags, isOpen, onToggle, pathname, index, isCollapsed
+  section, enabledRoutes, managedRoutes, isOpen, onToggle, pathname, index, isCollapsed
 }: {
   section: NavSection
   enabledRoutes: Set<string>
   managedRoutes: Set<string>
-  planTags: Map<string, 'pro' | 'premium' | null>
   isOpen: boolean
   onToggle: () => void
   pathname: string
@@ -89,7 +76,6 @@ const NavSectionComponent = memo(function NavSectionComponent({
         {visibleItems.map((item) => {
           const Icon = item.icon
           const isActive = pathname === item.href
-          const planTag = planTags.get(item.href)
 
           return (
             <div key={item.href} className="relative group">
@@ -100,7 +86,7 @@ const NavSectionComponent = memo(function NavSectionComponent({
               */}
               <Link
                 href={item.href}
-                aria-label={planTag ? `${item.label} (${planTag === 'pro' ? 'Pro' : 'Premium'} plan)` : item.label}
+                aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center justify-center rounded-xl p-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isActive 
@@ -113,13 +99,6 @@ const NavSectionComponent = memo(function NavSectionComponent({
               {/* Tooltip. Decorative duplicate of the aria-label above. */}
               <div aria-hidden className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                 <span className="text-xs font-medium text-foreground">{item.label}</span>
-                {planTag && (
-                  <span className={`ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded ${
-                    planTag === 'pro' ? 'bg-accent-purple/15 text-accent-purple' : 'bg-accent-warning/15 text-accent-warning'
-                  }`}>
-                    {planTag === 'pro' ? 'PRO' : 'MAX'}
-                  </span>
-                )}
               </div>
             </div>
           )
@@ -161,7 +140,6 @@ const NavSectionComponent = memo(function NavSectionComponent({
               {visibleItems.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href
-                const planTag = planTags.get(item.href)
 
                 return (
                   <Link
@@ -176,12 +154,6 @@ const NavSectionComponent = memo(function NavSectionComponent({
                   >
                     <Icon className="h-[18px] w-[18px]" aria-hidden />
                     <span className="flex-1">{item.label}</span>
-                    {planTag === 'pro' && !isActive && (
-                      <span className="px-1.5 py-0.5 bg-accent-purple/15 text-accent-purple text-[10px] font-semibold rounded-md">PRO</span>
-                    )}
-                    {planTag === 'premium' && !isActive && (
-                      <span className="px-1.5 py-0.5 bg-accent-warning/15 text-accent-warning text-[10px] font-semibold rounded-md">MAX</span>
-                    )}
                   </Link>
                 )
               })}
@@ -195,10 +167,9 @@ const NavSectionComponent = memo(function NavSectionComponent({
 
 
 export function Sidebar() {
-  const { enabledRoutes, managedRoutes, planTags } = useSidebarFeatures()
+  const { enabledRoutes, managedRoutes } = useSidebarFeatures()
   const { user, signOut } = useAuth()
-  const { rewards } = useRewards()
-  const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits & Goals'])
+  const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits'])
   const [mounted, setMounted] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [avatarConfig, setAvatarConfig] = useState<{ style: AvatarStyle; seed: string } | null>(null)
@@ -391,7 +362,6 @@ export function Sidebar() {
               section={section}
               enabledRoutes={enabledRoutes}
               managedRoutes={managedRoutes}
-              planTags={planTags}
               isOpen={openSections.includes(section.title)}
               onToggle={() => toggleSection(section.title)}
               pathname={pathname}
@@ -418,9 +388,6 @@ export function Sidebar() {
               {/* Tooltip */}
               <div className="absolute left-full ml-2 bottom-0 px-2 py-1.5 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                 <p className="text-xs font-medium text-foreground">{getDisplayName()}</p>
-                <p className="text-[10px] text-foreground-muted">
-                  Level {calculateLevelFromXP(rewards?.totalXp ?? rewards?.xp ?? 0).level} • {rewards?.totalXp ?? rewards?.xp ?? 0} XP
-                </p>
               </div>
             </div>
           ) : (
@@ -435,9 +402,6 @@ export function Sidebar() {
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{getDisplayName()}</p>
-                <p className="text-xs text-foreground-muted truncate">
-                  Level {calculateLevelFromXP(rewards?.totalXp ?? rewards?.xp ?? 0).level} • {rewards?.totalXp ?? rewards?.xp ?? 0} XP
-                </p>
               </div>
             </div>
           )}

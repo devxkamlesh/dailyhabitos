@@ -12,11 +12,10 @@ Access is gated by admin auth and an optional `ADMIN_IP_ALLOWLIST`.
 | Section | Pages |
 | --- | --- |
 | **Overview** | Dashboard (`/admin`), Analytics |
-| **Users** | All Users, Admin Roles, Subscriptions, User Rewards |
-| **Content** | Blog Posts, Achievements, Badges, Custom Tags, Shop Items, Streak Config |
+| **Users** | All Users, Admin Roles |
+| **Content** | Blog Posts, Custom Tags |
 | **Messaging** | Announcements, Push Notifications, Email Broadcast, Campaigns, Newsletter, Email Templates |
 | **Support** | Contact Messages, Feature Requests, Banned Users |
-| **Billing** | Orders, Transactions, Plan Config, Coupons |
 | **System** | Feature Flags, System Config, Tracking Codes, Database, API Logs, Cron Jobs, System Health |
 | **Audit** | Audit Logs, Active Sessions, Security Settings |
 

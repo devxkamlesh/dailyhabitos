@@ -6,7 +6,6 @@
 export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
-import { validateAuth } from '@/lib/middleware/auth'
 import { featureFlagService } from '@/lib/services/feature-flag-service'
 
 export async function GET(request: NextRequest) {
@@ -21,14 +20,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Get user ID if authenticated
-    let userId: string | undefined
-    const authResult = await validateAuth(request)
-    if (authResult.success && authResult.context) {
-      userId = authResult.context.userId
-    }
-
-    const result = await featureFlagService.checkAccess(featureKey, userId)
+    const result = await featureFlagService.checkAccess(featureKey)
 
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error }, { status: 500 })

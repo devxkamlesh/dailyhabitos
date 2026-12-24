@@ -11,7 +11,6 @@ import { isDatabaseConfigured } from '@/lib/db/pg'
 // TYPES (V2 Schema)
 // ============================================
 
-export type PlanType = 'free' | 'pro' | 'premium'
 
 // V2 Feature Flag structure
 export interface FeatureFlag {
@@ -21,7 +20,6 @@ export interface FeatureFlag {
   description: string | null
   is_enabled: boolean
   rollout_percentage: number
-  target_plans: string[] | null
   target_users: string[] | null
   created_at: string
   updated_at: string
@@ -33,7 +31,6 @@ export interface SidebarFeature {
   feature_key: string
   feature_name: string
   enabled: boolean
-  required_plan: string | null
   status: string
   show_in_sidebar: boolean
 }
@@ -50,24 +47,17 @@ export interface ServiceResult<T> {
 
 // Hardcoded sidebar routes with their feature keys
 const SIDEBAR_ROUTES: SidebarFeature[] = [
-  { route: '/dashboard', feature_key: 'dashboard', feature_name: 'Dashboard', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/analytics', feature_key: 'analytics', feature_name: 'Analytics', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/habits', feature_key: 'habits', feature_name: 'Habits', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/focus', feature_key: 'focus', feature_name: 'Focus Timer', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/journal', feature_key: 'journal', feature_name: 'Journal', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/streak', feature_key: 'streak', feature_name: 'Streak', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/progress', feature_key: 'progress', feature_name: 'Progress', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/achievements', feature_key: 'achievements', feature_name: 'Badges', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/shop', feature_key: 'shop', feature_name: 'Shop', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/shop/badges', feature_key: 'shop_badges', feature_name: 'Badge Shop', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/leaderboard', feature_key: 'leaderboard', feature_name: 'Leaderboard', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/friends', feature_key: 'friends', feature_name: 'Friends', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/social-leaderboard', feature_key: 'social_leaderboard', feature_name: 'Friends Leaderboard', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/profile', feature_key: 'profile', feature_name: 'Profile', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/subscription', feature_key: 'subscription', feature_name: 'Subscription', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/notifications', feature_key: 'notifications', feature_name: 'Notifications', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/feedback', feature_key: 'feedback', feature_name: 'Feedback', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
-  { route: '/settings', feature_key: 'settings', feature_name: 'Settings', enabled: true, required_plan: null, status: 'active', show_in_sidebar: true },
+  { route: '/dashboard', feature_key: 'dashboard', feature_name: 'Dashboard', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/analytics', feature_key: 'analytics', feature_name: 'Analytics', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/habits', feature_key: 'habits', feature_name: 'Habits', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/focus', feature_key: 'focus', feature_name: 'Focus Timer', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/journal', feature_key: 'journal', feature_name: 'Journal', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/streak', feature_key: 'streak', feature_name: 'Streak', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/achievements', feature_key: 'achievements', feature_name: 'Badges', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/profile', feature_key: 'profile', feature_name: 'Profile', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/notifications', feature_key: 'notifications', feature_name: 'Notifications', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/feedback', feature_key: 'feedback', feature_name: 'Feedback', enabled: true, status: 'active', show_in_sidebar: true },
+  { route: '/settings', feature_key: 'settings', feature_name: 'Settings', enabled: true, status: 'active', show_in_sidebar: true },
 ]
 
 export const featureFlagService = {
@@ -143,37 +133,27 @@ export const featureFlagService = {
    * V2: Returns hardcoded routes merged with feature_flag overrides
    * This allows sidebar to work even without feature flags in DB
    */
-  async getSidebarFeatures(userId?: string): Promise<ServiceResult<SidebarFeature[]>> {
+  async getSidebarFeatures(): Promise<ServiceResult<SidebarFeature[]>> {
     try {
       const supabase = getServiceClient()
       
       // Get feature flags from DB to check for overrides
       const { data: flags } = await supabase
         .from('feature_flag')
-        .select('key, is_enabled, target_plans')
+        .select('key, is_enabled')
       
       // Create a map of overrides
-      const overrides = new Map<string, { enabled: boolean; required_plan: string | null }>()
+      const overrides = new Map<string, boolean>()
       if (flags) {
         for (const flag of flags) {
-          overrides.set(flag.key, {
-            enabled: flag.is_enabled,
-            required_plan: flag.target_plans?.[0] || null,
-          })
+          overrides.set(flag.key, flag.is_enabled)
         }
       }
       
       // Merge hardcoded routes with DB overrides
       const features = SIDEBAR_ROUTES.map(route => {
         const override = overrides.get(route.feature_key)
-        if (override) {
-          return {
-            ...route,
-            enabled: override.enabled,
-            required_plan: override.required_plan,
-          }
-        }
-        return route
+        return override === undefined ? route : { ...route, enabled: override }
       })
       
       return { success: true, data: features }
@@ -287,12 +267,11 @@ export const featureFlagService = {
    * Decides whether a signed-in user may open a route.
    *
    * This used to live in middleware. It cannot any more: the edge runtime has no
-   * database connection, and the answer needs both the feature_flag row and the
-   * user's active subscription. It is called from the (app) layout instead, which
+   * database connection, and the answer needs the feature_flag row. It is called
+   * from the (app) layout instead, which
    * runs on the server for every page under that segment.
    *
-   * Matching is exact, not prefix, which preserves the previous behaviour: gating
-   * /shop did not gate /shop/badges, and each subroute carries its own flag.
+   * Matching is exact, not prefix: turning a route off does not affect its subroutes.
    *
    * Fails OPEN on an unexpected error. That is the deliberate choice for a feature
    * flag: a transient database blip should degrade to "feature visible", not lock
@@ -300,10 +279,8 @@ export const featureFlagService = {
    * being wrong is inverted, fail closed instead.
    */
   async checkRouteAccess(
-    pathname: string,
-    userId: string,
-    userPlan: PlanType
-  ): Promise<{ allowed: true } | { allowed: false; feature: string; reason: 'disabled' | 'plan_required'; requiredPlan: string | null }> {
+    pathname: string
+  ): Promise<{ allowed: true } | { allowed: false; feature: string }> {
     const route = SIDEBAR_ROUTES.find((entry) => entry.route === pathname)
     if (!route) return { allowed: true }
 
@@ -319,34 +296,14 @@ export const featureFlagService = {
 
       const { data: flag } = await supabase
         .from('feature_flag')
-        .select('is_enabled, target_plans')
+        .select('is_enabled')
         .eq('key', route.feature_key)
         .maybeSingle()
 
       // No flag row means the feature is not centrally controlled.
       if (!flag) return { allowed: true }
 
-      if (!flag.is_enabled) {
-        return {
-          allowed: false,
-          feature: route.feature_name,
-          reason: 'disabled',
-          requiredPlan: null,
-        }
-      }
-
-      const targetPlans: string[] = flag.target_plans ?? []
-      if (targetPlans.length === 0 || targetPlans.includes(userPlan)) {
-        return { allowed: true }
-      }
-
-      return {
-        allowed: false,
-        feature: route.feature_name,
-        reason: 'plan_required',
-        // Lowest tier that would grant access, so the upsell names one plan.
-        requiredPlan: targetPlans.includes('pro') ? 'pro' : targetPlans[0] ?? null,
-      }
+      return flag.is_enabled ? { allowed: true } : { allowed: false, feature: route.feature_name }
     } catch (error) {
       console.error('Error checking route access:', error)
       return { allowed: true }
@@ -354,10 +311,9 @@ export const featureFlagService = {
   },
 
   /**
-   * Check if user has access to a feature
-   * V2: Checks feature_flag table and user's plan
+   * Check if a feature is switched on
    */
-  async checkAccess(featureKey: string, userId?: string): Promise<ServiceResult<{ hasAccess: boolean; reason?: string }>> {
+  async checkAccess(featureKey: string): Promise<ServiceResult<{ hasAccess: boolean; reason?: string }>> {
     try {
       const supabase = getServiceClient()
       
@@ -378,32 +334,7 @@ export const featureFlagService = {
         return { success: true, data: { hasAccess: false, reason: 'Feature is disabled' } }
       }
       
-      // If no plan restrictions, allow access
-      if (!flag.target_plans || flag.target_plans.length === 0) {
-        return { success: true, data: { hasAccess: true } }
-      }
-      
-      // If user is not logged in and feature requires a plan
-      if (!userId) {
-        return { success: true, data: { hasAccess: false, reason: 'Login required' } }
-      }
-      
-      // Check user's plan
-      const { data: subscription } = await supabase
-        .from('user_subscription')
-        .select('plan_key')
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .single()
-      
-      const userPlan = subscription?.plan_key || 'free'
-      
-      // Check if user's plan is in target_plans
-      if (flag.target_plans.includes(userPlan)) {
-        return { success: true, data: { hasAccess: true } }
-      }
-      
-      return { success: true, data: { hasAccess: false, reason: `Requires ${flag.target_plans.join(' or ')} plan` } }
+      return { success: true, data: { hasAccess: true } }
     } catch (error) {
       console.error('Error checking feature access:', error)
       // On error, allow access to avoid blocking users

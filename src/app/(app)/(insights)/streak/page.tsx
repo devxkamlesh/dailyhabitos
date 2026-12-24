@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { badgesFor } from '@/lib/badges'
 import { StreakPageSkeleton } from '@/components/features/streak/StreakPageSkeleton'
-import { SuccessAnimation } from '@/components/ui/success-animation'
 import {
-  Flame, Trophy, Gift, Calendar, Target, Zap, Check, Lock, TrendingUp, Award, Star,
+  Flame, Trophy, Calendar, Target, Zap, Check, Lock, TrendingUp, Award, Star,
 } from 'lucide-react'
 
 interface StreakData {
@@ -15,30 +15,9 @@ interface StreakData {
   lastActivityDate: string | null
 }
 
-interface StreakMilestone {
-  days: number
-  reward: string
-  xp: number
-  coins: number
-  claimed: boolean
-}
-
-const STREAK_MILESTONES = [
-  { days: 7, reward: 'Week Warrior', xp: 50, coins: 25 },
-  { days: 14, reward: 'Fortnight Fighter', xp: 100, coins: 50 },
-  { days: 30, reward: 'Monthly Master', xp: 200, coins: 100 },
-  { days: 60, reward: 'Discipline Warrior', xp: 400, coins: 200 },
-  { days: 100, reward: 'Century Champion', xp: 750, coins: 400 },
-  { days: 365, reward: 'Year Legend', xp: 2000, coins: 1000 },
-]
-
 export default function StreakPage() {
   const [loading, setLoading] = useState(true)
   const [streakData, setStreakData] = useState<StreakData | null>(null)
-  const [milestones, setMilestones] = useState<StreakMilestone[]>([])
-  const [claimingMilestone, setClaimingMilestone] = useState<number | null>(null)
-  const [showSuccess, setShowSuccess] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     async function fetchData() {
@@ -64,55 +43,15 @@ export default function StreakPage() {
             perfectDays: realPerfectDays,
             lastActivityDate: data.data?.lastActivityDate || data.data?.last_activity_date || null,
           })
-
-          const milestonesRes = await fetch('/api/streaks/milestones')
-          if (milestonesRes.ok) {
-            const milestonesData = await milestonesRes.json()
-            if (milestonesData.success && milestonesData.data) {
-              const apiMilestones = milestonesData.data as Array<{ milestone: number; xp: number; coins: number; claimed: boolean }>
-              setMilestones(STREAK_MILESTONES.map((m) => {
-                const apiMilestone = apiMilestones.find((am) => am.milestone === m.days)
-                return { ...m, claimed: apiMilestone?.claimed || false }
-              }))
-            } else {
-              setMilestones(STREAK_MILESTONES.map((m) => ({ ...m, claimed: false })))
-            }
-          } else {
-            setMilestones(STREAK_MILESTONES.map((m) => ({ ...m, claimed: false })))
-          }
         }
       } catch (error) {
         console.error('Failed to fetch streak data:', error)
-        setMilestones(STREAK_MILESTONES.map((m) => ({ ...m, claimed: false })))
       } finally {
         setLoading(false)
       }
     }
     fetchData()
   }, [])
-
-  const handleClaimMilestone = async (days: number) => {
-    setClaimingMilestone(days)
-    try {
-      const res = await fetch('/api/streaks/milestones', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ milestone: days }),
-      })
-      if (res.ok) {
-        setMilestones((prev) => prev.map((m) => (m.days === days ? { ...m, claimed: true } : m)))
-        const milestone = milestones.find(m => m.days === days)
-        if (milestone) {
-          setSuccessMessage(`${milestone.reward} unlocked! +${milestone.xp} XP`)
-          setShowSuccess(true)
-        }
-      }
-    } catch (error) {
-      console.error('Failed to claim milestone:', error)
-    } finally {
-      setClaimingMilestone(null)
-    }
-  }
 
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date()
@@ -133,19 +72,12 @@ export default function StreakPage() {
 
   const currentStreak = streakData?.currentStreak || 0
   const longestStreak = streakData?.longestStreak || 0
-  const nextMilestone = milestones.find(m => !m.claimed && currentStreak < m.days)
+  const milestones = badgesFor(longestStreak)
+  const nextMilestone = milestones.find(m => !m.earned)
   const progressToNext = nextMilestone ? (currentStreak / nextMilestone.days) * 100 : 100
 
   return (
-    <>
-      <SuccessAnimation 
-        show={showSuccess} 
-        type="trophy" 
-        message={successMessage}
-        onComplete={() => setShowSuccess(false)}
-        duration={2000}
-      />
-      <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header */}
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
@@ -287,9 +219,9 @@ export default function StreakPage() {
             <Award size={24} className="text-primary" />
           </div>
           <p className="text-3xl font-bold text-foreground">
-            {milestones.filter(m => m.claimed).length}/{milestones.length}
+            {milestones.filter(m => m.earned).length}/{milestones.length}
           </p>
-          <p className="text-sm text-foreground-muted">Milestones</p>
+          <p className="text-sm text-foreground-muted">Badges</p>
         </motion.div>
 
         {/* Next Milestone */}
@@ -302,7 +234,7 @@ export default function StreakPage() {
             className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-5"
           >
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground-muted">NEXT MILESTONE</p>
+              <p className="text-xs font-semibold text-foreground-muted">NEXT BADGE</p>
               <p className="text-2xl font-bold text-primary">{nextMilestone.days - currentStreak}d</p>
             </div>
             <div className="mb-3 h-2 overflow-hidden rounded-full bg-surface">
@@ -313,7 +245,7 @@ export default function StreakPage() {
                 className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
               />
             </div>
-            <p className="text-sm text-foreground-muted">{nextMilestone.reward}</p>
+            <p className="text-sm text-foreground-muted">{nextMilestone.name}</p>
           </motion.div>
         )}
       </div>
@@ -326,14 +258,13 @@ export default function StreakPage() {
         className="rounded-xl border border-border bg-card p-6"
       >
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-foreground">Milestone Rewards</h2>
-          <p className="text-sm text-foreground-muted">Earn XP and coins for maintaining your streak</p>
+          <h2 className="text-2xl font-bold text-foreground">Streak badges</h2>
+          <p className="text-sm text-foreground-muted">You keep a badge once you earn it, even if the streak ends</p>
         </div>
 
         <div className="space-y-3">
           {milestones.map((milestone, index) => {
-            const isReached = currentStreak >= milestone.days
-            const canClaim = isReached && !milestone.claimed
+            const isReached = milestone.earned
             const progress = Math.min(100, (currentStreak / milestone.days) * 100)
 
             return (
@@ -344,14 +275,12 @@ export default function StreakPage() {
                 transition={{ delay: 0.5 + index * 0.05 }}
                 whileHover={{ scale: 1.01 }}
                 className={`relative overflow-hidden rounded-xl border p-4 transition-all ${
-                  milestone.claimed 
+                  isReached 
                     ? 'border-accent-success/30 bg-gradient-to-r from-accent-success/5 to-transparent'
-                    : canClaim 
-                    ? 'border-accent-warning/50 bg-gradient-to-r from-accent-warning/5 to-transparent'
                     : 'border-border bg-surface'
                 }`}
               >
-                {!milestone.claimed && !isReached && (
+                {!isReached && (
                   <motion.div 
                     initial={{ width: 0 }}
                     animate={{ width: `${progress}%` }}
@@ -365,17 +294,13 @@ export default function StreakPage() {
                     <motion.div 
                       whileHover={{ scale: 1.1, rotate: 5 }}
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                        milestone.claimed 
+                        isReached 
                           ? 'bg-accent-success/20' 
-                          : isReached 
-                          ? 'bg-accent-warning/20' 
                           : 'bg-card'
                       }`}
                     >
-                      {milestone.claimed ? (
+                      {isReached ? (
                         <Check size={20} className="text-accent-success" />
-                      ) : isReached ? (
-                        <Gift size={20} className="text-accent-warning" />
                       ) : (
                         <Lock size={20} className="text-foreground-muted" />
                       )}
@@ -383,41 +308,19 @@ export default function StreakPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-bold text-foreground">{milestone.days}d</span>
-                        <span className="text-sm text-foreground-muted">{milestone.reward}</span>
-                      </div>
-                      <div className="mt-1.5 flex gap-2">
-                        <span className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
-                          <Zap size={12} />
-                          {milestone.xp}
-                        </span>
-                        <span className="flex items-center gap-1 rounded bg-accent-warning/10 px-2 py-1 text-xs font-semibold text-accent-warning">
-                          <Trophy size={12} />
-                          {milestone.coins}
-                        </span>
+                        <span className="text-sm text-foreground-muted">{milestone.name}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex shrink-0 items-center">
-                    {!milestone.claimed && !isReached && (
-                      <span className="text-sm font-medium text-foreground-muted">{milestone.days - currentStreak}d</span>
-                    )}
-                    {canClaim && (
-                      <motion.button 
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleClaimMilestone(milestone.days)} 
-                        disabled={claimingMilestone === milestone.days}
-                        className="rounded-lg bg-gradient-to-r from-accent-warning to-accent-warning/80 px-5 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
-                      >
-                        {claimingMilestone === milestone.days ? 'Claiming...' : 'Claim'}
-                      </motion.button>
-                    )}
-                    {milestone.claimed && (
+                    {isReached ? (
                       <div className="flex items-center gap-1.5 rounded bg-accent-success/10 px-3 py-1.5">
                         <Check size={14} className="text-accent-success" />
-                        <span className="text-sm font-semibold text-accent-success">Claimed</span>
+                        <span className="text-sm font-semibold text-accent-success">Earned</span>
                       </div>
+                    ) : (
+                      <span className="text-sm font-medium text-foreground-muted">{milestone.days - currentStreak}d</span>
                     )}
                   </div>
                 </div>
@@ -455,13 +358,12 @@ export default function StreakPage() {
           >
             <Trophy size={20} className="mt-0.5 shrink-0 text-accent-warning" />
             <div>
-              <p className="text-sm font-semibold text-foreground">Claim rewards</p>
-              <p className="text-xs text-foreground-muted">Don't forget XP & coins</p>
+              <p className="text-sm font-semibold text-foreground">Come back after a miss</p>
+              <p className="text-xs text-foreground-muted">One missed day does not undo the work</p>
             </div>
           </motion.div>
         </div>
       </motion.div>
     </div>
-    </>
   )
 }

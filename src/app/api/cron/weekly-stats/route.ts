@@ -35,12 +35,6 @@ export async function POST(request: NextRequest) {
       userCompletions.set(c.user_id, (userCompletions.get(c.user_id) || 0) + 1)
     }
 
-    // Get top 10 users for leaderboard
-    const leaderboard = [...userCompletions.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([userId, count], rank) => ({ userId, count, rank: rank + 1 }))
-
     // Store weekly stats (you might want a dedicated table for this)
     // For now, we'll just return the calculated stats
 
@@ -58,7 +52,6 @@ export async function POST(request: NextRequest) {
         activeUsers,
         avgCompletionsPerUser,
       },
-      leaderboard,
     })
   } catch (error) {
     console.error('Weekly stats cron error:', error)

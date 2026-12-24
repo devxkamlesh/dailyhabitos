@@ -6,9 +6,7 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import {
   Bell,
   Flame,
-  Users,
   Trophy,
-  ArrowUp,
   Sparkles,
   Inbox,
   Settings,
@@ -17,15 +15,13 @@ import {
   Trash2,
 } from 'lucide-react'
 
-type NotificationFilter = 'all' | 'habits' | 'social' | 'achievements' | 'system'
+type NotificationFilter = 'all' | 'habits' | 'achievements' | 'system'
 
 const getNotificationIcon = (type: string) => {
   const icons: Record<string, React.ReactNode> = {
     habit_reminder: <Bell className="h-5 w-5 text-primary" />,
     streak_warning: <Flame className="h-5 w-5 text-accent-warning" />,
-    friend_request: <Users className="h-5 w-5 text-primary" />,
     achievement: <Trophy className="h-5 w-5 text-accent-warning" />,
-    level_up: <ArrowUp className="h-5 w-5 text-accent-success" />,
     system: <Sparkles className="h-5 w-5 text-accent-purple" />,
   }
   return icons[type] || <Bell className="h-5 w-5 text-foreground-muted" />
@@ -47,8 +43,7 @@ export default function NotificationsPage() {
   const filteredNotifications = notifications.filter((n) => {
     if (filter === 'all') return true
     if (filter === 'habits') return n.type === 'habit_reminder' || n.type === 'streak_warning'
-    if (filter === 'social') return n.type === 'friend_request'
-    if (filter === 'achievements') return n.type === 'achievement' || n.type === 'level_up'
+    if (filter === 'achievements') return n.type === 'achievement'
     if (filter === 'system') return n.type === 'system'
     return true
   })
@@ -77,7 +72,6 @@ export default function NotificationsPage() {
   const filters: { id: NotificationFilter; label: string; icon: React.ReactNode }[] = [
     { id: 'all', label: 'All', icon: <Inbox className="h-4 w-4" /> },
     { id: 'habits', label: 'Habits', icon: <Bell className="h-4 w-4" /> },
-    { id: 'social', label: 'Social', icon: <Users className="h-4 w-4" /> },
     { id: 'achievements', label: 'Achievements', icon: <Trophy className="h-4 w-4" /> },
     { id: 'system', label: 'System', icon: <Settings className="h-4 w-4" /> },
   ]

@@ -1,7 +1,7 @@
 # 📚 Habitos — Documentation
 
 A focused habit tracker built with **Next.js 16** and **Supabase**. Track habits,
-run focus sessions, earn XP/badges, keep streaks, and manage everything from a
+run focus sessions, keep streaks, earn badges, and manage everything from a
 full admin panel.
 
 > This documentation was rebuilt from scratch to reflect the **current** state of

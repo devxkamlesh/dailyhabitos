@@ -69,7 +69,7 @@ export default function ComponentShowcase() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="p-5 bg-surface rounded-2xl"><h3 className="text-base font-semibold text-foreground mb-1">Basic Card</h3><p className="text-sm text-foreground-muted">Simple container with padding.</p></div>
             <div className="p-5 bg-surface rounded-2xl"><div className="w-10 h-10 bg-primary/15 rounded-xl flex items-center justify-center mb-3"><Calendar className="text-primary" size={20} /></div><h3 className="text-base font-semibold text-foreground mb-1">Calendar</h3><p className="text-sm text-foreground-muted">View your schedule</p></div>
-            <div className="p-5 bg-surface rounded-2xl"><p className="text-sm text-foreground-muted mb-1">Total XP</p><p className="text-3xl font-bold text-foreground">12,450</p><p className="text-sm text-accent-success mt-2">+8% from last week</p></div>
+            <div className="p-5 bg-surface rounded-2xl"><p className="text-sm text-foreground-muted mb-1">Total ticks</p><p className="text-3xl font-bold text-foreground">12,450</p><p className="text-sm text-accent-success mt-2">+8% from last week</p></div>
           </div>
           <Card title="Inset Grouped Style">
             <div className="bg-surface rounded-xl overflow-hidden divide-y divide-border">

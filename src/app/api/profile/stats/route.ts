@@ -41,10 +41,6 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Calculate level from XP
-    const totalXp = result.data?.total_xp || 0
-    const level = Math.floor(totalXp / 100) + 1
-
     // Calculate completion rate
     const completionRate = result.data?.total_completions && result.data?.total_habits
       ? Math.round((result.data.total_completions / (result.data.total_habits * 30)) * 100)
@@ -55,7 +51,6 @@ export async function GET(request: NextRequest) {
         success: true,
         data: {
           ...result.data,
-          level,
           completion_rate: Math.min(completionRate, 100),
         },
       },

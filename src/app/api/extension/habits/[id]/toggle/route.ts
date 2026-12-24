@@ -56,7 +56,6 @@ export async function POST(
           user_id: user.id,
           completion_date: today,
           value,
-          xp_earned: 10,
         }, {
           onConflict: 'habit_id,completion_date'
         })

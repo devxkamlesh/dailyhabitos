@@ -6,7 +6,6 @@
  * - Validates session ownership
  * - Validates minimum elapsed time (server-side)
  * - Idempotent - safe to call multiple times
- * - NO XP awarded here (XP comes from habit completion only)
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -49,10 +48,9 @@ export async function POST(
       data: {
         session: result.session,
         alreadyCompleted: result.alreadyCompleted,
-        xpEarned: 0,
         message: result.alreadyCompleted
           ? 'Session was already completed'
-          : 'Focus session completed! Complete a habit to earn XP.',
+          : 'Focus session completed!',
       },
     })
   } catch (error) {

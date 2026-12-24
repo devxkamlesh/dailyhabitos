@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
-import { Users, Target, CheckCircle, TrendingUp, DollarSign, Calendar, ArrowUp, ArrowDown, Activity, RefreshCw } from 'lucide-react'
+import { Users, Target, CheckCircle, TrendingUp, ArrowUp, ArrowDown, Activity, RefreshCw } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 interface Analytics {
@@ -10,7 +10,6 @@ interface Analytics {
     new_today: number
     new_week: number
     new_month: number
-    by_plan: Record<string, number>
   }
   habits: {
     total: number
@@ -19,12 +18,6 @@ interface Analytics {
     completions_week: number
     completions_month: number
     avg_per_user: number
-  }
-  revenue: {
-    total: number
-    this_month: number
-    last_month: number
-    by_plan: Record<string, number>
   }
 }
 
@@ -192,7 +185,6 @@ export default function AnalyticsPage() {
     total: percentAreaData.reduce((s, d) => s + d.total, 0),
   }), [percentAreaData])
 
-  const revenueGrowth = analytics?.revenue ? ((analytics.revenue.this_month - analytics.revenue.last_month) / (analytics.revenue.last_month || 1) * 100).toFixed(1) : '0'
 
   const StatCard = ({ title, value, subtitle, icon: Icon, color, trend }: {
     title: string; value: string | number; subtitle?: string; icon: React.ComponentType<{ className?: string }>; color: string; trend?: { value: number; label: string }
@@ -267,34 +259,6 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Plan Distribution */}
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-semibold text-foreground mb-4">Plan Distribution</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="p-4 rounded-lg bg-gray-500/10">
-            <p className="text-sm text-foreground-muted">Free Users</p>
-            <p className="text-2xl font-bold text-gray-400">{analytics?.users.by_plan?.free || 0}</p>
-            <div className="mt-2 h-2 bg-gray-700 rounded-full overflow-hidden">
-              <div className="h-full bg-gray-400 rounded-full" style={{ width: `${((analytics?.users.by_plan?.free || 0) / (analytics?.users.total || 1)) * 100}%` }} />
-            </div>
-          </div>
-          <div className="p-4 rounded-lg bg-blue-500/10">
-            <p className="text-sm text-foreground-muted">Pro Users</p>
-            <p className="text-2xl font-bold text-blue-400">{analytics?.users.by_plan?.pro || 0}</p>
-            <div className="mt-2 h-2 bg-blue-900 rounded-full overflow-hidden">
-              <div className="h-full bg-blue-400 rounded-full" style={{ width: `${((analytics?.users.by_plan?.pro || 0) / (analytics?.users.total || 1)) * 100}%` }} />
-            </div>
-          </div>
-          <div className="p-4 rounded-lg bg-amber-500/10">
-            <p className="text-sm text-foreground-muted">Premium Users</p>
-            <p className="text-2xl font-bold text-amber-400">{analytics?.users.by_plan?.premium || 0}</p>
-            <div className="mt-2 h-2 bg-amber-900 rounded-full overflow-hidden">
-              <div className="h-full bg-amber-400 rounded-full" style={{ width: `${((analytics?.users.by_plan?.premium || 0) / (analytics?.users.total || 1)) * 100}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* API Activity Chart */}
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="flex items-center justify-between mb-6">
@@ -362,17 +326,6 @@ export default function AnalyticsPage() {
           <StatCard title="Active Habits" value={analytics?.habits.active || 0} icon={Target} color="text-green-400" />
           <StatCard title="Completions Today" value={analytics?.habits.completions_today || 0} icon={CheckCircle} color="text-blue-400" />
           <StatCard title="Avg Habits/User" value={analytics?.habits.avg_per_user || 0} icon={TrendingUp} color="text-orange-400" />
-        </div>
-      </div>
-
-      {/* Revenue Stats */}
-      <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">Revenue Metrics</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <StatCard title="Total Revenue" value={`₹${analytics?.revenue.total || 0}`} icon={DollarSign} color="text-emerald-400" />
-          <StatCard title="This Month" value={`₹${analytics?.revenue.this_month || 0}`} icon={Calendar} color="text-blue-400" trend={{ value: parseFloat(revenueGrowth), label: 'vs last month' }} />
-          <StatCard title="Last Month" value={`₹${analytics?.revenue.last_month || 0}`} icon={Calendar} color="text-gray-400" />
-          <StatCard title="Pro Revenue" value={`₹${analytics?.revenue.by_plan?.pro || 0}`} subtitle={`Premium: ₹${analytics?.revenue.by_plan?.premium || 0}`} icon={DollarSign} color="text-amber-400" />
         </div>
       </div>
     </div>

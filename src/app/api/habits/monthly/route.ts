@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
     console.log('[Monthly API] Fetching habits for user:', userId)
     const { data: habits, error: habitsError } = await supabase
       .from('habit')
-      .select('id, name, icon, color, category, type, target_value, target_unit, xp_reward, requires_focus')
+      .select('id, name, icon, color, category, type, target_value, target_unit, requires_focus')
       .eq('user_id', userId)
       .eq('is_active', true)
       .eq('is_deleted', false)
@@ -240,7 +240,7 @@ export async function POST(request: NextRequest) {
     // Verify habit belongs to user
     const { data: habit, error: habitError } = await supabase
       .from('habit')
-      .select('id, name, xp_reward, requires_focus')
+      .select('id, name, requires_focus')
       .eq('id', habitId)
       .eq('user_id', userId)
       .single()
@@ -288,7 +288,6 @@ export async function POST(request: NextRequest) {
           user_id: userId,
           completion_date: date,
           value,
-          xp_earned: habit.xp_reward || 10,
           source: 'manual',
         })
 
@@ -302,7 +301,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        data: { completed: true, date, habitId, xp_earned: habit.xp_reward || 10 }
+        data: { completed: true, date, habitId }
       }, { headers: getRateLimitHeaders(rateLimitResult) })
     }
   } catch (error) {

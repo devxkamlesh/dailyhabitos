@@ -16,9 +16,9 @@ import { BreadcrumbSchema } from '@/components/seo/BreadcrumbSchema';
  */
 
 const HIGHLIGHTS = [
-  { icon: CalendarCheck, title: 'Daily streaks', body: 'Track habits and tasks in one place.' },
-  { icon: Flame, title: 'Focus sessions', body: 'Timed deep work with XP for finishing.' },
-  { icon: Trophy, title: 'Levels and badges', body: 'Progress you can actually see.' },
+  { icon: CalendarCheck, title: 'Daily streaks', body: 'Rest days never break one.' },
+  { icon: Flame, title: 'Focus sessions', body: 'Timed deep work, linked to your habits.' },
+  { icon: Trophy, title: 'Six streak badges', body: 'Progress you can actually see.' },
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -49,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 The system does the remembering.
               </h2>
               <p className="text-[15px] leading-relaxed text-foreground-muted">
-                Habits, tasks, focus timers, journalling and progress, in one place.
+                Habits, focus timers, journalling and progress, in one place.
               </p>
             </div>
 

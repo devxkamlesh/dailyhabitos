@@ -26,16 +26,12 @@ export async function GET(request: NextRequest) {
     weekAgo.setDate(weekAgo.getDate() - 7)
     const startOfWeek = weekAgo.toISOString()
     
-    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString()
-    const startOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1).toISOString()
-    const endOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0).toISOString()
 
     // Initialize metrics with defaults
     type HealthStatus = 'healthy' | 'degraded' | 'down'
     const metrics = {
-      users: { total: 0, activeToday: 0, newThisWeek: 0, proUsers: 0, premiumUsers: 0, bannedUsers: 0, trend: 0 },
+      users: { total: 0, activeToday: 0, newThisWeek: 0, bannedUsers: 0, trend: 0 },
       habits: { total: 0, completionsToday: 0, completionsThisWeek: 0, avgCompletionRate: 0, trend: 0 },
-      revenue: { total: 0, thisMonth: 0, lastMonth: 0, pendingOrders: 0, trend: 0 },
       engagement: { dailyActiveUsers: 0, weeklyActiveUsers: 0, avgSessionDuration: 0, focusSessionsToday: 0 },
       system: { apiHealth: 'healthy' as HealthStatus, dbHealth: 'healthy' as HealthStatus, errorRate: 0, avgResponseTime: 0 },
       moderation: { pendingReports: 0, pendingContacts: 0, pendingFeedback: 0 },
@@ -48,15 +44,6 @@ export async function GET(request: NextRequest) {
     const { count: newUsers } = await supabase.from('user').select('*', { count: 'exact', head: true })
       .gte('created_at', startOfWeek)
     metrics.users.newThisWeek = newUsers || 0
-
-    // Subscriptions
-    const { count: proUsers } = await supabase.from('user_subscription').select('*', { count: 'exact', head: true })
-      .eq('plan_key', 'pro').eq('status', 'active')
-    metrics.users.proUsers = proUsers || 0
-
-    const { count: premiumUsers } = await supabase.from('user_subscription').select('*', { count: 'exact', head: true })
-      .eq('plan_key', 'premium').eq('status', 'active')
-    metrics.users.premiumUsers = premiumUsers || 0
 
     // Banned users
     try {
@@ -76,26 +63,6 @@ export async function GET(request: NextRequest) {
     const { count: completionsWeek } = await supabase.from('habit_completion').select('*', { count: 'exact', head: true })
       .gte('completion_date', startOfWeek.split('T')[0])
     metrics.habits.completionsThisWeek = completionsWeek || 0
-
-    // Revenue
-    const { data: allOrders } = await supabase.from('payment_order').select('amount').eq('status', 'paid')
-    metrics.revenue.total = allOrders?.reduce((sum, o) => sum + (o.amount || 0), 0) || 0
-
-    const { data: monthOrders } = await supabase.from('payment_order').select('amount').eq('status', 'paid')
-      .gte('created_at', startOfMonth)
-    metrics.revenue.thisMonth = monthOrders?.reduce((sum, o) => sum + (o.amount || 0), 0) || 0
-
-    const { data: lastMonthOrders } = await supabase.from('payment_order').select('amount').eq('status', 'paid')
-      .gte('created_at', startOfLastMonth).lte('created_at', endOfLastMonth)
-    metrics.revenue.lastMonth = lastMonthOrders?.reduce((sum, o) => sum + (o.amount || 0), 0) || 0
-
-    if (metrics.revenue.lastMonth > 0) {
-      metrics.revenue.trend = ((metrics.revenue.thisMonth - metrics.revenue.lastMonth) / metrics.revenue.lastMonth) * 100
-    }
-
-    const { count: pendingOrders } = await supabase.from('payment_order').select('*', { count: 'exact', head: true })
-      .eq('status', 'created')
-    metrics.revenue.pendingOrders = pendingOrders || 0
 
     // Engagement
     try {

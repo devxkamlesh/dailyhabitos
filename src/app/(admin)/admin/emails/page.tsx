@@ -115,8 +115,6 @@ export default function EmailTemplatesPage() {
     { key: 'streak_reminder', name: 'Streak Reminder', subject: 'Don\'t lose your streak!' },
     { key: 'weekly_summary', name: 'Weekly Summary', subject: 'Your weekly progress' },
     { key: 'achievement_unlocked', name: 'Achievement Unlocked', subject: 'You earned a new badge!' },
-    { key: 'subscription_confirmed', name: 'Subscription Confirmed', subject: 'Welcome to Pro!' },
-    { key: 'subscription_expiring', name: 'Subscription Expiring', subject: 'Your subscription is expiring' },
   ]
 
   const filteredTemplates = templates.filter(t =>

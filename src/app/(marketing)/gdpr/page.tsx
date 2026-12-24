@@ -175,11 +175,6 @@ export default function GDPRPage() {
                     <td className="py-3 px-4 text-foreground-muted">Core service</td>
                   </tr>
                   <tr>
-                    <td className="py-3 px-4 text-foreground">Payment Data</td>
-                    <td className="py-3 px-4 text-foreground-muted">Transaction IDs (no card details)</td>
-                    <td className="py-3 px-4 text-foreground-muted">Billing</td>
-                  </tr>
-                  <tr>
                     <td className="py-3 px-4 text-foreground">Technical Data</td>
                     <td className="py-3 px-4 text-foreground-muted">IP address, device info, logs</td>
                     <td className="py-3 px-4 text-foreground-muted">Security & analytics</td>

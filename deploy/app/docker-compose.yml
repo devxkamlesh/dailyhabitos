@@ -16,7 +16,7 @@
 # the NEXT_PUBLIC_* build arguments get their values, while env_file: sets the
 # variables inside the running container. Omit --env-file and the build arguments
 # come out empty, which silently ships a bundle whose client-side Google client
-# id and Razorpay key are blank.
+# id is blank.
 name: dailyhabitos-app
 
 services:
@@ -34,7 +34,6 @@ services:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://dailyhabitos.online}
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
         NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY:-}
-        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${NEXT_PUBLIC_RAZORPAY_KEY_ID:-}
         NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
         NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
         NEXT_PUBLIC_TRACKING_ENABLED: ${NEXT_PUBLIC_TRACKING_ENABLED:-true}

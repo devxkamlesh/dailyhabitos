@@ -77,8 +77,8 @@ export async function queryOne<T extends QueryResultRow = QueryResultRow>(
 /**
  * Runs a callback inside a transaction, rolling back on any throw.
  *
- * Used by signup, which must create the auth user, the profile rows, and the
- * reward balance as one unit: a half-created account is worse than a failed one.
+ * Used by signup, which must create the auth user, and the profile rows
+ * as one unit: a half-created account is worse than a failed one.
  */
 export async function transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await getPool().connect()

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { HabitWithStatus } from '@/types/database'
 import * as LucideIcons from 'lucide-react'
 import {
-  Minus, Plus, Target, Timer, Zap, Flame, Edit2, Trash2,
+  Minus, Plus, Target, Timer, Flame, Edit2, Trash2,
   CheckCircle2, Clock, RotateCcw, MoreHorizontal,
 } from 'lucide-react'
 import { categoryIcons, categoryColors } from './habitCardConfig'
@@ -128,7 +128,6 @@ export function HabitCard({ habit, onComplete, onEdit, onDelete, onToggle }: Hab
         {/* Footer */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 text-xs text-foreground-muted">
-            <span className="flex items-center gap-1"><Zap size={12} className="text-primary" />{habit.requires_focus ? 20 : habit.xp_reward || 10} XP</span>
             {habit.requires_focus && <span className="flex items-center gap-1"><Timer size={12} className="text-blue-500" />{habit.target_value || 25}m</span>}
           </div>
 

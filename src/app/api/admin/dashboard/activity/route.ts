@@ -25,21 +25,6 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(3)
 
-    // Get recent orders
-    const { data: recentOrders } = await supabase
-      .from('payment_order')
-      .select('id, amount, status, plan_key, created_at')
-      .order('created_at', { ascending: false })
-      .limit(3)
-
-    // Get recent subscriptions
-    const { data: recentSubs } = await supabase
-      .from('user_subscription')
-      .select('id, plan_key, status, created_at')
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(3)
-
     const formatTime = (date: string) => {
       const d = new Date(date)
       const now = new Date()
@@ -68,28 +53,6 @@ export async function GET(request: NextRequest) {
         message: `New user signed up: ${user.email?.split('@')[0]}***`,
         time: formatTime(user.created_at),
         color: 'bg-blue-500/20',
-      })
-    })
-
-    // Add orders
-    recentOrders?.forEach(order => {
-      activity.push({
-        id: `order-${order.id}`,
-        type: 'order',
-        message: `Order ${order.status}: ₹${order.amount} (${order.plan_key})`,
-        time: formatTime(order.created_at),
-        color: order.status === 'paid' ? 'bg-green-500/20' : 'bg-yellow-500/20',
-      })
-    })
-
-    // Add subscriptions
-    recentSubs?.forEach(sub => {
-      activity.push({
-        id: `sub-${sub.id}`,
-        type: 'subscription',
-        message: `New ${sub.plan_key} subscription activated`,
-        time: formatTime(sub.created_at),
-        color: 'bg-purple-500/20',
       })
     })
 

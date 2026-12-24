@@ -24,7 +24,7 @@ const habitFeatures = [
   {
     icon: CheckCircle,
     title: 'Unlimited Habits',
-    description: 'Track as many habits as you want. No limits on the free plan.',
+    description: 'Track as many habits as you want. There is no limit.',
   },
   {
     icon: Calendar,
@@ -49,7 +49,7 @@ const habitFeatures = [
   {
     icon: Palette,
     title: 'Custom Icons & Colors',
-    description: 'Personalize each habit with icons and colors (Pro+).',
+    description: 'Personalize each habit with icons and colors.',
   },
   {
     icon: BarChart3,
@@ -65,7 +65,7 @@ const habitFeatures = [
 
 const benefits = [
   { icon: Zap, text: 'Build habits 3x faster with our proven system' },
-  { icon: Trophy, text: 'Earn XP and level up as you complete habits' },
+  { icon: Trophy, text: 'Earn a badge at 7, 14, 30, 60, 100 and 365 days' },
   { icon: Star, text: 'Consistency Score™ rewards progress, not perfection' },
   { icon: Clock, text: 'Takes less than 30 seconds to log your habits' },
 ]

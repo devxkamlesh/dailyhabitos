@@ -8,7 +8,6 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import {
   ArrowLeft,
   Flame,
-  Zap,
   Calendar,
   Target,
   Timer,
@@ -115,7 +114,7 @@ export default function HabitDetailPage({ params }: PageProps) {
         </button>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => router.push(`/habits/${id}/edit`)}
+            onClick={() => router.push(`/habits?edit=${id}`)}
             className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-surface"
           >
             <Edit2 size={16} />
@@ -163,16 +162,6 @@ export default function HabitDetailPage({ params }: PageProps) {
                 <Calendar size={16} />
                 {habit.frequency}
               </span>
-              <span className="flex items-center gap-1">
-                <Zap size={16} className="text-primary" />
-                {habit.requires_focus ? 20 : habit.xp_reward} XP
-              </span>
-              {habit.requires_focus && (
-                <span className="flex items-center gap-1">
-                  <span className="text-yellow-500">🪙</span>
-                  +{habit.focus_coins_reward} coins
-                </span>
-              )}
             </div>
             {habit.tags && habit.tags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -191,7 +180,7 @@ export default function HabitDetailPage({ params }: PageProps) {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-2 text-sm text-foreground-muted">
             <Flame size={16} className="text-orange-500" />
@@ -219,14 +208,6 @@ export default function HabitDetailPage({ params }: PageProps) {
           <div className="text-xs text-foreground-muted">times</div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-sm text-foreground-muted">
-            <Zap size={16} className="text-yellow-500" />
-            Total XP
-          </div>
-          <div className="mt-2 text-2xl font-bold text-yellow-500">{habit.total_xp_earned}</div>
-          <div className="text-xs text-foreground-muted">XP earned</div>
-        </div>
       </div>
 
       {/* Recent History */}
@@ -260,20 +241,6 @@ export default function HabitDetailPage({ params }: PageProps) {
                     )}
                   </div>
                 </div>
-                {log.completed && (
-                  <div className="flex items-center gap-2 text-xs text-foreground-muted">
-                    <span className="flex items-center gap-1">
-                      <Zap size={12} className="text-primary" />
-                      +{log.xp_earned} XP
-                    </span>
-                    {log.coins_earned > 0 && (
-                      <span className="flex items-center gap-1">
-                        <span className="text-yellow-500">🪙</span>
-                        +{log.coins_earned}
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </div>

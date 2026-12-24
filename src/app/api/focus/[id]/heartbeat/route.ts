@@ -79,7 +79,6 @@ export async function POST(
         .update({
           ended_at: now.toISOString(),
           status: 'abandoned',
-          xp_earned: 0,
         })
         .eq('id', sessionId)
 

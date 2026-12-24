@@ -16,7 +16,6 @@
  * - habits → habit
  * - habit_logs → habit_completion
  * - profiles → user + user_profile
- * - user_rewards → reward_balance
  */
 
 import { getServiceClient } from '@/lib/db/server'
@@ -185,7 +184,7 @@ export const habitService = {
       const { data: completions, error: completionsError } = habitIds.length > 0
         ? await supabase
             .from('habit_completion')
-            .select('habit_id, id, value, notes, xp_earned, completed_at')
+            .select('habit_id, id, value, notes, completed_at')
             .eq('user_id', userId)
             .in('habit_id', habitIds)
             .eq('completion_date', today)
@@ -248,7 +247,7 @@ export const habitService = {
 
   /**
    * Create a new habit
-   * V2: Uses 'habit' table, 'user' + 'user_profile' for profile, 'reward_balance' for rewards
+   * V2: Uses 'habit' table, 'user' + 'user_profile' for profile and settings
    */
   async create(userId: string, input: unknown): Promise<ServiceResult<Habit>> {
     const validation = validate(createHabitSchema, input)
@@ -306,15 +305,6 @@ export const habitService = {
             updated_at: new Date().toISOString(),
           }, { onConflict: 'user_id' })
           
-          // V2: Create reward_balance
-          await supabase.from('reward_balance').upsert({
-            user_id: userId,
-            xp: 0,
-            total_xp: 0,
-            coins: 0,
-            gems: 0,
-            level: 1,
-          }, { onConflict: 'user_id' })
         } else {
           return { success: false, error: 'User profile not found. Please try logging out and back in.' }
         }
@@ -330,7 +320,6 @@ export const habitService = {
           type: habitData.type,
           target_value: habitData.target_value || null,
           target_unit: habitData.target_unit || null,
-          xp_reward: habitData.xp_reward,
           frequency: habitData.frequency,
           days_of_week: habitData.days_of_week,
           start_time: habitData.start_time || null,
@@ -395,7 +384,6 @@ export const habitService = {
         // Auto-update focus settings if unit changes to/from minutes
         updateData.requires_focus = habitData.target_unit === 'minutes'
       }
-      if (habitData.xp_reward !== undefined) updateData.xp_reward = habitData.xp_reward
       if (habitData.frequency !== undefined) updateData.frequency = habitData.frequency
       if (habitData.days_of_week !== undefined) updateData.days_of_week = habitData.days_of_week
       if (habitData.start_time !== undefined) updateData.start_time = habitData.start_time
@@ -500,10 +488,7 @@ export const habitService = {
   /**
    * Complete a habit for today
    * Focus habits can ONLY be completed via focus source
-   * V2: Uses habit_completion table, habit_streak table, add_reward function
-   * 
-   * IDEMPOTENCY: If habit was already completed today with XP awarded,
-   * subsequent calls will NOT award additional XP (prevents double XP exploit)
+   * V2: Uses habit_completion and habit_streak tables. Calling it twice in a day is safe.
    */
   async complete(
     habitId: string,
@@ -544,7 +529,6 @@ export const habitService = {
       }
 
       // FOCUS SESSION VALIDATION: Verify a completed focus session exists when source='focus'
-      // SECURITY FIX: Now checks for UNUSED focus sessions to prevent XP farming
       // Each focus session can only be used to complete ONE habit
       if (source === 'focus') {
         const todayStart = new Date()
@@ -618,17 +602,17 @@ export const habitService = {
         completionData.focus_session_id = availableSession.id
       }
 
-      // IDEMPOTENCY CHECK: Check if already completed today with XP awarded
+      // IDEMPOTENCY CHECK: Check if already completed today
       const { data: existingCompletion } = await supabase
         .from('habit_completion')
-        .select('id, xp_earned, coins_earned, focus_session_id')
+        .select('id, focus_session_id')
         .eq('habit_id', habitId)
         .eq('user_id', userId)
         .eq('completion_date', today)
         .single()
 
-      // If already completed with XP, return success without awarding more
-      if (existingCompletion && existingCompletion.xp_earned > 0) {
+      // A numeric habit can still be updated with a new value.
+      if (existingCompletion && habit.type !== 'numeric') {
         // Get current streak from habit_streak table
         const { data: streakData } = await supabase
           .from('habit_streak')
@@ -641,9 +625,6 @@ export const habitService = {
           data: {
             success: true,
             completed: true,
-            xp_earned: 0, // No additional XP
-            coins_earned: 0, // No additional coins
-            streak_bonus: 0,
             new_streak: streakData?.current_streak || 0,
             log_id: existingCompletion.id,
             already_completed: true, // Flag to indicate idempotent response
@@ -693,19 +674,6 @@ export const habitService = {
       const streakResult = Array.isArray(streakRows) ? streakRows[0] : streakRows
 
       const newStreak = (streakResult as any)?.new_streak || currentStreak?.current_streak || 1
-      const newLongestStreak = (streakResult as any)?.longest_streak || currentStreak?.longest_streak || 1
-
-      // Calculate XP (Focus habits get 2x = 20 XP)
-      let xpEarned = habit.requires_focus ? 20 : habit.xp_reward
-      let streakBonus = 0
-      let coinsEarned = 0
-
-      // Streak bonus (every 7 days = +5 XP)
-      if (completed && newStreak > 0 && newStreak % 7 === 0) {
-        streakBonus = Math.floor(newStreak / 7) * 5
-        xpEarned += streakBonus
-        coinsEarned = 1 // Bonus coin for weekly streak
-      }
 
       // V2: Insert into habit_completion (all records are completions, no 'completed' column)
       // Uses upsert with unique constraint on (user_id, habit_id, completion_date) to prevent race conditions
@@ -719,9 +687,6 @@ export const habitService = {
             value: completionData.value || null,
             notes: completionData.notes || null,
             source: source,
-            xp_earned: xpEarned,
-            coins_earned: coinsEarned,
-            streak_bonus: streakBonus,
             // @ts-expect-error - focus_session_id is dynamically added for focus source
             focus_session_id: completionData.focus_session_id || null,
           },
@@ -735,105 +700,14 @@ export const habitService = {
       // NOTE: Streak update is now handled by atomic function above
       // No need to manually update habit_streak table
 
-      // V2: Award XP using add_reward function (with fallback)
-      if (xpEarned > 0) {
-        const { error: xpError } = await supabase.rpc('add_reward', {
-          p_user_id: userId,
-          p_currency: 'xp',
-          p_amount: xpEarned,
-          p_source_type: 'habit_completion',
-          p_source_id: completion.id,
-          p_description: `Completed habit: ${habit.name}`,
-        })
-        if (xpError) {
-          console.error('Error awarding XP via RPC:', xpError)
-          // Fallback: Update reward_balance directly
-          const { data: currentBalance } = await supabase
-            .from('reward_balance')
-            .select('xp, total_xp')
-            .eq('user_id', userId)
-            .single()
-          
-          if (currentBalance) {
-            await supabase
-              .from('reward_balance')
-              .update({
-                xp: (currentBalance.xp || 0) + xpEarned,
-                total_xp: (currentBalance.total_xp || 0) + xpEarned,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('user_id', userId)
-          }
-        }
-      }
-
-      // V2: Award coins using add_reward function (with fallback)
-      if (coinsEarned > 0) {
-        const { error: coinsError } = await supabase.rpc('add_reward', {
-          p_user_id: userId,
-          p_currency: 'coins',
-          p_amount: coinsEarned,
-          p_source_type: 'habit_completion',
-          p_source_id: completion.id,
-          p_description: `Streak bonus for habit: ${habit.name}`,
-        })
-        if (coinsError) {
-          console.error('Error awarding coins via RPC:', coinsError)
-          // Fallback: Update reward_balance directly
-          const { data: currentBalance } = await supabase
-            .from('reward_balance')
-            .select('coins')
-            .eq('user_id', userId)
-            .single()
-          
-          if (currentBalance) {
-            await supabase
-              .from('reward_balance')
-              .update({
-                coins: (currentBalance.coins || 0) + coinsEarned,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('user_id', userId)
-          }
-        }
-      }
-
-      // CRITICAL FIX: Check for perfect day and update streak milestones
-      // This was missing - updateStreak() was never called!
-      const { data: allHabits } = await supabase
-        .from('habit')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('is_active', true)
-        .eq('is_deleted', false)
-
-      const { data: todayCompletions } = await supabase
-        .from('habit_completion')
-        .select('habit_id')
-        .eq('user_id', userId)
-        .eq('completion_date', today)
-
-      const isPerfectDay = allHabits && todayCompletions && 
-        allHabits.length > 0 && 
-        todayCompletions.length >= allHabits.length
-
-      // Import streakService dynamically to avoid circular dependency
-      const { streakService } = await import('./streak-service')
-      const streakUpdate = await streakService.updateStreak(userId, isPerfectDay || false)
-      
-      // Log new milestones for potential notifications
-      if (streakUpdate.success && streakUpdate.data?.newMilestones && streakUpdate.data.newMilestones.length > 0) {
-        console.log('[Habit Complete] New milestones available:', streakUpdate.data.newMilestones)
-      }
+      const { invalidateStreakCache } = await import('./streak-service')
+      invalidateStreakCache(userId)
 
       return {
         success: true,
         data: {
           success: true,
           completed,
-          xp_earned: xpEarned,
-          coins_earned: coinsEarned,
-          streak_bonus: streakBonus,
           new_streak: newStreak,
           log_id: completion.id,
         },

@@ -6,11 +6,9 @@ import { Mail, ArrowRight, Loader2 } from 'lucide-react'
 import { Logo } from '@/components/shared/Logo'
 
 const productLinks = [
+  { label: 'All Features', href: '/features' },
   { label: 'Habit Tracking', href: '/features/habits' },
-  { label: 'Goal Setting', href: '/features/goals' },
-  { label: 'Daily Journal', href: '/features/journal' },
-  { label: 'Focus Timer', href: '/features/focus' },
-  { label: 'Analytics', href: '/features/analytics' },
+  { label: 'Printable Tracker', href: '/tools/habit-tracker-printable' },
 ]
 
 const companyLinks = [
@@ -24,7 +22,7 @@ const companyLinks = [
 const resourceLinks = [
   { label: 'Help Center', href: '/help' },
   { label: 'Community', href: '/community' },
-  { label: 'API Docs', href: '/docs/api' },
+  { label: 'API Docs', href: '/docs' },
   { label: 'Status', href: '/status' },
   { label: 'Changelog', href: '/changelog' },
 ]
@@ -84,7 +82,7 @@ export function Footer() {
               <Logo href="/" size="md" />
             </div>
             <p className="text-foreground-muted text-sm mb-6 max-w-xs">
-              Build habits that stick. Track your progress, achieve your goals, and become the best version of yourself.
+              Build habits that stick. Track your progress and become the best version of yourself.
             </p>
             
             {/* Newsletter - with id for anchor link */}

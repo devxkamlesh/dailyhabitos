@@ -6,9 +6,8 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/components/providers/AuthProvider'
 import {
-  LayoutDashboard, Users, Settings, Flag, ShoppingBag, BarChart3, Shield, CreditCard,
-  Database, FileText, Megaphone, Award, Flame, Gift, Activity, Server, Layers,
-  Globe, Lock, Clock, Bell, Mail, Zap, MessageSquare, Tag, Send, Code,
+  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, Database, FileText, Megaphone,
+  Server, Globe, Lock, Clock, Bell, Mail, Zap, MessageSquare, Tag, Send, Code,
 } from 'lucide-react'
 
 interface SearchItem {
@@ -26,15 +25,9 @@ const searchItems: SearchItem[] = [
   // Users
   { href: '/admin/users', label: 'All Users', category: 'Users', icon: Users, keywords: ['members', 'accounts', 'profiles'] },
   { href: '/admin/admins', label: 'Admin Roles', category: 'Users', icon: Shield, keywords: ['permissions', 'access'] },
-  { href: '/admin/subscriptions', label: 'Subscriptions', category: 'Users', icon: CreditCard, keywords: ['plans', 'billing', 'premium'] },
-  { href: '/admin/user-rewards', label: 'User Rewards', category: 'Users', icon: Gift, keywords: ['coins', 'xp', 'points'] },
   // Content
   { href: '/admin/blog', label: 'Blog Posts', category: 'Content', icon: FileText, keywords: ['posts', 'articles', 'cms', 'seo'] },
-  { href: '/admin/achievements', label: 'Achievements', category: 'Content', icon: Award, keywords: ['trophies', 'milestones'] },
-  { href: '/admin/badges', label: 'Badges', category: 'Content', icon: Award, keywords: ['icons', 'rewards'] },
   { href: '/admin/tags', label: 'Custom Tags', category: 'Content', icon: Tag, keywords: ['labels', 'categories'] },
-  { href: '/admin/shop', label: 'Shop Items', category: 'Content', icon: ShoppingBag, keywords: ['store', 'products', 'inventory'] },
-  { href: '/admin/streaks', label: 'Streak Config', category: 'Content', icon: Flame, keywords: ['consecutive', 'daily'] },
   // Messaging
   { href: '/admin/announcements', label: 'Announcements', category: 'Messaging', icon: Megaphone, keywords: ['news', 'updates', 'alerts'] },
   { href: '/admin/notifications', label: 'Push Notifications', category: 'Messaging', icon: Bell, keywords: ['push', 'alerts', 'mobile'] },
@@ -46,11 +39,6 @@ const searchItems: SearchItem[] = [
   { href: '/admin/contacts', label: 'Contact Messages', category: 'Support', icon: MessageSquare, keywords: ['inbox', 'messages', 'support'] },
   { href: '/admin/features', label: 'Feature Requests', category: 'Support', icon: Flag, keywords: ['requests', 'suggestions', 'ideas'] },
   { href: '/admin/banned', label: 'Banned Users', category: 'Support', icon: Lock, keywords: ['blocked', 'suspended'] },
-  // Billing
-  { href: '/admin/orders', label: 'Orders', category: 'Billing', icon: CreditCard, keywords: ['purchases', 'payments'] },
-  { href: '/admin/transactions', label: 'Transactions', category: 'Billing', icon: Activity, keywords: ['payments', 'history'] },
-  { href: '/admin/plans', label: 'Plan Config', category: 'Billing', icon: Layers, keywords: ['pricing', 'tiers', 'subscription'] },
-  { href: '/admin/coupons', label: 'Coupons', category: 'Billing', icon: Gift, keywords: ['discounts', 'promo', 'codes'] },
   // System
   { href: '/admin/feature-flags', label: 'Feature Flags', category: 'System', icon: Flag, keywords: ['toggles', 'features', 'rollout'] },
   { href: '/admin/settings', label: 'System Config', category: 'System', icon: Settings, keywords: ['configuration', 'preferences'] },

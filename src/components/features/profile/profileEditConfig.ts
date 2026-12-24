@@ -1,4 +1,4 @@
-import type { AvatarStyle } from '@/components/features/shop/assets/DiceBearAvatars'
+import type { AvatarStyle } from '@/components/shared/DiceBearAvatars'
 
 export const timezones = [
   { value: 'UTC', label: 'UTC' },

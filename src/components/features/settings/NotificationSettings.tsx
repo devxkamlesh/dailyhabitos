@@ -1,14 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Bell, Mail, Smartphone, Trophy, Flame, Users, Moon, Send, Check, X, AlertCircle } from 'lucide-react'
+import { Bell, Mail, Smartphone, Trophy, Flame, Moon, Send, Check, X, AlertCircle } from 'lucide-react'
 import { usePushNotifications } from '@/lib/hooks/use-push-notifications'
 
 interface NotificationSettingsProps {
   settings?: {
     habit_reminders: boolean
     streak_warnings: boolean
-    friend_activity: boolean
     achievements: boolean
     email_notifications: boolean
     push_notifications: boolean
@@ -42,7 +41,6 @@ export function NotificationSettings({ settings, onUpdate, saving }: Notificatio
   const defaultSettings = {
     habit_reminders: true,
     streak_warnings: true,
-    friend_activity: true,
     achievements: true,
     email_notifications: false,
     push_notifications: true,
@@ -87,8 +85,7 @@ export function NotificationSettings({ settings, onUpdate, saving }: Notificatio
   const notificationTypes = [
     { key: 'habit_reminders', label: 'Habit Reminders', desc: 'Get reminded at scheduled times', icon: Bell, color: 'text-blue-500 bg-blue-500/10' },
     { key: 'streak_warnings', label: 'Streak Alerts', desc: 'Alert when streak is at risk', icon: Flame, color: 'text-orange-500 bg-orange-500/10' },
-    { key: 'achievements', label: 'Achievements', desc: 'New badges & level ups', icon: Trophy, color: 'text-amber-500 bg-amber-500/10' },
-    { key: 'friend_activity', label: 'Friend Activity', desc: 'Updates from friends', icon: Users, color: 'text-purple-500 bg-purple-500/10' },
+    { key: 'achievements', label: 'Achievements', desc: 'New badges', icon: Trophy, color: 'text-amber-500 bg-amber-500/10' },
   ]
 
   return (

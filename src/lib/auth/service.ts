@@ -25,7 +25,6 @@ export interface SessionUser {
   email: string
   fullName: string | null
   avatarUrl: string | null
-  plan: 'free' | 'pro' | 'premium'
   isAdmin: boolean
   isBanned: boolean
   emailVerified: boolean
@@ -54,7 +53,7 @@ const LOCKOUT_MS = 15 * 60_000
 /**
  * One query for everything a request needs about the caller.
  *
- * Joins plan and admin role in, because the alternative is three round trips on
+ * Joins the admin role in, because the alternative is three round trips on
  * every authenticated API call.
  */
 const USER_SELECT = `
@@ -70,12 +69,10 @@ const USER_SELECT = `
     p.display_name          AS full_name,
     p.avatar_url            AS avatar_url,
     COALESCE(pu.is_banned, false) AS is_banned,
-    COALESCE(s.plan_key, 'free')  AS plan_key,
     (ar.user_id IS NOT NULL) AS is_admin
   FROM auth.users u
   LEFT JOIN "user" pu               ON pu.id = u.id
   LEFT JOIN user_profile p          ON p.user_id = u.id
-  LEFT JOIN user_subscription s     ON s.user_id = u.id AND s.status = 'active'
   LEFT JOIN user_admin_role ar      ON ar.user_id = u.id
                                     AND (ar.expires_at IS NULL OR ar.expires_at > NOW())
 `
@@ -93,7 +90,6 @@ interface UserRow {
   full_name: string | null
   avatar_url: string | null
   is_banned: boolean
-  plan_key: string
   is_admin: boolean
 }
 
@@ -103,7 +99,6 @@ function toSessionUser(row: UserRow): SessionUser {
     email: row.email,
     fullName: row.full_name,
     avatarUrl: row.avatar_url,
-    plan: (['free', 'pro', 'premium'].includes(row.plan_key) ? row.plan_key : 'free') as SessionUser['plan'],
     isAdmin: row.is_admin,
     isBanned: row.is_banned,
     emailVerified: row.email_confirmed_at !== null,
@@ -129,7 +124,7 @@ function toSessionUser(row: UserRow): SessionUser {
  * alone because the trigger's value is already unique and rewriting it risks a
  * collision for no benefit.
  *
- * Runs inside the caller's transaction: an account with no reward_balance row is
+ * Runs inside the caller's transaction: an account with no profile row is
  * worse than a failed signup, because the failure surfaces later and somewhere else.
  */
 async function bootstrapAccount(
@@ -165,12 +160,6 @@ async function bootstrapAccount(
 
   await client.query(
     `INSERT INTO user_setting (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
-    [userId]
-  )
-
-  await client.query(
-    `INSERT INTO reward_balance (user_id, xp, total_xp, coins, gems, level)
-     VALUES ($1, 0, 0, 100, 0, 1) ON CONFLICT (user_id) DO NOTHING`,
     [userId]
   )
 }

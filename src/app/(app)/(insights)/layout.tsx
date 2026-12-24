@@ -1,10 +1,8 @@
 import { InsightsTabs } from '@/components/features/insights/InsightsTabs'
 
 /**
- * Unified "Insights" area. The five formerly-separate pages
- * (Progress, Streak, Calendar, History, Analytics) now share a single
- * tabbed shell. URLs are unchanged (route group), so existing links and
- * the per-page server data fetching / plan gating keep working.
+ * Unified "Insights" area. Analytics, Streak and History share a single tabbed
+ * shell. It is a route group, so each keeps its own URL and data fetching.
  */
 export default function InsightsLayout({ children }: { children: React.ReactNode }) {
   return (

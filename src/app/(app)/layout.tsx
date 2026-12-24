@@ -8,11 +8,11 @@ import { getCurrentUser } from '@/lib/auth/server'
 import { featureFlagService } from '@/lib/services/feature-flag-service'
 
 /**
- * Feature-flag and plan gating for every page in the (app) segment.
+ * Feature-flag gating for every page in the (app) segment.
  *
  * This check used to live in middleware. Middleware runs on the edge runtime and
- * cannot open a database connection, and the decision needs two rows: the
- * feature_flag for the route, and the user's active subscription. So it moved here,
+ * cannot open a database connection, and the decision needs the
+ * feature_flag row for the route. So it moved here,
  * the closest place to the page that still runs on the server before anything
  * renders.
  *
@@ -20,7 +20,7 @@ import { featureFlagService } from '@/lib/services/feature-flag-service'
  * given the current route.
  *
  * This is a usability gate, not a security boundary. Someone who defeats it sees a
- * page shell; the data behind it is still gated per request by `checkPlanLimit` and
+ * page shell; the data behind it is still gated per request by
  * `validateAuth` in the API routes, which is where enforcement actually belongs.
  */
 async function enforceRouteAccess(): Promise<void> {
@@ -46,12 +46,12 @@ async function enforceRouteAccess(): Promise<void> {
 
     banned = user.isBanned
     if (!banned) {
-      decision = await featureFlagService.checkRouteAccess(pathname, user.id, user.plan)
+      decision = await featureFlagService.checkRouteAccess(pathname)
     }
   } catch (error) {
     // A database hiccup must not take down every page in the app. Feature gating is
-    // a usability nicety; the API routes behind each page still enforce auth and
-    // plan limits per request, so failing open here does not grant access to data.
+    // a usability nicety; the API routes behind each page still enforce auth
+    // per request, so failing open here does not grant access to data.
     console.error('[route-gate] skipped:', error instanceof Error ? error.message : error)
     return
   }
@@ -65,15 +65,9 @@ async function enforceRouteAccess(): Promise<void> {
 
   const params = new URLSearchParams({
     feature: access.feature,
-    status: access.reason,
+    status: 'disabled',
+    message: `${access.feature} is temporarily unavailable.`,
   })
-
-  if (access.reason === 'plan_required') {
-    if (access.requiredPlan) params.set('required_plan', access.requiredPlan)
-    params.set('message', `${access.feature} is available on a paid plan. Upgrade to unlock it.`)
-  } else {
-    params.set('message', `${access.feature} is temporarily unavailable.`)
-  }
 
   redirect(`/feature-disabled?${params.toString()}`)
 }
