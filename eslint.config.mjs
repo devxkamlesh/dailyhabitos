@@ -81,7 +81,7 @@ export default [
   {
     // Plain Node CommonJS utilities, run with `node scripts/x.js`, never bundled.
     // require() is correct here; import would not execute at all.
-    files: ['scripts/**/*.js'],
+    files: ['scripts/**/*.js', 'db/**/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
     },

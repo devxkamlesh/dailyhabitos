@@ -54,7 +54,9 @@ ssh -N -L 5433:127.0.0.1:5433 vps-1
 | `npm run type-check` | `tsc --noEmit` |
 | `npm run lint` | ESLint. Errors are held at zero; warnings are known debt |
 | `npm run test:unit` | Unit tests, no database needed |
-| `npm run test:integration` | Integration tests — **connects to the real database** |
+| `npm run test:integration` | Database tests, in a throwaway database in memory |
+| `npm run db:setup` | Creates or updates the tables in `DATABASE_URL` |
+| `npm run db:local` | A private Postgres for this computer |
 | `npm run test:e2e` | Playwright |
 
 ## Layout
@@ -69,7 +71,7 @@ src/
     services/           business logic, one module per domain
     middleware/         shared route middleware
   types/
-supabase/migrations-v4/ the schema, 000 -> 027, applied in order
+db/                     the tables (migrations/) and the db:setup and db:local commands
 deploy/
   app/                  Docker Compose + nginx for the app
   self-hosted-db/       Docker Compose + pg_hba + nginx for Postgres and Studio
@@ -126,10 +128,7 @@ Repository secrets the deploy workflow expects: `VPS_HOST`, `VPS_USER`,
 
 ### Database migrations
 
-Applied by hand with `psql`, never by the deploy workflow — an automatic
-migration on a shared database is how a bad afternoon starts. Order matters:
-`supabase/migrations-v4/000` through `027`. See
-`deploy/self-hosted-db/README.md`.
+See [docs/database](docs/database/README.md).
 
 ## Notes worth reading before changing things
 

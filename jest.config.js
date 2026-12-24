@@ -7,6 +7,8 @@ const config = {
     '**/__tests__/**/*.ts',
     '**/?(*.)+(spec|test).ts'
   ],
+  // Playwright runs these.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tests/e2e/'],
   transform: {
     '^.+\\.ts$': ['ts-jest', {
       tsconfig: {
@@ -28,7 +30,7 @@ const config = {
     '!src/app/**/error.tsx',
     '!src/app/**/not-found.tsx',
   ],
-  coverageThresholds: {
+  coverageThreshold: {
     global: {
       branches: 60,
       functions: 60,

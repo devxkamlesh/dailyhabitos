@@ -49,11 +49,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Unit tests only. tests/integration/* connect to the real Postgres and
-      # would need production credentials in CI; that trade is not worth it, so
-      # they are run manually against the database instead.
       - name: Unit tests
         run: npm run test:unit
+
+      # Runs against a throwaway Postgres in memory, so it needs no credentials.
+      - name: Database tests
+        run: npm run test:integration
 
       - name: Production build
         run: npm run build

@@ -23,8 +23,7 @@ full admin panel.
 
 | Doc | What's inside |
 | --- | --- |
-| [V4 Design](./database/v4-design.md) | The performance-first V4 schema (target state) |
-| [V4 Migration Checklist](./database/v4-migration-checklist.md) | **App changes to deploy with the DB reset** |
+| [The database](./database/README.md) | Tables, commands and rules |
 
 ### Maintenance
 
@@ -37,10 +36,9 @@ full admin panel.
 
 ## 🚦 Quick status
 
-- **App:** running on the live **v3** database.
-- **Database:** a clean **v4** schema is designed and ready (`supabase/migrations-v4/`),
-  to be applied on a permanent reset. The app-side changes for that reset live in
-  the [V4 Migration Checklist](./database/v4-migration-checklist.md).
+- **Rebuild:** in progress on the `rebuild` branch. See the [plan](./06-rebuild-plan.md). Pages 01 to 05 describe the
+  version before it.
+- **Database:** new and small. See [The database](./database/README.md).
 - **Cleanup:** Phases 1, 2, 4 complete; Phase 3 at 93% (only the rate-limit edge
   port remains, deferred to reset time). See the
   [Cleanup Progress](./maintenance/cleanup-progress.md).

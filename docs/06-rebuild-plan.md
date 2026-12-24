@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phase 1 is done, and the home page uses the app's design. Phase 2 has not started.
+Written 24 December 2026. Status: phases 1, 2 and 7 are done. Phase 3 is next.
 
 ## The goal
 
@@ -64,6 +64,9 @@ Each phase ends with something you can open on localhost and check. The next one
 **Check:** the app starts, no menu link is dead, and type check, lint and build pass.
 
 ### Phase 2: New database
+
+**Done on 24 December 2026.** See [The database](./database/README.md). The app's own screens move to the new tables in
+phases 3 to 8.
 
 - One new, short set of database files. Tables: account, session, email links, two-step login, profile and settings,
   habit, habit schedule, tick, focus session, journal entry, badge, phone device, reminder, login limits, blog,
@@ -134,11 +137,8 @@ The website already describes these as working. Each must be true before launch:
 
 Help says yesterday cannot be fixed yet. Change that answer when phase 4 adds it.
 
-Left to decide:
-
-- `public/ads.txt` still names an advert account. Adverts are gone, so it can go too.
-- Google Analytics loads for every visitor without asking. Visitors in the EU normally have to agree first.
-- `/components` is a public page that shows interface parts. Keep it or remove it.
+Decided on 24 December 2026: `ads.txt` and `/components` are removed, and Google Analytics loads only after the visitor
+says yes.
 
 ### Phase 8: Admin
 
@@ -157,7 +157,7 @@ Today: 38 pages. After: overview, users, blog, messages, newsletter and system h
 
 ## Not on your list
 
-I need a yes or no on these. If you say nothing, I follow the last column.
+Agreed on 24 December 2026. All of it is done, except that tags leave the habit form in phase 4.
 
 | Feature | My suggestion |
 | --- | --- |
@@ -172,7 +172,6 @@ I need a yes or no on these. If you say nothing, I follow the last column.
 
 | When | What |
 | --- | --- |
-| Before phase 2 | Are there real users or paying customers on dailyhabitos.online? If yes, we must plan for their accounts, data and payments first. |
-| Phase 2 | A new, empty Neon database. Put its connection string in `.env.local` yourself. |
+| Phase 3 | A new, empty Neon database. Put its connection string in `.env.local` yourself. |
 | Phase 3 | A Resend key for emails, and the Google login keys, in `.env.local` |
 | Phase 5 | An Android phone or iPhone to test with |
