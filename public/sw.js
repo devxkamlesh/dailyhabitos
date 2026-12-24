@@ -8,7 +8,7 @@ const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev'
 const CACHE = `habitos-${VERSION}`
 const OFFLINE_PAGE = '/offline'
 const ICONS = ['/favicon.svg', '/icons/icon-192x192.png', '/icons/badge.png']
-const APP_PAGES = /^\/(dashboard|habits|analytics|journal|settings|profile|streak|history|feedback|achievements|focus)(\/|$)/
+const APP_PAGES = /^\/(dashboard|habits|analytics|journal|settings|profile|feedback|focus)(\/|$)/
 /** A bad connection can take forever. After this the offline page opens instead. */
 const PATIENCE = 10_000
 
@@ -163,16 +163,16 @@ async function tickFromNotice({ accountId, habitId, day }) {
   await sendTicks().catch(() => self.registration.sync?.register('ticks'))
 }
 
-async function openApp() {
+async function openApp(address = '/dashboard') {
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   const page = pages.find((p) => APP_PAGES.test(new URL(p.url).pathname)) ?? pages[0]
-  if (!page) return self.clients.openWindow('/dashboard')
+  if (!page) return self.clients.openWindow(address)
   await page.focus()
-  if (new URL(page.url).pathname !== '/dashboard') await page.navigate('/dashboard').catch(() => self.clients.openWindow('/dashboard'))
+  if (new URL(page.url).pathname !== address) await page.navigate(address).catch(() => self.clients.openWindow(address))
 }
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const { tick } = event.notification.data ?? {}
-  event.waitUntil(event.action === 'done' && tick ? tickFromNotice(tick) : openApp())
+  const { tick, page } = event.notification.data ?? {}
+  event.waitUntil(event.action === 'done' && tick ? tickFromNotice(tick) : openApp(page))
 })

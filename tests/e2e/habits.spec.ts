@@ -85,7 +85,8 @@ test('yesterday can be fixed, from Today and in the month view', async ({ page }
   await expect(today(page).getByRole('listitem')).toContainText('4 in a row')
   await page.waitForLoadState('networkidle')
   await page.goto('/streak')
-  await expect(main(page)).toContainText('4days in a row')
+  await expect(page).toHaveURL(/\/analytics#streak$/)
+  await expect(page.getByRole('region', { name: 'Streak' })).toContainText('4days in a row with everything done')
 
   // A day that has not come yet cannot be ticked.
   const me = (await (await page.request.get('/api/auth/me')).json()).data.id
@@ -107,7 +108,8 @@ test('seven days in a row earn a badge', async ({ page }) => {
   await expect(page.getByText('You earned the Week Warrior badge.')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await page.goto('/achievements')
-  await expect(main(page)).toContainText('1 of 6 earned')
+  await expect(page).toHaveURL(/\/analytics#badges$/)
+  await expect(page.getByRole('region', { name: 'Badges' })).toContainText('1 of 6 earned')
   await page.goto('/profile')
   await expect(main(page)).toContainText('7 days')
 })

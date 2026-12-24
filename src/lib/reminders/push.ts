@@ -8,6 +8,8 @@ export interface Notice {
   body: string
   /** A newer notice with the same tag takes the place of the older one. */
   tag: string
+  /** What opens on a tap. The dashboard when left out. */
+  page?: string
   /** Lets the notification tick the habit without opening the app. */
   tick?: { accountId: string; habitId: string; day: string }
 }

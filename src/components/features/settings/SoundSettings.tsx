@@ -22,8 +22,8 @@ export function SoundSettings({ enabled, onUpdate, saving }: SoundSettingsProps)
           )}
         </div>
         <div>
-          <h3 className="text-sm font-medium text-foreground">Sound Effects</h3>
-          <p className="text-xs text-foreground-muted">Play sounds on habit completion</p>
+          <h3 className="text-sm font-medium text-foreground">Sound</h3>
+          <p className="text-xs text-foreground-muted">A short sound when the focus timer is over</p>
         </div>
       </div>
 
@@ -31,7 +31,7 @@ export function SoundSettings({ enabled, onUpdate, saving }: SoundSettingsProps)
         type="button"
         role="switch"
         aria-checked={enabled}
-        aria-label="Sound effects"
+        aria-label="Sound"
         onClick={() => onUpdate(!enabled)}
         disabled={saving}
         className={`relative h-7 w-12 rounded-full transition-all disabled:opacity-50 ${

@@ -4,11 +4,11 @@
  *
  *  - Streak: due days in a row that were done. Rest days neither add nor break. Today does not break a streak
  *    until it is over.
- *  - Consistency: due days done, out of the due days in the last 30 days.
+ *  - Consistency: due days done, out of all due days. In the last 30 days, unless another time is chosen.
  *  - A changed schedule counts from its own first day. The past keeps the rules it had.
  */
 import { STREAK_BADGES } from '@/lib/badges'
-import { dayToNumber, numberToDay, weekdayOfNumber, type Day } from './day'
+import { addDays, dayToNumber, numberToDay, weekdayOfNumber, type Day } from './day'
 
 export const EVERY_DAY = 127
 export const WEEKDAYS = 31
@@ -136,18 +136,31 @@ export function fullDays(habits: readonly HabitHistory[], today: Day): number {
 
 export interface Consistency { done: number; due: number; /** 0 to 100, or null when nothing was due. */ percent: number | null }
 
-/** Each habit counts on each day it was due. Today counts once it is done; until then it is not a miss. */
-export function consistency(habits: readonly HabitHistory[], today: Day, days = CONSISTENCY_DAYS): Consistency {
-  const last = dayToNumber(today)
-  let done = 0
-  let due = 0
-  for (const habit of habits.map(prepare)) {
-    for (let n = last - days + 1; n <= last; n++) {
+/**
+ * Each habit counts on each day it was due. Today counts once it is done; until then it is not a miss.
+ * `groupOf` puts every day in a group, such as its weekday, and each group gets a score of its own.
+ */
+export function scores<K>(
+  habits: readonly HabitHistory[], { from, to, today }: { from: Day; to: Day; today: Day }, groupOf: (day: number) => K
+): Map<K, Consistency> {
+  const [first, last, now] = [from, to, today].map(dayToNumber)
+  const counts = new Map<K, { done: number; due: number }>()
+  const prepared = habits.map(prepare)
+  for (let n = first; n <= Math.min(last, now); n++) {
+    const group = groupOf(n)
+    const count = counts.get(group) ?? { done: 0, due: 0 }
+    counts.set(group, count)
+    for (const habit of prepared) {
       const result = resultOn(habit, n)
-      if (result === 'rest' || (result === 'missed' && n === last)) continue
-      due++
-      if (result === 'kept') done++
+      if (result === 'rest' || (result === 'missed' && n === now)) continue
+      count.due++
+      if (result === 'kept') count.done++
     }
   }
-  return { done, due, percent: due ? Math.round((done / due) * 100) : null }
+  return new Map([...counts].map(([group, { done, due }]) => [group, { done, due, percent: due ? Math.round((done / due) * 100) : null }]))
+}
+
+/** The score of the days that end today. */
+export function consistency(habits: readonly HabitHistory[], today: Day, days = CONSISTENCY_DAYS): Consistency {
+  return scores(habits, { from: addDays(today, 1 - days), to: today, today }, () => 0).get(0) ?? { done: 0, due: 0, percent: null }
 }

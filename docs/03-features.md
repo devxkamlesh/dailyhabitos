@@ -8,24 +8,13 @@ The product is a **focused habit tracker**. Everything in it is free. Routes bel
 | --- | --- | --- |
 | **Dashboard** | `/dashboard` | Single overview: greeting, quick stats (completed, completion %, streak, focus), 30-day chart, monthly tracker, today's habits |
 | **Habits** | `/habits`, `/habits/new`, `/habits/[id]` | Create/edit habits (boolean or numeric targets), categories, reminders, focus requirement |
-| **Focus Timer** | `/focus` | Pomodoro-style focus sessions tied to habits |
-| **Journal** | `/journal` | Daily journal entries |
+| **Focus Timer** | `/focus` | 15, 25, 45 or 60 minutes. Goes on when the app is closed. Adds its minutes to a habit in minutes, or ticks a yes-or-no habit |
+| **Journal** | `/journal` | One entry a day: mood, reflection, gratitude, wins, challenges. Saves while you write, search, any past day can be changed |
 
-## Insights (unified tabbed area)
+## Insights
 
-All under one **Insights** nav entry; URLs unchanged:
-
-| Tab | Route | Notes |
-| --- | --- | --- |
-| Streak | `/streak` | Current/longest streak, the six badges |
-| History | `/history` | Last 7 days of completions + focus sessions |
-| Analytics | `/analytics` | Advanced analytics. `/progress` redirects here |
-
-## Badges
-
-| Feature | Route | Notes |
-| --- | --- | --- |
-| **Badges/Achievements** | `/achievements` | Six streak badges, worked out from the longest streak (`src/lib/badges.ts`) |
+One page at `/analytics`, for 30 days, 12 weeks or 12 months: consistency score, streak, weekdays, groups, each habit, focus
+minutes, moods and the six badges. `/progress`, `/streak`, `/history` and `/achievements` lead there.
 
 ## Account
 

@@ -1,7 +1,7 @@
 import { dayIn } from '@/lib/habits/day'
 import { habitChange, isId } from '@/lib/habits/input'
 import { deleteHabit, loadHabits, pauseHabit, updateHabit } from '@/lib/habits/store'
-import { remindersChanged } from '@/lib/jobs'
+import { wakeJobs } from '@/lib/jobs'
 import { accountRoute, ok, problem } from '@/lib/middleware/account-route'
 
 const MISSING = 'That habit is not here any more.'
@@ -16,7 +16,7 @@ export const PATCH = accountRoute(
     const found = 'paused' in body
       ? await pauseHabit(user.id, params.id, today, body.paused)
       : await updateHabit(user.id, params.id, today, body)
-    if ('reminders' in body) remindersChanged()
+    if ('reminders' in body) wakeJobs()
     return found ? ok(await loadHabits(user.id, today)) : problem(MISSING, 404)
   }
 )

@@ -1,13 +1,15 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Flame, PenLine, Target } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flame, PenLine, Target, Timer } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { AmountStepper } from '@/components/features/habits/AmountStepper'
 import { DayDialog } from '@/components/features/habits/DayDialog'
 import { HabitIcon } from '@/components/features/habits/HabitIcon'
 import { TickButton } from '@/components/features/habits/TickButton'
 import { useHabits } from '@/components/providers/HabitsProvider'
+import { inMinutes } from '@/lib/focus/types'
 import { addDays, dayToNumber, type Day } from '@/lib/habits/day'
 import { dayResult, isDone, streaks } from '@/lib/habits/rules'
 import type { Habit } from '@/lib/habits/types'
@@ -73,6 +75,8 @@ export function TodayHabits() {
 function Row({ habit, day, today, onNote }: { habit: Habit; day: Day; today: Day; onNote: () => void }) {
   const done = isDone(habit, day)
   const { current } = streaks([habit], today)
+  // The timer needs internet.
+  const canTime = usePathname() !== '/offline' && inMinutes(habit) && day === today && !done
   return (
     <li className={`relative rounded-xl border p-3 transition-colors ${done ? 'border-accent-success/30 bg-accent-success/10' : 'border-border bg-surface hover:border-primary/30'}`}>
       <div className="flex items-center gap-3">
@@ -86,6 +90,14 @@ function Row({ habit, day, today, onNote }: { habit: Habit; day: Day; today: Day
             )}
           </p>
         </div>
+        {canTime && (
+          <Link
+            href={`/focus?habit=${habit.id}`} aria-label={`Focus timer for ${habit.name}`}
+            className="relative z-10 flex h-11 w-9 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
+          >
+            <Timer className="h-4 w-4" aria-hidden />
+          </Link>
+        )}
         <button
           type="button" onClick={onNote} aria-label={`Note for ${habit.name}`}
           className="relative z-10 flex h-11 w-9 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"

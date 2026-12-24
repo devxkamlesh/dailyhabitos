@@ -35,7 +35,7 @@ export function Dashboard({ name }: { name: string }) {
         <HomeScreenCard />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <AnimatedStatCard label="Done today" value={done} suffix={`/${due}`} iconName="check" color="text-accent-success" bgColor="bg-accent-success/10" index={0} />
-          <AnimatedStatCard label="Last 30 days" value={score ?? 0} suffix="%" iconName="target" color="text-primary" bgColor="bg-primary/10" index={1} />
+          <AnimatedStatCard label="Last 30 days" value={score} suffix="%" iconName="target" color="text-primary" bgColor="bg-primary/10" index={1} />
           <AnimatedStatCard label="Streak" value={streak.current} suffix={streak.current === 1 ? ' day' : ' days'} iconName="flame" color="text-accent-warning" bgColor="bg-accent-warning/10" index={2} />
           <AnimatedStatCard label="Longest streak" value={streak.longest} suffix={streak.longest === 1 ? ' day' : ' days'} iconName="trophy" color="text-accent-purple" bgColor="bg-accent-purple/10" index={3} />
         </div>

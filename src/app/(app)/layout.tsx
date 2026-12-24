@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { AppLayoutClient } from '@/components/layout/AppLayoutClient'
 import { RouteErrorBoundary } from '@/components/error/ErrorBoundary'
+import { FocusProvider } from '@/components/providers/FocusProvider'
 import { HabitsProvider } from '@/components/providers/HabitsProvider'
 import { getCurrentUser } from '@/lib/auth/server'
 import { dayIn } from '@/lib/habits/day'
@@ -19,9 +20,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <RouteErrorBoundary>
       <HabitsProvider initial={await loadHabits(user.id, dayIn(user.timeZone))} person={{ name: user.fullName, timeZone: user.timeZone }}>
-        <AppShell>
-          <AppLayoutClient>{children}</AppLayoutClient>
-        </AppShell>
+        <FocusProvider>
+          <AppShell>
+            <AppLayoutClient>{children}</AppLayoutClient>
+          </AppShell>
+        </FocusProvider>
       </HabitsProvider>
     </RouteErrorBoundary>
   )

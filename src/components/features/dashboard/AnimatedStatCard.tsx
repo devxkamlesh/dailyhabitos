@@ -6,7 +6,8 @@ import { CheckCircle, Target, Flame, Timer, Trophy } from 'lucide-react'
 
 interface AnimatedStatCardProps {
   label: string
-  value: number
+  /** Null when there is nothing to count yet. */
+  value: number | null
   suffix: string
   iconName: 'check' | 'target' | 'flame' | 'timer' | 'trophy'
   color: string
@@ -60,8 +61,8 @@ export const AnimatedStatCard = memo(function AnimatedStatCard({
           </div>
         </div>
         <div className={`text-2xl font-bold ${color}`}>
-          <NumberFlow value={value} />
-          <span className="text-sm font-normal text-foreground-muted">{suffix}</span>
+          {value === null ? '–' : <NumberFlow value={value} />}
+          {value !== null && <span className="text-sm font-normal text-foreground-muted">{suffix}</span>}
         </div>
       </div>
     </div>

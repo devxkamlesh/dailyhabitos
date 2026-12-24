@@ -47,7 +47,6 @@ export function BreadcrumbSchema() {
       pathname?.startsWith('/journal') ||
       pathname?.startsWith('/focus') ||
       pathname?.startsWith('/analytics') ||
-      pathname?.startsWith('/achievements') ||
       pathname?.startsWith('/profile')) {
     return null
   }

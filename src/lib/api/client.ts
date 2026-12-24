@@ -9,14 +9,13 @@
 import type {
   ApiResponse,
   AuthUser,
-  JournalResponse,
-  CreateJournalRequest,
-  JournalStatsResponse,
 } from '@/types/api'
 import type { ActiveSession } from '@/lib/auth/service'
 import type { Avatar } from '@/lib/avatar'
+import type { FocusAnswer } from '@/lib/focus/types'
 import type { Day } from '@/lib/habits/day'
 import type { HabitInput, HabitsAnswer, TickChange } from '@/lib/habits/types'
+import type { Entry, EntryPage, Mood } from '@/lib/journal/types'
 import type { QuietHours } from '@/lib/reminders/times'
 
 const API_BASE = '/api'
@@ -117,129 +116,12 @@ export const api = {
   },
 
   // ============================================
-  // FOCUS
+  // FOCUS: screens use `useFocus`, which keeps one timer for the whole app
   // ============================================
   focus: {
-    /**
-     * Get focus stats, recent sessions, and active session
-     */
-    async getStats(): Promise<ApiResponse<{
-      stats: {
-        total_sessions_today: number
-        total_focus_minutes_today: number
-        total_sessions_week: number
-        total_focus_minutes_week: number
-      }
-      recentSessions: Array<{
-        id: string
-        type: string
-        duration_minutes: number
-        ended_at: string | null // V2 schema uses ended_at
-      }>
-      settings: {
-        focus_duration: number
-        short_break_duration: number
-        long_break_duration: number
-        sessions_until_long_break: number
-      }
-      activeSession: {
-        id: string
-        type: string
-        duration_minutes: number
-        started_at: string
-      } | null
-    }>> {
-      return fetchApi('/focus')
-    },
-
-    /**
-     * Start a focus session
-     * Note: If there's an existing active session, it will be cancelled
-     */
-    async startSession(type: 'focus' | 'short_break' | 'long_break', durationMinutes: number): Promise<ApiResponse<{
-      session: { id: string; type: string; duration_minutes: number; started_at: string }
-      activeSessionCancelled: boolean
-      message: string
-    }>> {
-      return fetchApi('/focus', {
-        method: 'POST',
-        body: JSON.stringify({ type, duration_minutes: durationMinutes }),
-      })
-    },
-
-    /**
-     * Complete a focus session
-     */
-    async completeSession(sessionId: string): Promise<ApiResponse<{
-      session: { id: string; ended_at: string }
-      alreadyCompleted: boolean
-      message: string
-    }>> {
-      return fetchApi(`/focus/${sessionId}/complete`, { method: 'POST' })
-    },
-
-    /**
-     * Cancel an active focus session
-     */
-    async cancelSession(sessionId: string): Promise<ApiResponse<{
-      message: string
-    }>> {
-      return fetchApi(`/focus/${sessionId}/cancel`, { method: 'POST' })
-    },
-
-    /**
-     * Get focus settings
-     */
-    async getSettings(): Promise<ApiResponse<{
-      settings: {
-        focus_duration: number
-        short_break_duration: number
-        long_break_duration: number
-        sessions_until_long_break: number
-        auto_start_breaks: boolean
-        auto_start_focus: boolean
-        notification_sound: boolean
-      }
-    }>> {
-      return fetchApi('/focus/settings')
-    },
-
-    /**
-     * Update focus settings
-     * Note: Values are validated and clamped to bounds on the server
-     */
-    async updateSettings(settings: Partial<{
-      focus_duration: number
-      short_break_duration: number
-      long_break_duration: number
-      sessions_until_long_break: number
-      auto_start_breaks: boolean
-      auto_start_focus: boolean
-      notification_sound: boolean
-    }>): Promise<ApiResponse<{ settings: object; message: string }>> {
-      return fetchApi('/focus/settings', {
-        method: 'PUT',
-        body: JSON.stringify(settings),
-      })
-    },
-
-    /**
-     * Send heartbeat to keep session alive and validate status
-     * Should be called every 30-60 seconds during active focus sessions
-     */
-    async heartbeat(sessionId: string): Promise<ApiResponse<{
-      session_id: string
-      type: string
-      started_at: string
-      duration_minutes: number
-      elapsed_minutes: number
-      remaining_minutes: number
-      server_time: string
-      can_complete: boolean
-    }>> {
-      return fetchApi(`/focus/${sessionId}/heartbeat`, { method: 'POST' })
-    },
-
+    load: () => fetchApi<FocusAnswer>('/focus', { cache: 'no-store' }),
+    start: (minutes: number, habitId: string | null) => send<FocusAnswer>('POST', '/focus', { minutes, habitId }),
+    change: (id: string, action: 'pause' | 'resume' | 'stop') => send<FocusAnswer>('PATCH', `/focus/${id}`, { action }),
   },
 
   // ============================================
@@ -256,44 +138,14 @@ export const api = {
   // JOURNAL
   // ============================================
   journal: {
-    /**
-     * Get journal entry by date
-     */
-    async getByDate(date: string): Promise<ApiResponse<JournalResponse | null>> {
-      return fetchApi(`/journal?date=${date}`)
+    entry: (day: Day) => fetchApi<Entry>(`/journal/entry?day=${day}`, { cache: 'no-store' }),
+    save: (accountId: string, { day, version, mood, reflection, gratitude, wins, challenges }: Entry) => {
+      const body = JSON.stringify({ accountId, day, version, mood, reflection, gratitude, wins, challenges })
+      // Goes on when the page is closed. Browsers only do that for small ones.
+      return fetchApi<{ saved: boolean; entry: Entry }>('/journal/entry', { method: 'PUT', body, keepalive: body.length < 15_000, signal: AbortSignal.timeout(20_000) })
     },
-
-    /**
-     * Get journal entries for a date range
-     */
-    async getRange(startDate: string, endDate: string): Promise<ApiResponse<JournalResponse[]>> {
-      return fetchApi(`/journal?start_date=${startDate}&end_date=${endDate}`)
-    },
-
-    /**
-     * Get recent journal entries
-     */
-    async getRecent(limit = 10): Promise<ApiResponse<JournalResponse[]>> {
-      return fetchApi(`/journal?limit=${limit}`)
-    },
-
-    /**
-     * Create or update journal entry
-     */
-    async save(data: CreateJournalRequest): Promise<ApiResponse<JournalResponse>> {
-      return fetchApi('/journal', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      })
-    },
-
-    /**
-     * Get journal statistics
-     */
-    async getStats(date?: string): Promise<ApiResponse<JournalStatsResponse>> {
-      const query = date ? `?date=${date}` : ''
-      return fetchApi(`/journal/stats${query}`)
-    },
+    search: ({ q, mood, before }: { q?: string; mood?: Mood | null; before?: Day }) =>
+      fetchApi<EntryPage>(`/journal?${new URLSearchParams({ ...(q && { q }), ...(mood && { mood: String(mood) }), ...(before && { before }) })}`, { cache: 'no-store' }),
   },
 
   // ============================================

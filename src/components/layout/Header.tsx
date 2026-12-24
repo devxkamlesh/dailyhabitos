@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { Logo } from '@/components/shared/Logo'
+import { RunningTimer } from '@/components/features/focus/RunningTimer'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
-  Award, MessageSquare,
+  MessageSquare,
   Settings, LogOut, TrendingUp, Search, Command,
 } from 'lucide-react'
 
@@ -18,7 +19,6 @@ const mobileNavItems = [
   { href: '/habits', label: 'Habits', icon: CheckSquare },
   { href: '/focus', label: 'Focus Timer', icon: Timer },
   { href: '/journal', label: 'Journal', icon: BookOpen },
-  { href: '/achievements', label: 'Badges', icon: Award },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -70,8 +70,9 @@ export function Header() {
         </kbd>
       </button>
 
-      {/* Right Side - Only Theme Toggle */}
-      <div className="flex items-center">
+      {/* Right Side */}
+      <div className="flex items-center gap-2">
+        <RunningTimer />
         <ThemeToggle />
       </div>
 

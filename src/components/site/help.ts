@@ -50,16 +50,18 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
       { q: 'How is a streak counted?', a: 'A habit has its own streak: the due days in a row on which you did it. The streak on your Dashboard counts the days on which you did everything that was due. Today only counts once it is done, so an unfinished today does not end a streak.', also: 'days row current longest' },
       { q: 'What happens when I miss a day?', a: 'The current streak starts again. Your longest streak, your badges and everything you have already done stay as they are.', also: 'lost reset zero skip' },
       { q: 'Do rest days break a streak?', a: 'No. Days on which the habit is not due are skipped. They do not add to the streak and they do not end it.', also: 'weekend holiday' },
-      { q: 'How do I earn a badge?', a: 'There are six, for 7, 14, 30, 60, 100 and 365 days in a row on which everything due was done. You keep a badge once you have earned it.', also: 'achievement award trophy' },
+      { q: 'What is the consistency score?', a: 'Out of everything that was due, the part you did. Rest days do not count, and today only counts once it is done. Insights shows it for 30 days, 12 weeks or 12 months, and for each weekday, habit and group.', also: 'percent insights analytics progress statistics best day' },
+      { q: 'How do I earn a badge?', a: 'There are six, for 7, 14, 30, 60, 100 and 365 days in a row on which everything due was done. You keep a badge once you have earned it. They are at the bottom of Insights.', also: 'achievement award trophy' },
     ],
   },
   {
     id: 'focus',
     title: 'Focus timer',
     items: [
-      { q: 'How do I start a session?', a: 'Open Focus, choose 15, 25, 45 or 60 minutes and press play. You can pause, or start again from the full time.', also: 'pomodoro timer minutes' },
-      { q: 'Can a session count towards a habit?', a: 'Yes. Pick a habit before you start and the session belongs to it. Habits measured in minutes work well for this.', also: 'link connect' },
-      { q: 'Can I use the timer without a habit?', a: 'Yes. Choose free focus. The minutes still show up in your focus history.', also: 'free session' },
+      { q: 'How do I start a session?', a: 'Open Focus, choose 15, 25, 45 or 60 minutes and press play. You can pause and go on later, or stop early: the whole minutes until then are kept.', also: 'pomodoro timer minutes pause stop' },
+      { q: 'Does the timer stop when I close the app?', a: 'No. It goes on, and is the same on all your devices. If you turned on [reminders on your phone](/help#phone), you get a notification when it is over.', also: 'background closed locked screen notification' },
+      { q: 'Can a session count towards a habit?', a: 'Yes. Pick a habit before you start. A habit measured in minutes gets the minutes added, and a yes-or-no habit is ticked when the time is over.', also: 'link connect' },
+      { q: 'Can I use the timer without a habit?', a: 'Yes. Choose free focus. The minutes still show under Recent and in your Insights.', also: 'free session' },
     ],
   },
   {
@@ -67,6 +69,8 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     title: 'Journal',
     items: [
       { q: 'What do I write in the journal?', a: 'Whatever helps. There is a mood to pick, and boxes for how the day went, what you are grateful for, what went well and what was hard. You can leave any of them empty.', also: 'diary mood gratitude wins challenges entry' },
+      { q: 'Can I change an old entry?', a: 'Yes. Go to the day with the arrows or the calendar, or open it under Past entries, and write. It saves while you type.', also: 'edit past yesterday save delete' },
+      { q: 'How do I find something I wrote?', a: 'Use the search box under Past entries, at the bottom of the journal. You can also show only the days with one mood.', also: 'search look find word' },
       { q: 'Can anyone else read my entries?', a: 'They are not shown to other users. What we store, and why, is on the [privacy page](/privacy).', also: 'private public secret' },
     ],
   },

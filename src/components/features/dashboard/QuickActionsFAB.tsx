@@ -14,7 +14,7 @@ interface QuickAction {
 
 const quickActions: QuickAction[] = [
   { icon: Target, label: 'New Habit', href: '/habits/new', color: 'text-primary', bgColor: 'bg-primary/10' },
-  { icon: Timer, label: 'Start 25min Focus', href: '/focus?mode=free&duration=25', color: 'text-accent-warning', bgColor: 'bg-accent-warning/10' },
+  { icon: Timer, label: 'Focus timer', href: '/focus', color: 'text-accent-warning', bgColor: 'bg-accent-warning/10' },
   { icon: BookOpen, label: 'Journal', href: '/journal', color: 'text-accent-purple', bgColor: 'bg-accent-purple/10' },
 ]
 

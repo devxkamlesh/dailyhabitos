@@ -30,10 +30,7 @@ const PROTECTED_ROUTES = [
   '/journal',
   '/settings',
   '/profile',
-  '/streak',
-  '/history',
   '/feedback',
-  '/achievements',
   '/focus',
 ]
 

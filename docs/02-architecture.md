@@ -22,10 +22,9 @@
 src/
   app/
     (app)/            # Authenticated user app (shares the app shell layout)
-      (insights)/     # Insights area — tabbed: analytics, streak, history
+      analytics/      # Insights: score, streaks, best days, focus, moods and badges on one page
       dashboard/      # Main overview
       habits/  focus/  journal/
-      achievements/
       profile/  feedback/  settings/
     (admin)/admin/    # Admin panel (8 grouped sections)
     (auth)/  (public)/ # Auth screens + marketing/blog
@@ -38,7 +37,8 @@ src/
   lib/
     habits/           # Habits: rules, storage, input checks, wording
     reminders/        # Reminders: times, sending, devices
-    services/         # Domain logic still on the old tables (focus, journal)
+    focus/            # Focus timer: storage and the sound at the end
+    journal/          # Journal: storage, search, saving while somebody writes
     hooks/            # Data hooks (use-leaderboard, use-social-leaderboard, ...)
     middleware/       # rate-limit, auth, logging
     supabase/         # Server + client Supabase factories
@@ -56,9 +56,6 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
 
 - `(app)` — wraps all authenticated pages in the app shell (sidebar/header).
 - `(admin)` — the admin panel shell.
-- `(insights)` — wraps `progress`, `streak`, `history`, `analytics`
-  in one tabbed "Insights" shell. URLs stay `/progress`, `/streak`, etc., so
-  existing links keep working while the pages feel like one unified area.
 
 ## Data flow
 
@@ -69,6 +66,16 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
   `src/app/api/*` for interactive updates.
 - **Services** in `lib/services/*` hold the domain logic and are the single source of truth for
   business rules.
+
+## Focus timer and journal
+
+- **The timer runs in the database.** `focus_session.ends_at` says when it is over, and the browser only shows it. Whoever
+  comes first after that moment ends it: an open page, the next page load, or `lib/jobs.ts`, which also sends the
+  notification. One statement in `lib/focus/store.ts` ends the session and gives the habit its minutes or its tick, so it
+  cannot count twice.
+- **The journal saves while somebody writes.** `lib/journal/keeper.ts` holds each open day and tries again when a save
+  fails. Every save says which version it was written on. If another device was faster, the person chooses.
+- **Insights** are counted in `lib/habits/insights.ts`, from the rules in `lib/habits/rules.ts`. Nothing of it is stored.
 
 ## Phone
 

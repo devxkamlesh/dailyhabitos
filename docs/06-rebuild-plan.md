@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1, 2, 3, 4, 5 and 7 are done. Phase 6 is next.
+Written 24 December 2026. Status: phases 1 to 7 are done. Phase 8 is next.
 
 ## The goal
 
@@ -144,11 +144,22 @@ How some things ended up:
 
 ### Phase 6: Focus, journal and progress
 
+**Done on 25 December 2026.**
+
 - **Focus timer:** 15, 25, 45 or 60 minutes. Survives closing the app. Can tick a habit when it finishes.
 - **Journal:** one entry a day with mood and gratitude, searchable, and editable later.
 - **Progress:** consistency score, streaks, best days and the 6 badges on one page. It stays under Insights, in today's design.
 
 **Check:** the numbers match what you count by hand.
+
+How some things ended up:
+
+- The server keeps the time. Only one timer runs at once, and it is the same on every device.
+- A habit in minutes gets the minutes added. A yes-or-no habit is ticked, but only when the time was not cut short.
+- Stopping early keeps the whole minutes. Under one minute nothing is kept.
+- If two devices change the same journal day, you choose which text to keep. The journal needs internet.
+- The Analytics, Streak, History and Badges pages are one page now. Old links lead to the right part of it.
+- "Best time of day" is gone from the website and the app: a tick has no reliable time, because yesterday can be ticked too.
 
 ### Phase 7: Public website
 
@@ -161,11 +172,7 @@ How some things ended up:
 
 **Check:** every link works, and every claim matches the app.
 
-The website already describes these as working. Each must be true before launch:
-
-| The website says | Made true in |
-| --- | --- |
-| Insights include today and the last 30 days | Phase 6 |
+Everything the website describes works in the app since phase 6.
 
 Decided on 24 December 2026: `ads.txt` and `/components` are removed, and Google Analytics loads only after the visitor
 says yes.

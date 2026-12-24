@@ -1,1 +1,0 @@
-export { JournalPageClient } from './JournalPageClient'

@@ -177,6 +177,10 @@ const nextConfig = {
         destination: '/analytics',
         permanent: false,
       },
+      // They are one page now.
+      { source: '/streak', destination: '/analytics#streak', permanent: false },
+      { source: '/achievements', destination: '/analytics#badges', permanent: false },
+      { source: '/history', destination: '/analytics#habits', permanent: false },
       { source: '/notifications', destination: '/settings?section=phone', permanent: false },
       { source: '/settings/security', destination: '/settings?section=security', permanent: false },
       {

@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { Secret, TOTP } from 'otpauth'
-import { Client } from 'pg'
-import { address, newPerson, outside, signUp, type Person, type SentEmail } from './people'
+import { address, newPerson, outside, signUp, sql, type Person, type SentEmail } from './people'
 
 /** The newest email to someone whose subject matches. Waits, because emails are sent after the page has its answer. */
 async function email(to: string, subject: RegExp): Promise<SentEmail> {
@@ -17,17 +16,6 @@ async function email(to: string, subject: RegExp): Promise<SentEmail> {
 const linkIn = (mail: SentEmail) => {
   const url = new URL(/https?:\/\/\S+/.exec(mail.text)![0])
   return url.pathname + url.search
-}
-
-/** One finished line of SQL, because the local database mixes up questions with values sent apart. */
-async function sql(before: string, value: string) {
-  const client = new Client({ connectionString: (await outside()).database.split('?')[0], ssl: false })
-  await client.connect()
-  try {
-    return (await client.query(before + client.escapeLiteral(value))).rows
-  } finally {
-    await client.end()
-  }
 }
 
 async function fillLogin(page: Page, person: Person) {
@@ -80,6 +68,9 @@ test('two-step login', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click()
   const secret = (await page.locator('code').innerText()).replace(/\s/g, '')
   const code = (steps: number) => new TOTP({ secret: Secret.fromBase32(secret) }).generate({ timestamp: Date.now() + steps * 30_000 })
+  // The code before this one, so that the next is still new for logging in. It stops working when the half minute is over.
+  const over = 30_000 - (Date.now() % 30_000)
+  if (over < 8_000) await page.waitForTimeout(over + 100)
   await page.getByLabel('6-digit code').fill(code(-1))
   await page.getByRole('button', { name: 'Turn on' }).click()
   const backup = await page.getByRole('listitem').filter({ hasText: /^[A-Z0-9]{5}-[A-Z0-9]{5}$/ }).first().innerText()
@@ -143,11 +134,11 @@ test('name, time zone, theme, download, and deleting the account', async ({ page
   await expect(page.getByText('Your account will be deleted on')).toBeVisible()
 
   // Seven days pass.
-  await sql('update account set delete_at = now() where email = ', person.email)
+  await sql('update account set delete_at = now() where email = $1', [person.email])
   expect((await request.post('/api/cron/accounts')).status()).toBe(401)
   expect((await request.post('/api/cron/accounts', { headers: { authorization: 'Bearer only-for-browser-tests' } })).ok()).toBe(true)
   await email(person.email, /has been deleted|is deleted|was deleted/i)
-  expect(await sql('select 1 from account where email = ', person.email)).toEqual([])
+  expect(await sql('select 1 from account where email = $1', [person.email])).toEqual([])
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/login/)
 })
@@ -174,7 +165,7 @@ test('every page of the app opens for a new account', async ({ page }) => {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
   await signUp(page, newPerson())
-  for (const path of ['/dashboard', '/habits', '/focus', '/journal', '/analytics', '/achievements', '/feedback', '/profile', '/settings']) {
+  for (const path of ['/dashboard', '/habits', '/focus', '/journal', '/analytics', '/feedback', '/profile', '/settings']) {
     const response = await page.goto(path)
     expect([path, response!.status()]).toEqual([path, 200])
     await expect(page.getByRole('main')).toBeVisible()

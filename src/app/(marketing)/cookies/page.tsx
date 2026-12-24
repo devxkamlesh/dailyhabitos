@@ -54,7 +54,6 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Light, dark or system theme</li>
           <li>Your answer about analytics cookies</li>
-          <li>Your last focus timer length and mode</li>
           <li>Whether the sidebar is folded, and the period shown on the dashboard chart</li>
         </ul>
       </>

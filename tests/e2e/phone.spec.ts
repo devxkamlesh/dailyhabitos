@@ -80,6 +80,14 @@ test('a newer tick from another device wins, and logging out leaves nothing behi
   expect(await savedTicks(other)).toEqual({ 'Drink water': 6 })
 
   await ready(other)
+  // The log in page is slow, so the old page has the time to keep its copy once more.
+  await other.evaluate(() => {
+    const real = window.fetch
+    window.fetch = async (...args) => {
+      if (String(args[0] instanceof Request ? args[0].url : args[0]).includes('/login')) await new Promise((done) => setTimeout(done, 1500))
+      return real(...args)
+    }
+  })
   await other.getByRole('button', { name: 'Logout' }).click()
   await expect(other).toHaveURL(/\/login/)
   await context.setOffline(true)

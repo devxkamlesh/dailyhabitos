@@ -14,7 +14,6 @@ import {
   Flame,
   BookOpen,
   Bell,
-  History,
   Command,
 } from 'lucide-react'
 
@@ -31,11 +30,10 @@ const searchItems: SearchItem[] = [
   { id: 'dashboard', title: 'Dashboard', description: 'View your daily overview', icon: LayoutDashboard, href: '/dashboard', keywords: ['home', 'overview', 'main'] },
   { id: 'habits', title: 'Habits', description: 'Manage your habits', icon: Target, href: '/habits', keywords: ['routines', 'daily'] },
   { id: 'focus', title: 'Focus Timer', description: 'Start a focus session', icon: Timer, href: '/focus', keywords: ['pomodoro', 'timer', 'concentrate'] },
-  { id: 'analytics', title: 'Analytics', description: 'View detailed statistics', icon: BarChart3, href: '/analytics', keywords: ['stats', 'charts', 'data', 'insights', 'progress'] },
-  { id: 'achievements', title: 'Achievements', description: 'View your badges', icon: Trophy, href: '/achievements', keywords: ['badges', 'streak', 'trophies'] },
-  { id: 'streak', title: 'Streak', description: 'View your streaks', icon: Flame, href: '/streak', keywords: ['consecutive', 'days', 'chain'] },
+  { id: 'analytics', title: 'Insights', description: 'Your score, best days and focus', icon: BarChart3, href: '/analytics', keywords: ['stats', 'charts', 'data', 'analytics', 'progress', 'history', 'consistency', 'mood'] },
+  { id: 'badges', title: 'Badges', description: 'The six streak badges', icon: Trophy, href: '/analytics#badges', keywords: ['achievements', 'streak', 'trophies'] },
+  { id: 'streak', title: 'Streak', description: 'View your streaks', icon: Flame, href: '/analytics#streak', keywords: ['consecutive', 'days', 'chain'] },
   { id: 'journal', title: 'Journal', description: 'Write daily entries', icon: BookOpen, href: '/journal', keywords: ['diary', 'notes', 'write'] },
-  { id: 'history', title: 'History', description: 'View past activity', icon: History, href: '/history', keywords: ['past', 'log', 'records'] },
   { id: 'profile', title: 'Profile', description: 'View your profile', icon: User, href: '/profile', keywords: ['account', 'me', 'info'] },
   { id: 'phone', title: 'Phone & reminders', description: 'Home screen, reminders and quiet hours', icon: Bell, href: '/settings?section=phone', keywords: ['notifications', 'alerts', 'install', 'quiet'] },
   { id: 'settings', title: 'Settings', description: 'App settings', icon: Settings, href: '/settings', keywords: ['preferences', 'config', 'options'] },

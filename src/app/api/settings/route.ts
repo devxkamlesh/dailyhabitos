@@ -5,7 +5,7 @@ import { formatAvatar } from '@/lib/avatar'
 import { getUserById } from '@/lib/auth/service'
 import { query } from '@/lib/db/pg'
 import { isTimeZone } from '@/lib/habits/day'
-import { remindersChanged } from '@/lib/jobs'
+import { wakeJobs } from '@/lib/jobs'
 import { accountRoute, ok } from '@/lib/middleware/account-route'
 import { moveReminders } from '@/lib/reminders/store'
 import { isClock } from '@/lib/reminders/times'
@@ -41,7 +41,7 @@ export const PATCH = accountRoute({ limit: 'api', body, bodyError: 'That could n
   )
   if (body.timeZone && body.timeZone !== user.timeZone) {
     await moveReminders(user.id)
-    remindersChanged()
+    wakeJobs()
   }
   return ok(await getUserById(user.id))
 })

@@ -9,7 +9,7 @@
  */
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertCircle, Award, X } from 'lucide-react'
+import { AlertCircle, Award, Timer, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { api } from '@/lib/api/client'
@@ -21,6 +21,8 @@ import { sendTicks, type SendState } from '@/lib/habits/send'
 import { packHabit, unpackHabit, type Habit, type HabitInput, type HabitsAnswer } from '@/lib/habits/types'
 import { targetOn } from '@/lib/habits/words'
 import type { ApiResponse } from '@/types/api'
+
+export interface Message { kind: 'problem' | 'badge' | 'focus'; text: string }
 
 interface HabitsValue {
   /** In the person's own order, paused ones included. */
@@ -45,6 +47,10 @@ interface HabitsValue {
   waiting: { count: number; state: SendState }
   /** Tries to send them now. */
   sendNow: () => Promise<SendState>
+  /** Asks the server again, after something else changed the habits. */
+  reload: () => Promise<unknown>
+  /** Shows a line at the bottom for a few seconds. */
+  say: (message: Message) => void
 }
 
 /** Background sync is not in every browser, nor in the types. */
@@ -85,7 +91,7 @@ export function HabitsProvider({ initial, person, children }: HabitsProviderProp
   const [habits, setHabits] = useState(() => initial.habits.map(unpackHabit))
   const [savedBadges, setSavedBadges] = useState(initial.badges)
   const [today, setToday] = useState(initial.today)
-  const [message, setMessage] = useState<{ kind: 'problem' | 'badge'; text: string } | null>(null)
+  const [message, setMessage] = useState<Message | null>(null)
   const edits = useRef(new Map<string, Edit>())
   const count = useRef(0)
   const owner = useRef(initial.accountId)
@@ -222,9 +228,12 @@ export function HabitsProvider({ initial, person, children }: HabitsProviderProp
     return () => navigator.serviceWorker?.removeEventListener('message', changed)
   }, [run, sendNow])
 
-  // The copy for the next time there is no internet.
+  // The copy for the next time there is no internet. Not after logging out, while this page is still going away: then
+  // it would bring back what logging out has just removed.
+  const wasLoggedIn = useRef(false)
   useEffect(() => {
-    if (userId && userId !== owner.current) return
+    if (userId ? userId !== owner.current : wasLoggedIn.current) return
+    wasLoggedIn.current = Boolean(userId)
     const accountId = owner.current
     const timer = setTimeout(() => void saveCopy({
       accountId, name, timeZone, loadedAt: loadedAt.current, today, habits: habits.map(packHabit), badges: savedBadges,
@@ -256,7 +265,9 @@ export function HabitsProvider({ initial, person, children }: HabitsProviderProp
   }, [tick])
 
   const value = useMemo<HabitsValue>(() => ({
-    habits, today, streak, badges, tick, toggle, waiting, sendNow,
+    habits, today, streak, badges, tick, toggle, waiting, sendNow, say: setMessage,
+    // What waits on this device first, or the answer would be without it.
+    reload: () => sendNow().then(() => run(api.habits.load)),
     saveNote: async (habit, day, note) => {
       const { success, error } = await api.habits.note(habit.id, day, note)
       return success ? undefined : (error ?? 'That note was not saved. Try again.')
@@ -274,12 +285,12 @@ export function HabitsProvider({ initial, person, children }: HabitsProviderProp
   return (
     <HabitsContext.Provider value={value}>
       {children}
-      <Message message={message} onClose={() => setMessage(null)} />
+      <MessageLine message={message} onClose={() => setMessage(null)} />
     </HabitsContext.Provider>
   )
 }
 
-function Message({ message, onClose }: { message: { kind: 'problem' | 'badge'; text: string } | null; onClose: () => void }) {
+function MessageLine({ message, onClose }: { message: Message | null; onClose: () => void }) {
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -290,7 +301,7 @@ function Message({ message, onClose }: { message: { kind: 'problem' | 'badge'; t
     return () => clearTimeout(timer)
   }, [message])
 
-  const Icon = message?.kind === 'badge' ? Award : AlertCircle
+  const Icon = message?.kind === 'badge' ? Award : message?.kind === 'focus' ? Timer : AlertCircle
   return (
     <div className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex justify-center lg:bottom-6" role="status">
       <AnimatePresence>
@@ -302,7 +313,7 @@ function Message({ message, onClose }: { message: { kind: 'problem' | 'badge'; t
             exit={{ opacity: 0, y: 16 }}
             className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-background p-3 pl-4 shadow-xl"
           >
-            <Icon className={`h-5 w-5 shrink-0 ${message.kind === 'badge' ? 'text-accent-success' : 'text-accent-error'}`} aria-hidden />
+            <Icon className={`h-5 w-5 shrink-0 ${message.kind === 'problem' ? 'text-accent-error' : 'text-accent-success'}`} aria-hidden />
             <p className="text-sm text-foreground">{message.text}</p>
             <button onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-foreground-muted hover:text-foreground">
               <X className="h-4 w-4" aria-hidden />

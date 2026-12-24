@@ -1,13 +1,15 @@
 /**
- * Work the server does by itself: sending reminders, and once an hour deleting the accounts whose 7 days are over.
+ * Work the server does by itself: sending reminders, ending focus timers, and once an hour deleting the accounts whose
+ * 7 days are over.
  *
- * It sleeps until the next reminder is due instead of looking every minute. A hosted database that goes to sleep
+ * It sleeps until the next one of these is due instead of looking every minute. A hosted database that goes to sleep
  * when nobody uses it, such as Neon, would otherwise be awake all day and use up its free hours.
  */
 
 import { deleteDueAccounts, removeExpired } from '@/lib/auth/deletion'
 import { sendDeletedEmail } from '@/lib/auth/email'
 import { isDatabaseConfigured } from '@/lib/db/pg'
+import { endDueTimers } from '@/lib/focus/store'
 import { sendDueReminders } from '@/lib/reminders/store'
 
 const HOUR = 3_600_000
@@ -15,8 +17,8 @@ const HOUR = 3_600_000
 // The routes and this timer can be separate copies of this file, so they meet here.
 const shared = globalThis as { habitosWake?: () => void }
 
-/** Call after a reminder was added or moved: it may be due before the timer would wake up. */
-export const remindersChanged = () => shared.habitosWake?.()
+/** Call after a reminder was added or moved, or a focus timer started: it may be due before this would wake up. */
+export const wakeJobs = () => shared.habitosWake?.()
 
 export async function cleanUpAccounts(): Promise<number> {
   const emails = await deleteDueAccounts()
@@ -41,8 +43,9 @@ export function startJobs(): void {
         cleaned = Date.now()
         await cleanUpAccounts()
       }
-      const { next } = await sendDueReminders()
-      if (next) wait = Math.min(HOUR, Math.max(1000, next.getTime() - Date.now()))
+      for (const { next } of [await sendDueReminders(), await endDueTimers()]) {
+        if (next) wait = Math.min(wait, Math.max(1000, next.getTime() - Date.now()))
+      }
     } catch (error) {
       console.error('[jobs] Will try again in five minutes.', error instanceof Error ? error.message : error)
       wait = 5 * 60_000
