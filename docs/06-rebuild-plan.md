@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: waiting for approval. Nothing below has been built yet, except the new home page.
+Written 24 December 2026. Status: phase 1 is done, and the home page uses the app's design. Phase 2 has not started.
 
 ## The goal
 
@@ -37,6 +37,8 @@ The app is about 124,000 lines with 79 database tables. The rebuild needs about 
 5. **"Later" features leave the code for now.** The current version is saved in git under a tag, so friends, tasks,
    paid plans and My Roadmap can be brought back from there.
 6. **The live site does not change until the last phase.**
+7. **The signed-in app keeps its current look** (decided 24 December 2026). The home page was rebuilt to match it, and
+   every other public page will too. Later phases change how the app works, not its style.
 
 ### Rules for the numbers
 
@@ -82,14 +84,13 @@ Each phase ends with something you can open on localhost and check. The next one
 
 ### Phase 4: The daily app
 
-The heart of the rebuild, with completely new screens.
+The heart of the rebuild. The screens keep today's design and get the parts that are missing.
 
 - **First day:** pick from a few common habits or type your own, choose the days, tick the first one. Under a minute.
 - **Today:** today's habits, one tap to tick, with undo. Yes/no habits and number habits.
 - **Fix yesterday:** go back a day from Today, or tap any past day in the month view.
-- **Month view:** the same planner as the home page, with your real days.
+- **Month view:** the current monthly tracker, where any past day can be changed.
 - **Habits:** add, edit, reorder, pause and delete.
-- **Design system:** the colours, type, buttons and forms that every other screen uses. Light and dark.
 
 **Check:** use it for a few days as your own tracker.
 
@@ -107,13 +108,13 @@ On iPhone, reminders only work after the app is added to the home screen. That i
 
 - **Focus timer:** 15, 25, 45 or 60 minutes. Survives closing the app. Can tick a habit when it finishes.
 - **Journal:** one entry a day with mood and gratitude, searchable, and editable later.
-- **Progress:** consistency score, streaks, best days and the 6 badges on one page. It replaces five separate pages.
+- **Progress:** consistency score, streaks, best days and the 6 badges on one page. It stays under Insights, in today's design.
 
 **Check:** the numbers match what you count by hand.
 
 ### Phase 7: Public website
 
-- Redesign features, pricing, about, blog, help, contact, login and legal pages to match the home page.
+- Bring features, about, blog, help, contact, login and legal pages in line with the app and home page design.
 - Remove claims that are not true, such as goal tracking, which the app does not have.
 - Remove pages with nothing real behind them (careers, press, community, status, API docs), with redirects.
 - Keep the addresses of blog posts so Google results still work. New share images and search text.
@@ -152,8 +153,7 @@ I need a yes or no on these. If you say nothing, I follow the last column.
 
 | When | What |
 | --- | --- |
-| Before phase 1 | Are there real users or paying customers on dailyhabitos.online? If yes, we must plan for their accounts, data and payments first. |
-| Before phase 1 | Do you like the look of the new home page? The whole app will follow it. |
+| Before phase 2 | Are there real users or paying customers on dailyhabitos.online? If yes, we must plan for their accounts, data and payments first. |
 | Phase 2 | A new, empty Neon database. Put its connection string in `.env.local` yourself. |
 | Phase 3 | A Resend key for emails, and the Google login keys, in `.env.local` |
 | Phase 5 | An Android phone or iPhone to test with |

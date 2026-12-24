@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 
@@ -19,6 +20,8 @@ const sizes = {
 
 // SVG Logo component that adapts to dark/light mode
 function LogoIcon({ className }: { className?: string }) {
+  // Unique per logo: a shared id stops working when the first logo on the page is hidden.
+  const gradientId = useId()
   return (
     <svg
       viewBox="0 0 512 512"
@@ -26,7 +29,7 @@ function LogoIcon({ className }: { className?: string }) {
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#6366f1" />
           <stop offset="100%" stopColor="#8b5cf6" />
         </linearGradient>
@@ -36,7 +39,7 @@ function LogoIcon({ className }: { className?: string }) {
         width="512"
         height="512"
         rx="108"
-        fill="url(#logoGradient)"
+        fill={`url(#${gradientId})`}
       />
       {/* Checkmark */}
       <path
