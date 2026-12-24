@@ -1,186 +1,113 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
-import { Cookie, Mail } from 'lucide-react'
+import { LegalPage, MailTo, type LegalSection } from '@/components/site/LegalPage'
+import { pageMeta } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Cookie Policy - How We Use Cookies',
-  description: 'Learn how Habitos uses cookies to improve your experience. Understand cookie types and how to manage your preferences.',
-  openGraph: {
-    title: 'Cookie Policy | Habitos',
-    description: 'How we use cookies to improve your experience.',
+export const metadata = pageMeta({
+  title: 'Cookie Policy',
+  description: 'The cookies Habitos sets, what each one does, how long it lasts, and how to refuse it.',
+  path: '/cookies',
+})
+
+const COOKIES = [
+  ['__Host-dhos_session', 'Keeps you signed in', '30 days, or until you sign out'],
+  ['dhos_oauth_*', 'Protect signing in with Google', '10 minutes'],
+  ['_ga, _ga_*', 'Google Analytics: counts visits and page views', 'Up to 2 years'],
+]
+
+const SECTIONS: LegalSection[] = [
+  {
+    id: 'what',
+    title: 'What cookies are',
+    body: (
+      <p>
+        Cookies are small text files that a website stores on your device. They let it recognise your browser, for example to
+        keep you signed in.
+      </p>
+    ),
   },
-}
+  {
+    id: 'list',
+    title: 'Cookies we use',
+    body: (
+      <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">What it does</th><th scope="col">Lasts</th></tr>
+          </thead>
+          <tbody>
+            {COOKIES.map(([name, use, time]) => (
+              <tr key={name}><td className="font-mono text-xs [overflow-wrap:anywhere]">{name}</td><td>{use}</td><td>{time}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ),
+  },
+  {
+    id: 'storage',
+    title: 'Settings saved in your browser',
+    body: (
+      <>
+        <p>Some choices are saved in your browser&apos;s own storage. They stay on your device:</p>
+        <ul>
+          <li>Light, dark or system theme</li>
+          <li>Your last focus timer length and mode</li>
+          <li>Whether the sidebar is folded, and the period shown on the dashboard chart</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'third-party',
+    title: 'Third parties',
+    body: (
+      <p>
+        We use Google Analytics to see which pages are visited. Google sets its own cookies for this. If you sign in with Google,
+        Google also uses its cookies on its own sign-in page.
+      </p>
+    ),
+  },
+  {
+    id: 'manage',
+    title: 'Managing cookies',
+    body: (
+      <>
+        <ul>
+          <li><strong>In your browser:</strong> most browsers let you refuse or delete cookies in their settings</li>
+          <li>
+            <strong>Google Analytics:</strong> install{' '}
+            <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google&apos;s opt-out add-on</a>
+          </li>
+        </ul>
+        <p>Without the sign-in cookie you can read this website, but you cannot use your account.</p>
+      </>
+    ),
+  },
+  {
+    id: 'changes',
+    title: 'Updates to this policy',
+    body: <p>We may update this policy from time to time. Changes are posted on this page with a new date.</p>,
+  },
+  {
+    id: 'contact',
+    title: 'Contact',
+    body: (
+      <p>
+        Questions about cookies: <MailTo address="privacy@dailyhabitos.online" />. The{' '}
+        <Link href="/privacy">privacy policy</Link> covers everything else we store.
+      </p>
+    ),
+  },
+]
 
 export default function CookiesPage() {
   return (
-    <div className="min-h-screen py-16 px-4">
-      <div className="max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-            <Cookie className="h-4 w-4" />
-            Cookie Policy
-          </div>
-          <h1 className="text-4xl font-bold text-foreground mb-4">Cookie Policy</h1>
-          <p className="text-foreground-muted">Last updated: December 29, 2025</p>
-        </div>
-
-        {/* Content */}
-        <div className="space-y-8">
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">What Are Cookies?</h2>
-            <p className="text-foreground-muted leading-relaxed">
-              Cookies are small text files that are stored on your device when you visit a website. 
-              They help websites remember your preferences and improve your browsing experience.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">How We Use Cookies</h2>
-            <p className="text-foreground-muted leading-relaxed mb-4">
-              Habitos uses cookies and similar technologies for the following purposes:
-            </p>
-            
-            <div className="space-y-4">
-              <div className="p-4 bg-card border border-border rounded-xl">
-                <h3 className="font-semibold text-foreground mb-2">Essential Cookies</h3>
-                <p className="text-sm text-foreground-muted">
-                  Required for the website to function properly. These include authentication cookies 
-                  that keep you logged in and security cookies that protect against fraud.
-                </p>
-                <p className="text-xs text-primary mt-2">Cannot be disabled</p>
-              </div>
-
-              <div className="p-4 bg-card border border-border rounded-xl">
-                <h3 className="font-semibold text-foreground mb-2">Functional Cookies</h3>
-                <p className="text-sm text-foreground-muted">
-                  Remember your preferences such as theme (light/dark mode), language settings, 
-                  and other customizations to enhance your experience.
-                </p>
-              </div>
-
-              <div className="p-4 bg-card border border-border rounded-xl">
-                <h3 className="font-semibold text-foreground mb-2">Analytics Cookies</h3>
-                <p className="text-sm text-foreground-muted">
-                  Help us understand how visitors interact with our website by collecting anonymous 
-                  information about page visits, time spent, and navigation patterns.
-                </p>
-              </div>
-
-              <div className="p-4 bg-card border border-border rounded-xl">
-                <h3 className="font-semibold text-foreground mb-2">Performance Cookies</h3>
-                <p className="text-sm text-foreground-muted">
-                  Monitor website performance and help us identify and fix issues to provide 
-                  a faster, more reliable experience.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Cookies We Use</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-3 px-4 text-foreground font-semibold">Cookie Name</th>
-                    <th className="text-left py-3 px-4 text-foreground font-semibold">Purpose</th>
-                    <th className="text-left py-3 px-4 text-foreground font-semibold">Duration</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  <tr>
-                    <td className="py-3 px-4 text-foreground-muted font-mono text-xs">sb-access-token</td>
-                    <td className="py-3 px-4 text-foreground-muted">Authentication</td>
-                    <td className="py-3 px-4 text-foreground-muted">Session</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 text-foreground-muted font-mono text-xs">sb-refresh-token</td>
-                    <td className="py-3 px-4 text-foreground-muted">Authentication refresh</td>
-                    <td className="py-3 px-4 text-foreground-muted">7 days</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 text-foreground-muted font-mono text-xs">theme</td>
-                    <td className="py-3 px-4 text-foreground-muted">Theme preference</td>
-                    <td className="py-3 px-4 text-foreground-muted">1 year</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 text-foreground-muted font-mono text-xs">_ga</td>
-                    <td className="py-3 px-4 text-foreground-muted">Google Analytics</td>
-                    <td className="py-3 px-4 text-foreground-muted">2 years</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Third-Party Cookies</h2>
-            <p className="text-foreground-muted leading-relaxed">
-              We may use third-party services that set their own cookies:
-            </p>
-            <ul className="list-disc list-inside text-foreground-muted space-y-2 mt-4">
-              <li><strong>Google Analytics</strong> - For website analytics</li>
-              <li><strong>Supabase</strong> - For authentication and database services</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Managing Cookies</h2>
-            <p className="text-foreground-muted leading-relaxed mb-4">
-              You can control and manage cookies in several ways:
-            </p>
-            <ul className="list-disc list-inside text-foreground-muted space-y-2">
-              <li>
-                <strong>Browser Settings:</strong> Most browsers allow you to refuse or delete cookies 
-                through their settings menu
-              </li>
-              <li>
-                <strong>Theme Preference:</strong> Use the theme toggle in our footer to change 
-                your display preference
-              </li>
-              <li>
-                <strong>Opt-Out Links:</strong> Visit{' '}
-                <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                  Google Analytics Opt-out
-                </a>
-              </li>
-            </ul>
-            <p className="text-foreground-muted leading-relaxed mt-4">
-              Note: Disabling certain cookies may affect the functionality of our website.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Updates to This Policy</h2>
-            <p className="text-foreground-muted leading-relaxed">
-              We may update this Cookie Policy from time to time. Any changes will be posted on 
-              this page with an updated revision date.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Contact Us</h2>
-            <p className="text-foreground-muted leading-relaxed">
-              If you have questions about our use of cookies:
-            </p>
-            <div className="mt-4 p-4 bg-card border border-border rounded-xl">
-              <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-primary" />
-                <a href="mailto:privacy@dailyhabitos.online" className="text-primary hover:underline">
-                  privacy@dailyhabitos.online
-                </a>
-              </div>
-            </div>
-          </section>
-
-          <section className="pt-4">
-            <p className="text-sm text-foreground-muted">
-              See also: <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>
-            </p>
-          </section>
-        </div>
-      </div>
-    </div>
+    <LegalPage
+      title="Cookie policy"
+      path="/cookies"
+      updated="24 December 2026"
+      intro="Which cookies Habitos sets, what each one is for, and how to refuse them."
+      sections={SECTIONS}
+    />
   )
 }

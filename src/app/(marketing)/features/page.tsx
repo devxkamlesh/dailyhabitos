@@ -1,364 +1,138 @@
-'use client'
-
+import type { ReactNode } from 'react'
 import Link from 'next/link'
-import {
-  Target, Timer, Calendar, BookOpen, Trophy, Flame, Zap, Bell, BarChart3, Shield, Sparkles, Check, ArrowRight, Star, Clock, Smartphone, Globe, Palette,
-} from 'lucide-react'
+import { Award, BookOpen, CalendarDays, CheckSquare, MoreHorizontal, Timer, TrendingUp } from 'lucide-react'
+import { PageShell } from '@/components/site/PageShell'
+import { CARD, CtaBand, PageHero, PRIMARY, SECONDARY, SectionHead, TEXT_LINK } from '@/components/site/ui'
+import { BadgesVisual, FocusVisual, HabitsVisual, InsightsVisual, JournalVisual, MonthVisual } from '@/components/site/visuals'
+import { pageMeta } from '@/lib/site'
 
-const mainFeatures = [
+export const metadata = pageMeta({
+  title: 'Features: Habits, Focus Timer, Journal and Insights',
+  description: 'Everything in Habitos: yes-or-no and numeric habits, month view, focus timer, journal with moods, insights and six streak badges. All free.',
+  path: '/features',
+  shareTitle: 'Everything in Habitos',
+  keywords: ['habit tracker features', 'focus timer', 'habit journal', 'monthly habit tracker', 'streak badges'],
+})
+
+interface Feature { id: string; title: string; text: string; points: string[]; visual: ReactNode; tint: string; more?: { label: string; href: string } }
+
+const FEATURES: Feature[] = [
   {
-    icon: Target,
-    title: 'Smart Habit Tracking',
-    description: 'Track boolean and numeric habits with intelligent scheduling. Set daily, weekday, or custom schedules for each habit.',
-    color: 'from-blue-500 to-cyan-500',
-    features: [
-      'Boolean & numeric habit types',
-      'Custom scheduling (daily, weekdays, custom)',
-      'Category organization',
-      'Habit notes & mood tracking',
-      'Drag & drop reordering'
-    ]
+    id: 'habits',
+    title: 'Habits that fit the way you count',
+    text: 'Some things you either do or you do not. Others add up during the day. Habitos has a kind of habit for each.',
+    points: ['Tick it once, or count up to a number', 'Every day, weekdays, weekends, or days you pick', 'Your own icon and colour', 'A note when you want to remember why'],
+    visual: <HabitsVisual />,
+    tint: 'from-blue-500/20 to-cyan-500/5',
+    more: { label: 'More about habits', href: '/features/habits' },
   },
   {
-    icon: Timer,
-    title: 'Focus Timer',
-    description: 'Pomodoro-style focus sessions with automatic habit completion. Stay productive with customizable work/break intervals.',
-    color: 'from-purple-500 to-pink-500',
-    features: [
-      '25/5/15 Pomodoro cycles',
-      'Auto-complete focus habits',
-      'Session history & stats',
-      'Custom timer durations',
-      'Background timer support'
-    ]
+    id: 'month',
+    title: 'A month you can read in one look',
+    text: 'One row for each habit, one square for each day. Gaps are easy to spot, and so is everything around them.',
+    points: ['Rest days are marked, so they do not look like misses', 'A total for each habit', 'A bar for each day', 'History going back to your first tick'],
+    visual: <MonthVisual />,
+    tint: 'from-green-500/20 to-emerald-500/5',
   },
   {
-    icon: Calendar,
-    title: 'Google Calendar Sync',
-    description: 'Seamlessly integrate your habits with Google Calendar. View events alongside habits and sync your schedule.',
-    color: 'from-green-500 to-emerald-500',
-    badge: 'New',
-    features: [
-      'Two-way calendar sync',
-      'View Google events in app',
-      'Habit scheduling on calendar',
-      'Monthly & weekly views',
-      'Perfect day indicators'
-    ]
+    id: 'focus',
+    title: 'A timer for the habits that need quiet',
+    text: 'Pick a length, press play, and put the phone face down. The minutes are added up for you.',
+    points: ['15, 25, 45 or 60 minutes', 'Tie a session to a habit, or just focus', 'Pause and carry on', 'A history of your sessions'],
+    visual: <FocusVisual />,
+    tint: 'from-purple-500/20 to-blue-500/5',
   },
   {
-    icon: BookOpen,
-    title: 'Daily Journal',
-    description: 'Reflect on your day with mood tracking, gratitude, wins, and challenges. Build self-awareness through daily writing.',
-    color: 'from-amber-500 to-orange-500',
-    features: [
-      'Mood tracking (5 levels)',
-      'Gratitude & reflection sections',
-      'Wins & challenges tracking',
-      'Journal streaks',
-      'Word count stats'
-    ]
+    id: 'journal',
+    title: 'A journal that asks for two minutes',
+    text: 'Pick a mood and answer as many of the four questions as you like. An empty box is fine.',
+    points: ['Five moods', 'How the day went, and what you are grateful for', 'What went well, and what was hard', 'Every entry stays in your history'],
+    visual: <JournalVisual />,
+    tint: 'from-amber-500/20 to-orange-500/5',
   },
   {
-    icon: Flame,
-    title: 'Streak System',
-    description: 'Build momentum with powerful streak tracking. Rest days never break a streak.',
-    color: 'from-red-500 to-rose-500',
-    features: [
-      'Per-habit streak tracking',
-      'Rest days that keep your streak',
-      'Badges from 7 days to a year',
-      'Longest streak records'
-    ]
+    id: 'insights',
+    title: 'Insights you can act on',
+    text: 'If most of your misses are on Saturdays, the habit is probably fine and the plan for Saturdays is not.',
+    points: ['Which days of the week slip', 'Which time of day works', 'How each group of habits is doing', 'Moods next to the days they belong to'],
+    visual: <InsightsVisual />,
+    tint: 'from-cyan-500/20 to-sky-500/5',
   },
   {
-    icon: Trophy,
-    title: 'Streak Badges',
-    description: 'Six badges mark how long you have kept going. Once earned, a badge is yours to keep.',
-    color: 'from-yellow-500 to-amber-500',
-    features: [
-      '7, 14 and 30 days',
-      '60 and 100 days',
-      'A full year'
-    ]
+    id: 'badges',
+    title: 'Six badges, and that is all',
+    text: 'One for each long streak. There is nothing to buy with them, and nobody can take one back.',
+    points: ['7, 14 and 30 days', '60 and 100 days', 'A full year', 'Yours to keep when a streak ends'],
+    visual: <BadgesVisual />,
+    tint: 'from-pink-500/20 to-orange-500/5',
   },
 ]
 
-const additionalFeatures = [
-  { icon: Bell, title: 'Smart Reminders', description: 'Custom notifications at the perfect time for each habit' },
-  { icon: BarChart3, title: 'Analytics Dashboard', description: 'Deep insights into your habit patterns and progress' },
-  { icon: Shield, title: 'Privacy First', description: 'Your data is encrypted and never sold to third parties' },
-  { icon: Palette, title: 'Customization', description: 'Custom icons and colors for your habits' },
-  { icon: Smartphone, title: 'Mobile Ready', description: 'Fully responsive design works on any device' },
-  { icon: Globe, title: 'Timezone Support', description: 'Accurate tracking no matter where you are' },
+const REST = [
+  ['Light and dark', 'Or let it follow your phone.'],
+  ['Export', 'All your data as CSV or JSON.'],
+  ['Two-step login', 'With any authenticator app.'],
+  ['Google sign-in', 'If you would rather not have another password.'],
+  ['Every screen size', 'Phone, tablet and computer, in the browser.'],
+  ['Printable tracker', 'An A4 PDF for the fridge, no account needed.'],
 ]
 
-const stats = [
-  { value: '100+', label: 'Habit Templates' },
-  { value: '6', label: 'Streak Badges' },
-  { value: '25min', label: 'Focus Sessions' },
-  { value: '∞', label: 'Possibilities' },
-]
+const ICONS = { habits: CheckSquare, month: CalendarDays, focus: Timer, journal: BookOpen, insights: TrendingUp, badges: Award }
+const LABELS = { habits: 'Habits', month: 'Month', focus: 'Focus timer', journal: 'Journal', insights: 'Insights', badges: 'Badges' }
 
 export default function FeaturesPage() {
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative py-20 px-4 overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
-        <div className="absolute top-20 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute top-40 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl" />
-        
-        <div className="relative max-w-6xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-            <Sparkles className="h-4 w-4" />
-            Everything you need to build better habits
-          </div>
-          
-          <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-6">
-            Powerful Features for
-            <span className="block bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-              Habit Mastery
-            </span>
-          </h1>
-          
-          <p className="text-lg md:text-xl text-foreground-muted max-w-2xl mx-auto mb-10">
-            From simple habit tracking to advanced analytics, a focus timer and a journal, 
-            Habitos has everything you need to transform your daily routines.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/signup"
-              className="group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all"
-            >
-              Start Building Habits
-              <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link
-              href="/features/habits"
-              className="px-8 py-4 text-foreground font-medium hover:text-primary transition-colors"
-            >
-              See Habit Tracking
-            </Link>
-          </div>
+    <PageShell
+      sections={[
+        { title: 'Features', items: FEATURES.map((f) => {
+          const Icon = ICONS[f.id as keyof typeof ICONS]
+          return { id: f.id, label: LABELS[f.id as keyof typeof LABELS], icon: <Icon className="hidden lg:block" aria-hidden /> }
+        }) },
+        { title: 'And also', items: [{ id: 'rest', label: 'Everything else', icon: <MoreHorizontal className="hidden lg:block" aria-hidden /> }] },
+      ]}
+    >
+      <PageHero title="Six tools, one small routine">
+        <p>Tick your habits, sit down to focus, write two lines before bed. Every tool is in every account, and all of it is free.</p>
+        <div className="flex flex-wrap gap-3 text-base">
+          <Link href="/signup" className={`${PRIMARY} px-6 py-3`}>Start free</Link>
+          <Link href="/#today" className={`${SECONDARY} px-6 py-3`}>Try the sample account</Link>
         </div>
-      </section>
+      </PageHero>
 
-      {/* Stats Section */}
-      <section className="py-12 px-4 border-y border-white/10 bg-surface/50">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, i) => (
-              <div key={i} className="text-center">
-                <p className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
-                  {stat.value}
-                </p>
-                <p className="text-foreground-muted">{stat.label}</p>
-              </div>
-            ))}
+      {FEATURES.map((f) => (
+        <section key={f.id} id={f.id} aria-labelledby={`${f.id}-title`} className={`${CARD} grid scroll-mt-32 overflow-hidden md:grid-cols-2 lg:scroll-mt-24`}>
+          <div className="p-5 sm:p-8">
+            <h2 id={`${f.id}-title`} className="text-balance text-2xl font-bold tracking-tight md:text-3xl">{f.title}</h2>
+            <p className="mt-3 leading-relaxed text-foreground/75">{f.text}</p>
+            <ul className="mt-6 space-y-2.5">
+              {f.points.map((p) => (
+                <li key={p} className="flex gap-3 text-[15px] leading-snug">
+                  <i className="mt-0.5 h-4 w-4 shrink-0 rounded-[4px] bg-accent-success" aria-hidden />{p}
+                </li>
+              ))}
+            </ul>
+            {f.more && <p className="mt-6"><Link href={f.more.href} className={`${TEXT_LINK} font-medium`}>{f.more.label}</Link></p>}
           </div>
-        </div>
-      </section>
+          <div className={`flex items-center bg-gradient-to-br p-5 sm:p-8 ${f.tint}`}><div className="mx-auto w-full max-w-sm">{f.visual}</div></div>
+        </section>
+      ))}
 
-      {/* Main Features */}
-      <section className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Core Features
-            </h2>
-            <p className="text-foreground-muted max-w-2xl mx-auto">
-              Six powerful modules designed to help you build lasting habits and achieve your goals.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mainFeatures.map((feature, i) => (
-              <div 
-                key={i}
-                className="group relative bg-card border border-border rounded-2xl p-6 hover:border-primary/50 transition-all duration-300 hover:-translate-y-1"
-              >
-                {feature.badge && (
-                  <span className="absolute top-4 right-4 px-2 py-1 bg-green-500/10 text-green-400 text-xs font-medium rounded-full">
-                    {feature.badge}
-                  </span>
-                )}
-                
-                <div className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${feature.color} mb-4`}>
-                  <feature.icon className="h-6 w-6 text-white" />
-                </div>
-                
-                <h3 className="text-xl font-semibold text-foreground mb-2">
-                  {feature.title}
-                </h3>
-                
-                <p className="text-foreground-muted text-sm mb-4">
-                  {feature.description}
-                </p>
-                
-                <ul className="space-y-2">
-                  {feature.features.map((item, j) => (
-                    <li key={j} className="flex items-center gap-2 text-sm text-foreground-muted">
-                      <Check className="h-4 w-4 text-green-400 shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Focus Timer Highlight */}
-      <section className="py-20 px-4 bg-gradient-to-b from-purple-500/5 to-transparent">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-sm font-medium mb-4">
-                <Timer className="h-4 w-4" />
-                Focus Timer
-              </div>
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Stay Focused with Pomodoro
-              </h2>
-              <p className="text-foreground-muted mb-6">
-                Our built-in focus timer uses the proven Pomodoro technique to help you maintain 
-                deep focus. Link timers to habits for automatic completion.
-              </p>
-              
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-purple-500/10 rounded-lg">
-                    <Clock className="h-5 w-5 text-purple-400" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-foreground">Customizable Intervals</h4>
-                    <p className="text-sm text-foreground-muted">Set your own focus, short break, and long break durations</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-purple-500/10 rounded-lg">
-                    <Zap className="h-5 w-5 text-purple-400" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-foreground">Auto-Complete Habits</h4>
-                    <p className="text-sm text-foreground-muted">Focus habits complete automatically when timer ends</p>
-                  </div>
-                </div>
-              </div>
+      <section id="rest" aria-labelledby="rest-title" className="scroll-mt-32 lg:scroll-mt-24">
+        <SectionHead id="rest-title" title="Everything else" />
+        <dl className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+          {REST.map(([name, text]) => (
+            <div key={name} className="border-t border-border-hover pt-4">
+              <dt className="font-semibold">{name}</dt>
+              <dd className="mt-1 text-[15px] text-foreground/70">{text}</dd>
             </div>
-            
-            {/* Timer Preview */}
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-3xl blur-2xl" />
-              <div className="relative bg-card border border-border rounded-2xl p-8">
-                <div className="flex flex-col items-center">
-                  <div className="relative w-48 h-48 mb-6">
-                    <svg className="w-full h-full -rotate-90">
-                      <circle
-                        cx="96"
-                        cy="96"
-                        r="88"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="8"
-                        className="text-surface"
-                      />
-                      <circle
-                        cx="96"
-                        cy="96"
-                        r="88"
-                        fill="none"
-                        stroke="url(#gradient)"
-                        strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={553}
-                        strokeDashoffset={553 * 0.25}
-                      />
-                      <defs>
-                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#a855f7" />
-                          <stop offset="100%" stopColor="#ec4899" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-4xl font-bold text-foreground">18:45</span>
-                      <span className="text-sm text-foreground-muted">Focus Time</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                    <span className="px-3 py-1 bg-purple-500/10 text-purple-400 rounded-full">Session 2/4</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          ))}
+        </dl>
+        <p className="mt-8 text-foreground/70">
+          Reminders, ticking without internet and more are on the <Link href="/roadmap" className={TEXT_LINK}>roadmap</Link>.
+        </p>
       </section>
 
-      {/* Additional Features Grid */}
-      <section className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              And Much More
-            </h2>
-            <p className="text-foreground-muted">
-              Discover all the features that make Habitos the complete habit tracking solution.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {additionalFeatures.map((feature, i) => (
-              <div 
-                key={i}
-                className="bg-card border border-border rounded-xl p-4 hover:border-primary/50 transition-colors"
-              >
-                <feature.icon className="h-8 w-8 text-primary mb-3" />
-                <h3 className="font-medium text-foreground mb-1">{feature.title}</h3>
-                <p className="text-xs text-foreground-muted">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="relative bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 border border-white/10 rounded-3xl p-8 md:p-12 text-center overflow-hidden">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary/20 rounded-full blur-3xl" />
-            
-            <div className="relative">
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Ready to Transform Your Habits?
-              </h2>
-              <p className="text-foreground-muted mb-8 max-w-xl mx-auto">
-                Start your journey for free — no credit card required.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link
-                  href="/signup"
-                  className="group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all"
-                >
-                  Get Started Free
-                  <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-              
-              <p className="mt-6 text-sm text-foreground-muted">
-                <Star className="inline h-4 w-4 text-yellow-400 mr-1" />
-                Free to use • No credit card required
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
+      <CtaBand title="Start with one habit">You can add the other five tools when you need them.</CtaBand>
+    </PageShell>
   )
 }

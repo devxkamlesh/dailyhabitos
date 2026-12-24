@@ -1,204 +1,126 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
-import { 
-  CheckCircle, Target, Calendar, Bell, BarChart3, 
-  Sparkles, ArrowRight, Zap, Trophy, Flame,
-  Clock, Repeat, Tag, Palette, Star
+import {
+  BedDouble, BookOpen, CheckCircle2, Dumbbell, Footprints, GraduationCap, Hash, Languages, Leaf, Moon, PenLine, Salad, Smartphone, Sunrise,
+  Droplets, Music, Phone, Wallet, Sparkles, type LucideIcon,
 } from 'lucide-react'
+import { CARD, CtaBand, IconTile, Page, PageHero, PRIMARY, SectionHead, TEXT_LINK, type Tone } from '@/components/site/ui'
+import { HabitsVisual } from '@/components/site/visuals'
+import { pageMeta } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Habit Tracking Features - Build Daily Habits That Stick',
-  description: 'Discover powerful habit tracking features in Habitos. Track unlimited habits, set custom schedules, get smart reminders, and build consistency without streak anxiety.',
-  keywords: ['habit tracker features', 'daily habit tracking', 'habit tracker app features', 'habit building tools', 'habit reminders', 'habit streaks'],
-  openGraph: {
-    title: 'Habit Tracking Features | Habitos',
-    description: 'Track unlimited habits with smart scheduling, reminders, and analytics. No streak anxiety.',
-    images: [{ url: '/og-features-habits.png', width: 1200, height: 630, alt: 'Habitos Habit Tracking Features' }],
-  },
-  alternates: {
-    canonical: 'https://dailyhabitos.online/features/habits',
-  },
-}
+export const metadata = pageMeta({
+  title: 'Habit Tracking: Types, Schedules and Rest Days',
+  description: 'How habits work in Habitos: yes-or-no or a number, due on the days you choose, with rest days that do not break a streak. Plus sixteen habits to start from.',
+  path: '/features/habits',
+  shareTitle: 'Habits, and the days between them',
+  keywords: ['daily habit tracker', 'habit ideas', 'habit schedule', 'rest days', 'numeric habits'],
+})
 
-const habitFeatures = [
-  {
-    icon: CheckCircle,
-    title: 'Unlimited Habits',
-    description: 'Track as many habits as you want. There is no limit.',
-  },
-  {
-    icon: Calendar,
-    title: 'Flexible Scheduling',
-    description: 'Daily, weekdays, weekends, or custom days. You decide when.',
-  },
-  {
-    icon: Bell,
-    title: 'Smart Reminders',
-    description: 'Get notified at the perfect time for each habit.',
-  },
-  {
-    icon: Repeat,
-    title: 'Habit Types',
-    description: 'Boolean (yes/no) or numeric habits with custom targets.',
-  },
-  {
-    icon: Tag,
-    title: 'Categories & Tags',
-    description: 'Organize habits by health, work, learning, or custom categories.',
-  },
-  {
-    icon: Palette,
-    title: 'Custom Icons & Colors',
-    description: 'Personalize each habit with icons and colors.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Progress Analytics',
-    description: 'See completion rates, trends, and insights over time.',
-  },
-  {
-    icon: Flame,
-    title: 'Streak Tracking',
-    description: 'Build momentum with streaks, but no punishment for missing days.',
-  },
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const SCHEDULES = [
+  { name: 'Every day', example: 'Make the bed', due: '1111111' },
+  { name: 'Weekdays', example: 'Plan the day', due: '1111100' },
+  { name: 'Weekends', example: 'Practise guitar', due: '0000011' },
+  { name: 'Days you pick', example: 'Go to the gym', due: '1010100' },
 ]
 
-const benefits = [
-  { icon: Zap, text: 'Build habits 3x faster with our proven system' },
-  { icon: Trophy, text: 'Earn a badge at 7, 14, 30, 60, 100 and 365 days' },
-  { icon: Star, text: 'Consistency Score™ rewards progress, not perfection' },
-  { icon: Clock, text: 'Takes less than 30 seconds to log your habits' },
+const IDEAS: { group: string; tone: Tone; items: [LucideIcon, string][] }[] = [
+  { group: 'Morning', tone: 'orange', items: [[Sunrise, 'Open the curtains before the phone'], [Droplets, 'A glass of water'], [BedDouble, 'Make the bed'], [PenLine, 'Write down one plan for the day']] },
+  { group: 'Body', tone: 'green', items: [[Footprints, 'Walk around the block'], [Dumbbell, 'Ten push-ups'], [Salad, 'Something green with dinner'], [Leaf, 'Two minutes of stretching']] },
+  { group: 'Mind', tone: 'purple', items: [[BookOpen, 'Read ten pages'], [Languages, 'Five new words'], [Music, 'Play one song'], [GraduationCap, 'One lesson of a course']] },
+  { group: 'Evening', tone: 'blue', items: [[Smartphone, 'Phone out of the bedroom'], [Phone, 'Call or text someone you miss'], [Wallet, 'Write down what you spent'], [Moon, 'Lights out by eleven']] },
 ]
 
 export default function HabitsFeaturePage() {
   return (
-    <div className="min-h-screen">
-      {/* Hero */}
-      <section className="relative py-20 px-4 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
-        <div className="absolute top-20 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
-        
-        <div className="relative max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-            <CheckCircle className="h-4 w-4" />
-            Habit Tracking
-          </div>
-          
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-            Build Daily Habits
-            <span className="block bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-              That Actually Stick
-            </span>
-          </h1>
-          
-          <p className="text-lg text-foreground-muted max-w-2xl mx-auto mb-8">
-            Track unlimited habits with flexible scheduling, smart reminders, and beautiful analytics. 
-            No streak anxiety—just sustainable habit building with our Consistency Score™.
-          </p>
+    <Page>
+      <PageHero title="Habits, and the days between them" aside={<div className="mx-auto w-full max-w-md"><HabitsVisual /></div>}>
+        <p>Not every habit is for every day, and not every habit is a yes or a no. Set each one up the way you do it.</p>
+        <Link href="/signup" className={`${PRIMARY} px-6 py-3 text-base`}>Start free</Link>
+      </PageHero>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/signup"
-              className="group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all"
-            >
-              Start Tracking Free
-              <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link
-              href="/features"
-              className="px-8 py-4 text-foreground font-medium hover:text-primary transition-colors"
-            >
-              View All Features
-            </Link>
+      <section aria-labelledby="kinds">
+        <SectionHead id="kinds" title="Two kinds of habit" />
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className={`${CARD} p-5 md:p-6`}>
+            <IconTile icon={CheckCircle2} tone="green" />
+            <h3 className="mt-4 text-lg font-semibold">Yes or no</h3>
+            <p className="mt-2 leading-relaxed text-foreground/70">One tick and it is done. For things like making the bed, taking vitamins or locking the phone away.</p>
           </div>
-        </div>
-      </section>
-
-      {/* Benefits Strip */}
-      <section className="py-8 px-4 border-y border-border bg-surface/50">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {benefits.map((benefit, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <benefit.icon className="h-5 w-5 text-primary shrink-0" />
-                <span className="text-sm text-foreground-muted">{benefit.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Everything You Need to Build Better Habits
-            </h2>
-            <p className="text-foreground-muted max-w-2xl mx-auto">
-              Powerful features designed to help you create lasting habits without the stress.
+          <div className={`${CARD} p-5 md:p-6`}>
+            <IconTile icon={Hash} tone="purple" />
+            <h3 className="mt-4 text-lg font-semibold">A number to reach</h3>
+            <p className="mt-2 leading-relaxed text-foreground/70">
+              Set a target and count towards it: glasses, pages, minutes, steps, reps, litres, kilometres, or a unit you type in yourself.
             </p>
           </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {habitFeatures.map((feature, i) => (
-              <div 
-                key={i}
-                className="bg-card border border-border rounded-xl p-6 hover:border-primary/50 transition-colors"
-              >
-                <div className="inline-flex p-3 bg-primary/10 rounded-xl mb-4">
-                  <feature.icon className="h-6 w-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">{feature.title}</h3>
-                <p className="text-sm text-foreground-muted">{feature.description}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* Consistency Score Section */}
-      <section className="py-20 px-4 bg-surface/50">
-        <div className="max-w-4xl mx-auto text-center">
-          <Sparkles className="h-12 w-12 text-primary mx-auto mb-6" />
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Introducing Consistency Score™
-          </h2>
-          <p className="text-lg text-foreground-muted mb-8 max-w-2xl mx-auto">
-            Unlike traditional streak-based trackers, our Consistency Score™ measures your overall 
-            habit consistency over time. Miss a day? No problem. Your score reflects your true progress, 
-            not just your perfect days.
-          </p>
-          <div className="inline-flex items-center gap-4 px-6 py-4 bg-card border border-border rounded-2xl">
-            <div className="text-4xl font-bold text-primary">87%</div>
-            <div className="text-left">
-              <p className="font-medium text-foreground">Consistency Score</p>
-              <p className="text-sm text-foreground-muted">Based on last 30 days</p>
+      <section aria-labelledby="days">
+        <SectionHead id="days" title="Due when you say so">
+          On a rest day the habit is not on your list. It does not add to your streak, and it does not end it.
+        </SectionHead>
+        <div className={`${CARD} relative mt-6 p-4 md:p-6`}>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th scope="col" className="pb-4 font-medium text-foreground/65">Schedule</th>
+                {DAYS.map((d) => <th key={d} scope="col" className="w-8 pb-4 text-center text-xs font-medium text-foreground/65 sm:w-12 sm:text-sm">{d}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {SCHEDULES.map((s) => (
+                <tr key={s.name}>
+                  <th scope="row" className="py-2 pr-2 font-semibold">
+                    {s.name}
+                    <span className="block font-normal text-foreground/65">{s.example}</span>
+                  </th>
+                  {[...s.due].map((on, i) => (
+                    <td key={i} className="py-2">
+                      <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-md sm:h-9 sm:w-9 sm:rounded-lg ${on === '1' ? 'bg-accent-success' : 'border border-dashed border-foreground/20'}`}>
+                        <span className="sr-only">{on === '1' ? 'Due' : 'Rest day'}</span>
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="ideas">
+        <SectionHead id="ideas" title="Sixteen habits to start from">
+          All small enough for a bad day. Pick two, not sixteen. <Link href="/blog/daily-habit-tracker-guide" className={TEXT_LINK}>Here is how to choose</Link>.
+        </SectionHead>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {IDEAS.map((g) => (
+            <div key={g.group} className={`${CARD} p-5`}>
+              <h3 className="font-semibold">{g.group}</h3>
+              <ul className="mt-4 space-y-3">
+                {g.items.map(([Icon, text]) => (
+                  <li key={text} className="flex items-center gap-3 text-[15px] leading-snug">
+                    <IconTile icon={Icon} tone={g.tone} size="sm" />{text}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 border border-white/10 rounded-2xl p-8 md:p-12 text-center">
-            <h2 className="text-3xl font-bold text-foreground mb-4">
-              Ready to Build Better Habits?
-            </h2>
-            <p className="text-foreground-muted mb-8">
-              Start building habits with Habitos. Free forever.
-            </p>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all"
-            >
-              Get Started Free
-              <ArrowRight className="h-5 w-5" />
-            </Link>
-          </div>
+      <section aria-labelledby="look" className={`${CARD} gap-8 p-5 md:flex md:items-center md:p-8`}>
+        <IconTile icon={Sparkles} tone="pink" />
+        <div className="mt-4 md:mt-0">
+          <h2 id="look" className="text-xl font-bold">Make it yours</h2>
+          <p className="mt-1 max-w-2xl leading-relaxed text-foreground/70">
+            Give each habit an icon and a colour, and sort it into a group such as Morning, Health or Learning. Then a glance at the
+            list is enough to know what is left.
+          </p>
         </div>
       </section>
-    </div>
+
+      <CtaBand title="What will you do tomorrow morning?">Add it now, while you remember.</CtaBand>
+    </Page>
   )
 }

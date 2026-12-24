@@ -114,12 +114,31 @@ On iPhone, reminders only work after the app is added to the home screen. That i
 
 ### Phase 7: Public website
 
+**Done early, on 24 December 2026, before phase 2.**
+
 - Bring features, about, blog, help, contact, login and legal pages in line with the app and home page design.
 - Remove claims that are not true, such as goal tracking, which the app does not have.
 - Remove pages with nothing real behind them (careers, press, community, status, API docs), with redirects.
 - Keep the addresses of blog posts so Google results still work. New share images and search text.
 
 **Check:** every link works, and every claim matches the app.
+
+The website already describes these as working. Each must be true before launch:
+
+| The website says | Made true in |
+| --- | --- |
+| A rest day never breaks a streak | Phase 4 |
+| You can delete your account | Phase 3 |
+| "Forgot password" sends an email | Phase 3 |
+| Insights include today and the last 30 days | Phase 6 |
+
+Help says yesterday cannot be fixed yet. Change that answer when phase 4 adds it.
+
+Left to decide:
+
+- `public/ads.txt` still names an advert account. Adverts are gone, so it can go too.
+- Google Analytics loads for every visitor without asking. Visitors in the EU normally have to agree first.
+- `/components` is a public page that shows interface parts. Keep it or remove it.
 
 ### Phase 8: Admin
 

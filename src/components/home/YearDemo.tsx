@@ -182,7 +182,7 @@ export function YearDemo() {
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-foreground/65">
         <li className="flex items-center gap-2"><i className="h-3.5 w-3.5 rounded bg-accent-success" />Done</li>
         <li className="flex items-center gap-2"><i className="h-3.5 w-3.5 rounded bg-foreground/10" />Missed</li>
-        <li className="flex items-center gap-2"><i className="h-3.5 w-3.5 rounded ring-2 ring-inset ring-primary" />Today, filled when every habit is ticked</li>
+        <li className="flex items-center gap-2"><i className="h-3.5 w-3.5 rounded ring-2 ring-inset ring-primary" />Today, filled when everything due is ticked</li>
       </ul>
     </section>
   )

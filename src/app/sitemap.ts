@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { GUIDES } from '@/components/site/guides'
 
 const SITE_URL = 'https://dailyhabitos.online'
 
@@ -10,18 +11,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: '', priority: 1.0, changeFrequency: 'daily' as const },
     { url: '/features', priority: 0.9, changeFrequency: 'weekly' as const },
     { url: '/features/habits', priority: 0.8, changeFrequency: 'weekly' as const },
-    { url: '/features/goals', priority: 0.8, changeFrequency: 'weekly' as const },
     { url: '/about', priority: 0.7, changeFrequency: 'monthly' as const },
     { url: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
-    { url: '/community', priority: 0.7, changeFrequency: 'weekly' as const },
     { url: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { url: '/changelog', priority: 0.6, changeFrequency: 'weekly' as const },
     { url: '/roadmap', priority: 0.6, changeFrequency: 'weekly' as const },
-    { url: '/docs', priority: 0.7, changeFrequency: 'weekly' as const },
+    { url: '/tools/habit-tracker-printable', priority: 0.8, changeFrequency: 'monthly' as const },
     { url: '/help', priority: 0.7, changeFrequency: 'weekly' as const },
-    { url: '/status', priority: 0.5, changeFrequency: 'hourly' as const },
-    { url: '/careers', priority: 0.5, changeFrequency: 'weekly' as const },
-    { url: '/press', priority: 0.6, changeFrequency: 'monthly' as const },
     // Legal pages
     { url: '/privacy', priority: 0.4, changeFrequency: 'monthly' as const },
     { url: '/terms', priority: 0.4, changeFrequency: 'monthly' as const },
@@ -33,12 +29,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: '/signup', priority: 0.6, changeFrequency: 'monthly' as const },
   ]
 
-  // Blog posts
-  const blogPosts = [
-    { slug: 'daily-habit-tracker-guide', date: '2026-01-02' },
-    { slug: 'monthly-habit-tracker-guide', date: '2026-01-01' },
-  ]
-
   const staticSitemap = staticPages.map((page) => ({
     url: `${SITE_URL}${page.url}`,
     lastModified: currentDate,
@@ -46,9 +36,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: page.priority,
   }))
 
-  const blogSitemap = blogPosts.map((post) => ({
+  const blogSitemap = GUIDES.map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: post.date,
+    lastModified: post.published,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }))

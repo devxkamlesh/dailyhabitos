@@ -1,101 +1,34 @@
-'use client'
-
-import { useSearchParams } from 'next/navigation'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { 
-  Lock, 
-  Wrench, 
-  ArrowLeft,
-  Sparkles
-} from 'lucide-react'
+import { Lock, Sparkles, Wrench } from 'lucide-react'
+import { CARD, IconTile, PRIMARY, SECONDARY } from '@/components/site/ui'
 
-export default function FeatureDisabledPage() {
-  const searchParams = useSearchParams()
-  
-  const feature = searchParams.get('feature') || 'This feature'
-  const status = searchParams.get('status') || 'disabled'
-  const title = searchParams.get('title')
-  const message = searchParams.get('message')
+export const metadata: Metadata = { title: 'Not available', robots: { index: false } }
 
-  // Determine icon and colors based on status
-  const getStatusConfig = () => {
-    switch (status) {
-      case 'maintenance':
-        return {
-          icon: Wrench,
-          color: 'text-amber-500',
-          bgColor: 'bg-amber-500/10',
-          borderColor: 'border-amber-500/20',
-          defaultTitle: 'Under Maintenance',
-          defaultMessage: 'This feature is temporarily unavailable while we make improvements.',
-        }
-      case 'beta':
-        return {
-          icon: Sparkles,
-          color: 'text-blue-500',
-          bgColor: 'bg-blue-500/10',
-          borderColor: 'border-blue-500/20',
-          defaultTitle: 'Beta Feature',
-          defaultMessage: 'This feature is in beta and not yet available to all users.',
-        }
-      default:
-        return {
-          icon: Lock,
-          color: 'text-foreground-muted',
-          bgColor: 'bg-surface',
-          borderColor: 'border-border',
-          defaultTitle: 'Feature Unavailable',
-          defaultMessage: 'This feature is currently not available.',
-        }
-    }
-  }
+const STATES = {
+  maintenance: { icon: Wrench, tone: 'orange', title: 'Back soon', message: 'We are working on this part of Habitos. Please try again later.' },
+  beta: { icon: Sparkles, tone: 'blue', title: 'Still being tested', message: 'This is not open to everyone yet.' },
+  disabled: { icon: Lock, tone: 'purple', title: 'Not available', message: 'This part of Habitos is switched off right now.' },
+} as const
 
-  const config = getStatusConfig()
-  const Icon = config.icon
-  const displayTitle = title || config.defaultTitle
-  const displayMessage = message || config.defaultMessage
+type Query = { feature?: string; status?: string; title?: string; message?: string }
+
+export default async function FeatureDisabledPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const { feature, status, title, message } = await searchParams
+  const state = STATES[status as keyof typeof STATES] ?? STATES.disabled
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        <div className={`rounded-2xl border ${config.borderColor} ${config.bgColor} p-8 text-center`}>
-          {/* Icon */}
-          <div className={`mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full ${config.bgColor} border ${config.borderColor}`}>
-            <Icon size={32} className={config.color} />
-          </div>
-
-          {/* Title */}
-          <h1 className="text-2xl font-bold text-foreground mb-2">
-            {displayTitle}
-          </h1>
-
-          {/* Feature name */}
-          <p className="text-sm text-foreground-muted mb-4">
-            {feature}
-          </p>
-
-          {/* Message */}
-          <p className="text-foreground-muted mb-6">
-            {displayMessage}
-          </p>
-
-          {/* Action buttons */}
-          <div className="space-y-3">
-            <Link
-              href="/dashboard"
-              className="flex items-center justify-center gap-2 w-full rounded-xl border border-border bg-card px-6 py-3 font-medium text-foreground hover:bg-card-hover transition"
-            >
-              <ArrowLeft size={18} />
-              Back to Dashboard
-            </Link>
-          </div>
+    <main className="flex min-h-screen items-center justify-center p-4">
+      <div className={`${CARD} w-full max-w-md border-border-hover p-6 md:p-8`}>
+        <IconTile icon={state.icon} tone={state.tone} />
+        <h1 className="mt-5 text-2xl font-bold">{title || state.title}</h1>
+        {feature && <p className="mt-1 text-sm font-medium text-foreground/65">{feature}</p>}
+        <p className="mt-3 leading-relaxed text-foreground/75">{message || state.message}</p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/dashboard" className={`${PRIMARY} px-5 py-2.5`}>Back to your habits</Link>
+          <Link href="/feedback" className={`${SECONDARY} px-5 py-2.5`}>Get help</Link>
         </div>
-
-        {/* Help text */}
-        <p className="text-center text-xs text-foreground-muted mt-4">
-          Need help? <Link href="/feedback" className="text-primary hover:underline">Contact support</Link>
-        </p>
       </div>
-    </div>
+    </main>
   )
 }

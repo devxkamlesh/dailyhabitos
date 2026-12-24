@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, memo, useCallback } from 'react'
+import { useState, memo, useCallback, useEffect, useRef, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { 
-  Download, Printer, Plus, X, RotateCcw, ZoomIn, ZoomOut,
+  Download, Plus, X, RotateCcw, 
   Calendar, BarChart3, CalendarRange,
-  Circle, Square, CircleDot, Settings2, Palette, FileText, Info, Sparkles, CheckSquare,
+  Circle, Square, CircleDot, CheckSquare, Sparkles,
   Droplets, Dumbbell, Footprints, Bike, HeartPulse, Apple, Salad, Pill, BedDouble, Sunrise,
   BookOpen, PenTool, Target, Trophy, Zap, Clock, Timer, CheckCircle2, ListTodo, Brain,
   Smile, Coffee, Music, Camera, Gamepad2, Phone,
@@ -19,9 +19,12 @@ import {
   Puzzle, Rainbow, Rocket, Scale, Shield, Sprout, Star, Wand2
 } from 'lucide-react'
 
+import { Faq, type Question } from '@/components/site/Faq'
+import { CARD, FOCUS, Page as SitePage, PageHero, PRIMARY, SECONDARY, SectionHead } from '@/components/site/ui'
+
 const PDFDownloadLink = dynamic(
   () => import('@react-pdf/renderer').then(mod => mod.PDFDownloadLink),
-  { ssr: false, loading: () => <span className="px-4 py-2 text-sm bg-primary/50 text-white rounded-lg">Loading...</span> }
+  { ssr: false, loading: () => <span className={`${PRIMARY} px-5 py-3 opacity-60`}>Making the PDF</span> }
 )
 
 interface Habit {
@@ -450,7 +453,6 @@ const YearlyPDF = ({ config }: { config: TrackerConfig }) => {
 
 // Main Component
 export default function PrintableHabitTrackerPage() {
-  const [zoom, setZoom] = useState(100)
   const [iconPicker, setIconPicker] = useState<string | null>(null)
   const [iconTab, setIconTab] = useState('Health')
 
@@ -743,429 +745,223 @@ export default function PrintableHabitTrackerPage() {
   })
   YearlyPreview.displayName = 'YearlyPreview'
 
-  const IconPickerModal = ({ habitId }: { habitId: string }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setIconPicker(null)}>
-      <div className="bg-card border border-border rounded-xl p-4 w-96 max-h-96 overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-3">
-          <span className="font-semibold">Choose Icon</span>
-          <button onClick={() => setIconPicker(null)} className="p-1 hover:bg-surface rounded"><X size={16} /></button>
-        </div>
-        <div className="flex flex-wrap gap-1 mb-3">
-          {Object.keys(ICONS).map(cat => (
-            <button key={cat} onClick={() => setIconTab(cat)} className={`px-2 py-1 text-xs rounded ${iconTab === cat ? 'bg-primary text-white' : 'bg-surface hover:bg-surface-secondary'}`}>{cat}</button>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-2 max-h-48 overflow-y-auto">
-          {ICONS[iconTab]?.map(item => {
-            const IconComp = item.icon
-            return (
-              <button key={item.id} onClick={() => { updateHabit(habitId, { icon: item.id }); setIconPicker(null) }} className="p-2 rounded hover:bg-surface">
-                <IconComp size={18} />
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </div>
-  )
-
+  const doc = config.template === 'monthly' ? <MonthlyPDF config={config} /> : <YearlyPDF config={config} />
+  const fileName = `habit-tracker-${config.template === 'monthly' ? `${MONTHS[config.month].toLowerCase()}-` : ''}${config.year}.pdf`
+  const choice = (selected: boolean) =>
+    `rounded-xl border p-3 text-center text-sm font-medium transition-colors ${FOCUS} ${
+      selected ? 'border-primary bg-primary/10' : 'border-border-hover text-foreground/70 hover:border-primary/40 hover:text-foreground'
+    }`
 
   return (
-    <div className="min-h-screen bg-surface">
-      {/* Top Bar */}
-      <div className="h-14 bg-card border-b border-border flex items-center justify-between px-4 sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <FileText size={20} className="text-primary" />
-          <h1 className="font-semibold">Printable Habit Tracker</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-surface rounded-lg px-2 py-1">
-            <button onClick={() => setZoom(Math.max(50, zoom - 25))} className="p-1 hover:bg-card rounded" disabled={zoom <= 50}>
-              <ZoomOut size={16} className={zoom <= 50 ? 'opacity-30' : ''} />
-            </button>
-            <span className="text-sm w-12 text-center font-medium">{zoom}%</span>
-            <button onClick={() => setZoom(Math.min(200, zoom + 25))} className="p-1 hover:bg-card rounded" disabled={zoom >= 200}>
-              <ZoomIn size={16} className={zoom >= 200 ? 'opacity-30' : ''} />
-            </button>
-          </div>
-          <button onClick={() => setZoom(100)} className="text-xs px-2 py-1 hover:bg-surface rounded">Reset</button>
-        </div>
-      </div>
+    <SitePage>
+      <PageHero title="Print a tracker with your own habits on it" tone="morning">
+        <p>Fill in the form, check the preview, and save it as an A4 PDF. Free, and you do not need an account.</p>
+      </PageHero>
 
-      <div className="flex">
-        {/* Left Sidebar - Template & Habits */}
-        <div className="w-72 border-r border-border bg-card h-[calc(100vh-56px)] overflow-y-auto sticky top-14">
-          <div className="p-4 space-y-4">
-            {/* Template Selection */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <Calendar size={14} /> Template
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => update({ template: 'monthly' })} className={`p-3 rounded-lg border text-xs font-medium transition-all ${config.template === 'monthly' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
-                  <Calendar size={20} className="mx-auto mb-1" />Monthly
-                </button>
-                <button onClick={() => update({ template: 'yearly' })} className={`p-3 rounded-lg border text-xs font-medium transition-all ${config.template === 'yearly' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-surface'}`}>
-                  <CalendarRange size={20} className="mx-auto mb-1" />Yearly
-                </button>
-              </div>
+      <section aria-label="Tracker maker" className="grid gap-6 lg:grid-cols-[21rem_minmax(0,1fr)]">
+        <div className={`${CARD} min-w-0 space-y-7 p-5`}>
+          <fieldset>
+            <legend className={LEGEND}>Page</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={config.template === 'monthly'} onClick={() => update({ template: 'monthly' })} className={choice(config.template === 'monthly')}>
+                <Calendar size={20} className="mx-auto mb-1.5" aria-hidden />One month
+              </button>
+              <button type="button" aria-pressed={config.template === 'yearly'} onClick={() => update({ template: 'yearly' })} className={choice(config.template === 'yearly')}>
+                <CalendarRange size={20} className="mx-auto mb-1.5" aria-hidden />Whole year
+              </button>
             </div>
-
-            {/* Date Selection */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <Settings2 size={14} /> Date
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {config.template === 'monthly' && (
-                  <select value={config.month} onChange={e => update({ month: parseInt(e.target.value) })} className="p-2 rounded-lg border border-border bg-surface text-sm">
-                    {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
-                  </select>
-                )}
-                <select value={config.year} onChange={e => update({ year: parseInt(e.target.value) })} className={`p-2 rounded-lg border border-border bg-surface text-sm ${config.template === 'yearly' ? 'col-span-2' : ''}`}>
-                  {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - 2 + i).map(y => <option key={y} value={y}>{y}</option>)}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {config.template === 'monthly' && (
+                <select aria-label="Month" value={config.month} onChange={e => update({ month: parseInt(e.target.value) })} className={INPUT}>
+                  {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
                 </select>
-              </div>
-            </div>
-
-            {/* Custom Title */}
-            <div>
-              <label className="text-xs text-muted mb-1 block">Custom Title</label>
-              <input type="text" value={config.customTitle} onChange={e => update({ customTitle: e.target.value })} placeholder={config.template === 'monthly' ? `${MONTHS[config.month]} ${config.year}` : `${config.year}`} className="w-full p-2 rounded-lg border border-border bg-surface text-sm" />
-            </div>
-
-            {/* Habits */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <span className="text-sm font-medium">Habits</span>
-                  <p className="text-xs text-muted mt-0.5">Click icon to customize</p>
-                </div>
-                <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full">{config.habits.length}/10</span>
-              </div>
-              
-              {/* Habit selector for yearly view */}
-              {config.template === 'yearly' && config.habits.length > 0 && (
-                <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-xl">
-                  <label className="text-xs font-medium text-primary mb-2 block">🎯 Track for the year</label>
-                  <select 
-                    value={config.selectedHabitIndex} 
-                    onChange={e => update({ selectedHabitIndex: parseInt(e.target.value) })}
-                    className="w-full p-2.5 rounded-lg border border-border bg-card text-sm font-medium"
-                  >
-                    {config.habits.map((h, i) => (
-                      <option key={h.id} value={i}>{h.name || `Habit ${i + 1}`}</option>
-                    ))}
-                  </select>
-                </div>
               )}
-              
-              <div className="space-y-2">
-                {config.habits.map((habit, idx) => {
-                  const Icon = getIcon(habit.icon)
-                  const isSelected = config.template === 'yearly' && config.selectedHabitIndex === idx
-                  return (
-                    <div 
-                      key={habit.id} 
-                      className={`flex items-center gap-3 p-3 rounded-xl group transition-all ${
-                        isSelected 
-                          ? 'bg-primary/10 border-2 border-primary/30 shadow-sm' 
-                          : 'bg-surface border border-transparent hover:border-border hover:shadow-sm'
-                      }`}
-                    >
-                      <button 
-                        onClick={() => setIconPicker(habit.id)} 
-                        className="w-10 h-10 flex items-center justify-center bg-card rounded-xl hover:bg-primary/10 transition-all border border-border hover:border-primary hover:scale-105 shrink-0"
-                        title="Change icon"
-                      >
-                        <Icon size={18} className="text-primary" />
+              <select aria-label="Year" value={config.year} onChange={e => update({ year: parseInt(e.target.value) })} className={`${INPUT} ${config.template === 'yearly' ? 'col-span-2' : ''}`}>
+                {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - 2 + i).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+            <label className="mt-3 block text-sm text-foreground/70">
+              Title
+              <input type="text" value={config.customTitle} onChange={e => update({ customTitle: e.target.value })} placeholder={config.template === 'monthly' ? `${MONTHS[config.month]} ${config.year}` : `${config.year}`} className={`${INPUT} mt-1.5`} />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend className={LEGEND}>{config.template === 'monthly' ? `Habits, ${config.habits.length} of 10` : 'Which habit is this year for?'}</legend>
+            <ul className="space-y-2">
+              {config.habits.map((habit, idx) => {
+                const Icon = getIcon(habit.icon)
+                const selected = config.template === 'yearly' && config.selectedHabitIndex === idx
+                return (
+                  <li key={habit.id} className={`flex items-center gap-2 rounded-xl border p-2 ${selected ? 'border-primary bg-primary/10' : 'border-border-hover'}`}>
+                    <button type="button" aria-label={`Change the icon of ${habit.name || `habit ${idx + 1}`}`} onClick={() => setIconPicker(habit.id)} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ${FOCUS}`}>
+                      <Icon size={18} />
+                    </button>
+                    <input type="text" aria-label={`Habit ${idx + 1}`} value={habit.name} onChange={e => updateHabit(habit.id, { name: e.target.value })} placeholder={`Habit ${idx + 1}`} className="min-w-0 flex-1 rounded bg-transparent px-1 py-1.5 text-sm font-medium outline-none placeholder:text-foreground/50 focus:ring-2 focus:ring-primary/40" />
+                    {config.template === 'yearly' ? (
+                      <button type="button" aria-pressed={selected} onClick={() => update({ selectedHabitIndex: idx })} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${selected ? 'bg-primary text-white' : 'bg-surface hover:bg-surface-secondary'} ${FOCUS}`}>
+                        {selected ? 'Used' : 'Use'}
                       </button>
-                      <div className="flex-1 min-w-0">
-                        <input 
-                          type="text" 
-                          value={habit.name} 
-                          onChange={e => updateHabit(habit.id, { name: e.target.value })} 
-                          placeholder={`Habit ${idx + 1}`} 
-                          className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-muted"
-                        />
-                        {config.template === 'yearly' && isSelected && (
-                          <span className="text-xs text-primary">Selected for yearly tracker</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {config.template === 'yearly' && (
-                          <button 
-                            onClick={() => update({ selectedHabitIndex: idx })}
-                            className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all text-xs font-bold ${
-                              isSelected 
-                                ? 'bg-primary text-white' 
-                                : 'bg-card border border-border text-muted hover:border-primary hover:text-primary'
-                            }`}
-                            title="Use for yearly tracker"
-                          >
-                            {isSelected ? '✓' : idx + 1}
-                          </button>
-                        )}
-                        <button 
-                          onClick={() => removeHabit(habit.id)} 
-                          className="w-7 h-7 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 text-muted hover:text-red-500 rounded-lg transition-all"
-                          title="Remove habit"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              
-              {config.habits.length < 10 && (
-                <button 
-                  onClick={addHabit} 
-                  className="w-full mt-3 p-3 border-2 border-dashed border-border rounded-xl text-sm text-muted hover:text-primary hover:border-primary hover:bg-primary/5 transition-all flex items-center justify-center gap-2 font-medium"
-                >
-                  <Plus size={16} /> Add New Habit
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Center - Preview */}
-        <div className="flex-1 p-6 overflow-auto h-[calc(100vh-56px)]">
-          <div className="flex justify-center">
-            <div style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', transition: 'transform 0.2s ease' }} className="shadow-2xl rounded-lg overflow-hidden">
-              {config.template === 'monthly' ? <MonthlyPreview /> : <YearlyPreview />}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Sidebar - Style & Export */}
-        <div className="w-72 border-l border-border bg-card h-[calc(100vh-56px)] overflow-y-auto sticky top-14">
-          <div className="p-4 space-y-4">
-            {/* Theme */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <Palette size={14} /> Theme
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(Object.keys(THEMES) as Array<keyof typeof THEMES>).map(t => (
-                  <button key={t} onClick={() => update({ theme: t })} className={`p-2 rounded-lg border text-xs capitalize transition-all ${config.theme === t ? 'ring-2 ring-primary ring-offset-1' : 'border-border hover:border-primary/50'}`} style={{ backgroundColor: THEMES[t].bg, color: THEMES[t].text }}>
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Grid Style */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <Settings2 size={14} /> Grid Style
-              </div>
-              <div className="flex gap-2">
-                {(['box', 'circle', 'dot'] as const).map(s => (
-                  <button key={s} onClick={() => update({ gridStyle: s })} className={`flex-1 p-2 rounded-lg border text-xs capitalize transition-all ${config.gridStyle === s ? 'border-primary bg-primary/10' : 'border-border hover:bg-surface'}`}>
-                    {s === 'box' && <Square size={16} className="mx-auto mb-1" />}
-                    {s === 'circle' && <Circle size={16} className="mx-auto mb-1" />}
-                    {s === 'dot' && <CircleDot size={16} className="mx-auto mb-1" />}
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Options */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <Settings2 size={14} /> Options
-              </div>
-              <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                  <input type="checkbox" checked={config.showWeekends} onChange={e => update({ showWeekends: e.target.checked })} className="rounded border-border" />
-                  Highlight Weekends
-                </label>
-                {config.template === 'monthly' && (
-                  <>
-                    <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                      <input type="checkbox" checked={config.showGraph} onChange={e => update({ showGraph: e.target.checked })} className="rounded border-border" />
-                      Progress Graph
-                    </label>
-                    <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                      <input type="checkbox" checked={config.showNotes} onChange={e => update({ showNotes: e.target.checked })} className="rounded border-border" />
-                      Notes Section
-                    </label>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Extra Features (Monthly only) */}
-            {config.template === 'monthly' && (
-              <div>
-                <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                  <Sparkles size={14} /> Extras
-                </div>
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                    <input type="checkbox" checked={config.showQuote} onChange={e => update({ showQuote: e.target.checked })} className="rounded border-border" />
-                    Motivational Quote
-                  </label>
-                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                    <input type="checkbox" checked={config.showGoal} onChange={e => update({ showGoal: e.target.checked })} className="rounded border-border" />
-                    Monthly Goal
-                  </label>
-                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                    <input type="checkbox" checked={config.showReflection} onChange={e => update({ showReflection: e.target.checked })} className="rounded border-border" />
-                    Reflection Section
-                  </label>
-                  <label className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-surface transition-colors">
-                    <input type="checkbox" checked={config.showMiniCalendar} onChange={e => update({ showMiniCalendar: e.target.checked })} className="rounded border-border" />
-                    Next Month Calendar
-                  </label>
-                </div>
-              </div>
+                    ) : (
+                      <button type="button" aria-label={`Remove ${habit.name || `habit ${idx + 1}`}`} onClick={() => removeHabit(habit.id)} className={`rounded-lg p-2 text-foreground/60 hover:bg-surface hover:text-foreground ${FOCUS}`}>
+                        <X size={16} />
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            {config.habits.length < 10 && (
+              <button type="button" onClick={addHabit} className={`mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-foreground/25 p-3 text-sm font-medium text-foreground/70 hover:border-primary hover:text-foreground ${FOCUS}`}>
+                <Plus size={16} aria-hidden />Add a habit
+              </button>
             )}
+          </fieldset>
 
-            {/* Personalization */}
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium mb-2 text-muted">
-                <span>@</span> Personalize
-              </div>
-              <div>
-                <label className="text-xs text-muted mb-1 block">Instagram ID (optional)</label>
-                <input 
-                  type="text" 
-                  value={config.instagramId} 
-                  onChange={e => update({ instagramId: e.target.value })} 
-                  placeholder="your_username" 
-                  className="w-full p-2 rounded-lg border border-border bg-surface text-sm"
-                />
-                <p className="text-xs text-muted mt-1 opacity-60">Shows in top-right corner</p>
-              </div>
+          <fieldset>
+            <legend className={LEGEND}>Look</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(THEMES) as Array<keyof typeof THEMES>).map(t => (
+                <button key={t} type="button" aria-pressed={config.theme === t} onClick={() => update({ theme: t })} className={`rounded-xl border p-2.5 text-xs font-medium capitalize ${FOCUS} ${config.theme === t ? 'border-primary ring-2 ring-primary/40' : 'border-foreground/15'}`} style={{ backgroundColor: THEMES[t].bg, color: THEMES[t].text }}>
+                  <i className="mx-auto mb-1.5 block h-2 w-8 rounded-full" style={{ backgroundColor: THEMES[t].accent }} aria-hidden />
+                  {t}
+                </button>
+              ))}
             </div>
-
-            {/* Info */}
-            <div className="p-3 bg-surface rounded-lg border border-border">
-              <div className="flex items-center gap-2 text-sm font-medium mb-1">
-                <Info size={14} className="text-primary" /> Format
-              </div>
-              <p className="text-xs text-muted">
-                {config.template === 'monthly' ? 'A4 Landscape (297×210mm)' : 'A4 Portrait (210×297mm)'}
-              </p>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {([['box', Square], ['circle', Circle], ['dot', CircleDot]] as const).map(([value, Icon]) => (
+                <button key={value} type="button" aria-pressed={config.gridStyle === value} onClick={() => update({ gridStyle: value })} className={`${choice(config.gridStyle === value)} capitalize`}>
+                  <Icon size={16} className="mx-auto mb-1" aria-hidden />{value}
+                </button>
+              ))}
             </div>
+          </fieldset>
 
-            {/* Export Actions */}
-            <div className="pt-4 border-t border-border space-y-2">
-              <PDFDownloadLink
-                document={config.template === 'monthly' ? <MonthlyPDF config={config} /> : <YearlyPDF config={config} />}
-                fileName={`habit-tracker-${config.template}-${config.template === 'monthly' ? `${MONTHS[config.month].toLowerCase()}-` : ''}${config.year}.pdf`}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-medium"
-              >
-                {({ loading }) => loading ? 'Generating...' : <><Download size={16} /> Download PDF</>}
+          <fieldset>
+            <legend className={LEGEND}>Also show</legend>
+            <div className="space-y-1">
+              {(config.template === 'monthly' ? OPTIONS : OPTIONS.slice(0, 1)).map(([key, label]) => (
+                <label key={key} className="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-sm">
+                  <input type="checkbox" checked={config[key]} onChange={e => update({ [key]: e.target.checked })} className="h-4 w-4 accent-[var(--primary)]" />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <label className="mt-3 block text-sm text-foreground/70">
+              Your Instagram name, in the corner
+              <input type="text" value={config.instagramId} onChange={e => update({ instagramId: e.target.value })} placeholder="Leave empty for none" className={`${INPUT} mt-1.5`} />
+            </label>
+          </fieldset>
+        </div>
+
+        <div className="min-w-0">
+          <div className="space-y-4 lg:sticky lg:top-20">
+            <div className="rounded-2xl border border-border bg-surface p-3 sm:p-6">
+              <FitToWidth width={config.template === 'monthly' ? 842 : 595} height={config.template === 'monthly' ? 595 : 842}>
+                {config.template === 'monthly' ? <MonthlyPreview /> : <YearlyPreview />}
+              </FitToWidth>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <PDFDownloadLink document={doc} fileName={fileName} className={`${PRIMARY} px-5 py-3`}>
+                {({ loading }) => <><Download size={18} aria-hidden />{loading ? 'Making the PDF' : 'Download PDF'}</>}
               </PDFDownloadLink>
-              <button onClick={() => window.print()} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-lg hover:bg-surface transition-colors">
-                <Printer size={16} /> Print
+              <button type="button" onClick={() => setConfig({ ...config, habits: DEFAULT_HABITS, customTitle: '', selectedHabitIndex: 0 })} className={`${SECONDARY} px-5 py-3`}>
+                <RotateCcw size={16} aria-hidden />Start over
               </button>
-              <button onClick={() => setConfig({ ...config, habits: DEFAULT_HABITS, customTitle: '' })} className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-muted hover:text-foreground transition-colors">
-                <RotateCcw size={14} /> Reset
-              </button>
+              <p className="text-sm text-foreground/65">A4, {config.template === 'monthly' ? 'landscape' : 'portrait'}. Print it from the PDF.</p>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Icon Picker Modal */}
-      {iconPicker && <IconPickerModal habitId={iconPicker} />}
-
-      {/* SEO Content Section */}
-      <div className="bg-card border-t border-border">
-        <div className="max-w-5xl mx-auto px-6 py-12">
-          <h2 className="text-2xl font-bold mb-6">Free Printable Habit Tracker Templates</h2>
-          
-          <div className="grid md:grid-cols-2 gap-8 text-sm text-muted leading-relaxed">
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">Daily & Monthly Habit Tracker Printable</h3>
-              <p className="mb-4">
-                Create your perfect daily habit tracker printable with our free generator. Whether you need a 30 day habit tracker free printable, 
-                monthly planner template, or a full 365 day habit tracker printable, customize everything to match your goals. 
-                Download as a high-quality habit tracker PDF editable for your bullet journal or daily planner. Our tool lets you 
-                design professional habit tracker paper with custom themes, icons, and progress graphs - all completely free.
-              </p>
-              
-              <h3 className="font-semibold text-foreground mb-2">Bullet Journal Habit Tracker Template Free</h3>
-              <p className="mb-4">
-                Our blank habit tracker printable works perfectly as a bullet journal habit tracker template free download. 
-                Choose from cute habit tracker printable designs, circular habit tracker printable layouts, or minimal styles. 
-                Each habit tracker paper template is optimized for A4 printing with clean lines and proper spacing. 
-                Perfect for those who love the tactile experience of pen and paper tracking alongside their bullet journal spreads.
-              </p>
-
-              <h3 className="font-semibold text-foreground mb-2">How to Use Your Printable Habit Tracker</h3>
-              <p>
-                Simply select your template (monthly or yearly), add up to 10 habits you want to track, choose a theme that 
-                matches your style, and download your free pdf habit tracker. Print it out, stick it on your wall or add to 
-                your planner, and start marking off each day you complete your habits. The built-in progress graph helps you 
-                visualize your consistency over time.
-              </p>
+      {iconPicker && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setIconPicker(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Choose an icon" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape') setIconPicker(null) }} className="w-full max-w-md rounded-2xl border border-border-hover bg-background p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-semibold">Choose an icon</h2>
+              <button type="button" autoFocus aria-label="Close" onClick={() => setIconPicker(null)} className={`rounded-lg p-2 hover:bg-surface ${FOCUS}`}><X size={18} /></button>
             </div>
-            
-            <div>
-              <h3 className="font-semibold text-foreground mb-2">30 Day Goal Tracker & Daily Planner PDF</h3>
-              <p className="mb-4">
-                Start your habit journey with our 30 day habit tracker printable or 30 day habit tracker pdf. 
-                Perfect as a daily task planner template, free daily planner, or daily planner pdf free download. 
-                Track progress with built-in graphs and customize your day planner sheets. Research shows it takes 
-                about 30 days to form a new habit, making our 30 day goal tracker printable the ideal starting point 
-                for building lasting positive changes in your life.
-              </p>
-              
-              <h3 className="font-semibold text-foreground mb-2">Weekly & Monthly Planner Templates</h3>
-              <p className="mb-4">
-                Beyond habit tracking, use our tool as a 7 day weekly planner printable pdf, monthly planner page, 
-                or monthly planner sheet. Works great as a printable monthly planner, monthly calendar template, 
-                or daily calendar printable. The landscape monthly view shows all 31 days at a glance, while the 
-                portrait yearly view gives you a complete 365 day overview for long-term habit tracking.
-              </p>
-
-              <h3 className="font-semibold text-foreground mb-2">Why Use a Printable Habit Tracker?</h3>
-              <p>
-                While digital apps are convenient, printable habit trackers offer unique benefits. The physical act of 
-                marking off completed habits creates a stronger sense of accomplishment. You can place your tracker 
-                somewhere visible as a constant reminder. There's no battery to die, no notifications to distract you, 
-                and the satisfaction of seeing a filled-in tracker is unmatched. Plus, our free habit tracker template 
-                printable requires no signup or subscription.
-              </p>
+            <div className="mb-4 flex flex-wrap gap-1.5">
+              {Object.keys(ICONS).map(cat => (
+                <button key={cat} type="button" aria-pressed={iconTab === cat} onClick={() => setIconTab(cat)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${FOCUS} ${iconTab === cat ? 'bg-primary text-white' : 'bg-surface hover:bg-surface-secondary'}`}>{cat}</button>
+              ))}
             </div>
-          </div>
-          
-          <div className="mt-8 pt-6 border-t border-border">
-            <h3 className="font-semibold mb-3">Features of Our Free Habit Tracker Generator</h3>
-            <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div className="p-3 bg-surface rounded-lg">
-                <div className="font-medium mb-1">📅 Multiple Templates</div>
-                <p className="text-xs text-muted">Monthly landscape & yearly portrait A4 formats</p>
-              </div>
-              <div className="p-3 bg-surface rounded-lg">
-                <div className="font-medium mb-1">🎨 6 Color Themes</div>
-                <p className="text-xs text-muted">Minimal, pastel, nature, ocean, warm & dark modes</p>
-              </div>
-              <div className="p-3 bg-surface rounded-lg">
-                <div className="font-medium mb-1">📊 Progress Graph</div>
-                <p className="text-xs text-muted">Visual daily progress tracking with dot grid</p>
-              </div>
-              <div className="p-3 bg-surface rounded-lg">
-                <div className="font-medium mb-1">⬇️ Free PDF Download</div>
-                <p className="text-xs text-muted">High-quality vector PDF, no signup required</p>
-              </div>
+            <div className="grid max-h-56 grid-cols-7 gap-1.5 overflow-y-auto">
+              {ICONS[iconTab]?.map(({ id, icon: Icon }) => (
+                <button key={id} type="button" aria-label={id} onClick={() => { updateHabit(iconPicker, { icon: id }); setIconPicker(null) }} className={`flex aspect-square items-center justify-center rounded-lg hover:bg-surface ${FOCUS}`}>
+                  <Icon size={20} />
+                </button>
+              ))}
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="mt-10 pt-6 border-t border-border text-center text-xs text-muted">
-            <p className="mb-2">© {new Date().getFullYear()} DailyHabitos. Free printable habit tracker generator.</p>
-            <p>Made with ❤️ for habit builders worldwide. No signup required, 100% free forever.</p>
           </div>
         </div>
+      )}
+
+      <section aria-labelledby="how">
+        <SectionHead id="how" title="How to use a paper habit tracker" />
+        <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className={`${CARD} p-5`}>
+              <span className="text-2xl font-bold text-primary" aria-hidden>{i + 1}</span>
+              <h3 className="mt-2 font-semibold">{title}</h3>
+              <p className="mt-1 text-[15px] leading-relaxed text-foreground/70">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="questions">
+        <SectionHead id="questions" title="Questions about the printable" />
+        <div className="mt-6"><Faq items={QUESTIONS} /></div>
+      </section>
+    </SitePage>
+  )
+}
+
+const LEGEND = 'mb-3 text-sm font-semibold'
+const INPUT = 'w-full rounded-xl border border-border-hover bg-background px-3 py-2.5 text-sm placeholder:text-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30'
+
+const OPTIONS = [
+  ['showWeekends', 'Weekends shaded'],
+  ['showGraph', 'A graph to draw your progress'],
+  ['showNotes', 'Room for notes'],
+  ['showQuote', 'A quote'],
+  ['showGoal', 'A goal for the month'],
+  ['showReflection', 'Questions for the last day'],
+  ['showMiniCalendar', 'Next month, small'],
+] as const
+
+const STEPS = [
+  ['Hang it where it happens', 'Next to the kettle, inside the wardrobe door, above the desk. You should see it without looking for it.'],
+  ['Colour one square a day', 'Do it at the same moment each evening. If you were away, leave the square empty and carry on.'],
+  ['Read it on the last day', 'Look for empty rows and empty columns. Change one thing, then print the next month.'],
+]
+
+const QUESTIONS: Question[] = [
+  { q: 'Is the PDF really free?', a: 'Yes. There is no account, no email address and no limit on how many you make.' },
+  { q: 'Which paper size is it?', a: 'A4. The month is landscape, with a row for each habit. The year is portrait, with all twelve months for one habit. On US Letter paper, choose "fit to page" when you print.' },
+  { q: 'Can I use it in a bullet journal?', a: 'Yes. Print it at 70% to get an A5 page, which fits most dotted notebooks. The dot and circle styles look closest to a hand-drawn spread.' },
+  { q: 'Can I make a 30-day tracker?', a: 'Choose a month with 30 days, or simply stop after day 30 in any other month.' },
+  { q: 'Do you see what I type?', a: 'No. The PDF is made in your browser, and your habits are not sent to us.' },
+]
+
+/** Scales a page of a fixed size down to the space there is. */
+function FitToWidth({ width, height, children }: { width: number; height: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0)
+
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / width)))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [width])
+
+  return (
+    <div ref={box} style={{ height: height * scale }} className="overflow-hidden">
+      <div style={{ width, height, transform: `scale(${scale})`, transformOrigin: 'top left', marginLeft: `max(0px, calc((100% - ${width * scale}px) / 2))` }} className="shadow-lg">
+        {children}
       </div>
     </div>
   )

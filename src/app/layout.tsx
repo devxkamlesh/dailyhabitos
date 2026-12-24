@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     default: 'Habitos - Best Free Habit Tracker App 2026 | Build Daily Habits',
     template: '%s | Habitos',
   },
-  description: 'Habitos is the best free habit tracker app for 2026. Build daily habits, keep a journal, and stay focused with a timer, all in one app.',
+  description: 'Habitos is a free habit tracker with a focus timer and a journal. It counts every day you show up, so one missed day does not erase your progress.',
   keywords: [
     'habit tracker', 'habit tracker app', 'best habit tracker app', 'free habit tracker app',
     'daily habit tracker', 'habit tracker 2026', 'best habit tracker 2026',
@@ -51,10 +51,10 @@ export const metadata: Metadata = {
     'habit building', 'self improvement', 'personal development',
     'streak tracker', 'routine tracker', 'daily routine app',
     'habit tracker online', 'habit tracker free', 'best habit app',
-    'daily routine tracker', 'habit tracker with reminders',
+    'daily routine tracker',
     'consistency score', 'habit building app', 'new year resolution app',
   ],
-  authors: [{ name: 'Habitos Team', url: 'https://dailyhabitos.online' }],
+  authors: [{ name: 'Kamlesh Choudhary', url: 'https://dailyhabitos.online/about' }],
   creator: 'Habitos',
   publisher: 'Habitos',
   formatDetection: { email: false, address: false, telephone: false },
@@ -70,10 +70,10 @@ export const metadata: Metadata = {
     url: 'https://dailyhabitos.online',
     siteName: 'Habitos',
     title: 'Habitos - Best Free Habit Tracker App 2026',
-    description: 'Build habits that stick. Track habits, journal daily, and stay focused with the best free habit tracker app of 2026.',
+    description: 'Miss a day. Keep the year. A free habit tracker with a focus timer and a journal.',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og',
         width: 1200,
         height: 630,
         alt: 'Habitos - Best Habit Tracker App 2026',
@@ -84,8 +84,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Habitos - Best Free Habit Tracker App 2026',
-    description: 'Build habits that stick. No streak anxiety, just results. Try free today!',
-    images: ['/twitter-card.png'],
+    description: 'Miss a day. Keep the year. A free habit tracker with a focus timer and a journal.',
+    images: ['/og'],
   },
   robots: {
     index: true,
@@ -120,128 +120,37 @@ export const metadata: Metadata = {
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  '@id': 'https://dailyhabitos.online/#webapp',
-  name: 'Habitos',
-  alternateName: 'Habitos',
-  url: 'https://dailyhabitos.online',
-  description: 'Best free habit tracker app for 2026. Build daily habits, keep a journal, and stay focused.',
-  applicationCategory: 'LifestyleApplication',
-  applicationSubCategory: 'Productivity',
-  operatingSystem: 'Web, iOS, Android',
-  browserRequirements: 'Requires JavaScript. Requires HTML5.',
-  softwareVersion: '2.0',
-  datePublished: '2025-01-01',
-  dateModified: new Date().toISOString().split('T')[0],
-  inLanguage: 'en-US',
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
-  featureList: [
-    'Daily Habit Tracking',
-    'Focus Timer / Pomodoro',
-    'Daily Journal',
-    'Streaks and Badges',
-    'Analytics & Insights',
-  ],
-  screenshot: [
+  '@graph': [
     {
-      '@type': 'ImageObject',
-      url: 'https://dailyhabitos.online/screenshots/dashboard.png',
-      caption: 'Habitos Dashboard - Track your daily habits',
+      '@type': 'Organization',
+      '@id': 'https://dailyhabitos.online/#organization',
+      name: 'Habitos',
+      url: 'https://dailyhabitos.online',
+      logo: 'https://dailyhabitos.online/logo.png',
+      email: 'hello@dailyhabitos.online',
+      foundingDate: '2026-01-08',
+      founder: { '@type': 'Person', name: 'Kamlesh Choudhary' },
     },
     {
-      '@type': 'ImageObject',
-      url: 'https://dailyhabitos.online/screenshots/analytics.png',
-      caption: 'Habitos Analytics - See your progress',
-    },
-  ],
-  author: {
-    '@type': 'Organization',
-    name: 'Habitos',
-    url: 'https://dailyhabitos.online',
-    logo: 'https://dailyhabitos.online/logo.png',
-  },
-  publisher: {
-    '@type': 'Organization',
-    name: 'Habitos',
-    url: 'https://dailyhabitos.online',
-  },
-};
-
-// Organization Schema
-const organizationSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  '@id': 'https://dailyhabitos.online/#organization',
-  name: 'Habitos',
-  alternateName: 'Habitos',
-  url: 'https://dailyhabitos.online',
-  logo: {
-    '@type': 'ImageObject',
-    url: 'https://dailyhabitos.online/logo.png',
-    width: 512,
-    height: 512,
-  },
-  description: 'Building the best habit tracker app to help millions build lasting habits.',
-  email: 'hello@dailyhabitos.online',
-  foundingDate: '2024',
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'customer support',
-    email: 'support@dailyhabitos.online',
-    availableLanguage: 'English',
-  },
-};
-
-// Website Schema for Sitelinks Search Box
-const websiteSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  '@id': 'https://dailyhabitos.online/#website',
-  name: 'Habitos',
-  url: 'https://dailyhabitos.online',
-  description: 'Best free habit tracker app for 2026',
-  publisher: {
-    '@id': 'https://dailyhabitos.online/#organization',
-  },
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: {
-      '@type': 'EntryPoint',
-      urlTemplate: 'https://dailyhabitos.online/blog?q={search_term_string}',
-    },
-    'query-input': 'required name=search_term_string',
-  },
-};
-
-// FAQ Schema for rich snippets
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'Is Habitos really free?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes. Habits, journal entries, focus sessions and analytics are all free, with no card needed.',
-      },
+      '@type': 'WebSite',
+      '@id': 'https://dailyhabitos.online/#website',
+      name: 'Habitos',
+      url: 'https://dailyhabitos.online',
+      publisher: { '@id': 'https://dailyhabitos.online/#organization' },
     },
     {
-      '@type': 'Question',
-      name: 'How is Habitos different from other habit trackers?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: "Habitos doesn't punish you for missing days. It shows how much you completed next to your streak, and it has a journal and a focus timer in the same app.",
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Is my data private and secure?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Absolutely. We use industry-standard encryption and never sell your data. Your habits and journal entries are completely private.',
-      },
+      '@type': 'WebApplication',
+      '@id': 'https://dailyhabitos.online/#webapp',
+      name: 'Habitos',
+      url: 'https://dailyhabitos.online',
+      description: 'A free habit tracker with a focus timer and a journal.',
+      applicationCategory: 'LifestyleApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript.',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      featureList: ['Habit tracking', 'Focus timer', 'Journal', 'Streaks and badges', 'Insights'],
+      publisher: { '@id': 'https://dailyhabitos.online/#organization' },
     },
   ],
 };
@@ -288,30 +197,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         
-        {/* Structured Data - WebApplication */}
+        {/* Structured data */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        
-        {/* Structured Data - Organization */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
-        
-        {/* Structured Data - Website with Search */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-        
-        {/* Structured Data - FAQ */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-        
-        {/* Google Funding Choices */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.googlefc = window.googlefc || {};
-              googlefc.callbackQueue = googlefc.callbackQueue || [];
-              googlefc.controlledMessagingFunction = function(message) {
-                message.proceed(true);
-              };
-            `,
-          }}
-        />
       </head>
       <body className="bg-background text-foreground font-sans" suppressHydrationWarning>
         <ErrorBoundary showDetails={process.env.NODE_ENV === 'development'}>

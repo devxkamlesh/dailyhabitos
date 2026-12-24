@@ -172,6 +172,13 @@ const nextConfig = {
         destination: '/',
         permanent: false,
       },
+      // Pages that had nothing real behind them. Not permanent, so any of them can come back.
+      { source: '/features/goals', destination: '/features', permanent: false },
+      { source: '/docs', destination: '/help', permanent: false },
+      { source: '/status', destination: '/help', permanent: false },
+      { source: '/community', destination: '/contact', permanent: false },
+      { source: '/careers', destination: '/about', permanent: false },
+      { source: '/press', destination: '/about', permanent: false },
       {
         source: '/rss',
         destination: '/feed.xml',

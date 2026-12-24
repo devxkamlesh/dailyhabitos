@@ -1,194 +1,139 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
-import { ArrowLeft, Clock, Calendar, Share2, CheckCircle, TrendingUp, BarChart3, Target } from 'lucide-react'
+import { ArticleLayout } from '@/components/site/ArticleLayout'
+import { Callout } from '@/components/site/Callout'
+import { GUIDES } from '@/components/site/guides'
+import { pageMeta } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Ultimate Guide to Monthly Habit Tracking 2026 | Templates & Methods',
-  description: 'Master monthly habit tracking in 2026 with bullet journal methods, digital templates, and proven strategies. Learn how to track 30 days of habits effectively.',
-  keywords: ['monthly habit tracker', 'habit tracker template 2026', '30 day habit tracker', 'bullet journal habit tracker', 'habit tracker printable', 'monthly tracking', 'habit calendar'],
-  openGraph: {
-    title: 'Ultimate Guide to Monthly Habit Tracking 2026 📊',
-    description: 'Master monthly habit tracking with bullet journal methods, digital templates, and proven strategies for 2026.',
-    type: 'article',
-    publishedTime: '2026-01-01',
-    images: [{ url: '/og-blog-monthly.png', width: 1200, height: 630, alt: 'Monthly Habit Tracker Guide 2026' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Ultimate Guide to Monthly Habit Tracking 2026 📊',
-    description: 'Bullet journal methods, digital templates & proven strategies!',
-    images: ['/twitter-blog-monthly.png'],
-  },
-}
+const GUIDE = GUIDES[1]
+
+export const metadata = pageMeta({
+  title: 'Monthly Habit Tracker Guide: Layouts and Setup',
+  description: 'How to set up a monthly habit tracker: grid, circle and mandala layouts, paper or digital, a realistic target, and what to look for at the end of the month.',
+  path: `/blog/${GUIDE.slug}`,
+  shareTitle: GUIDE.title,
+  publishedTime: GUIDE.published,
+  keywords: ['monthly habit tracker', '30 day habit tracker', 'bullet journal habit tracker', 'habit tracker template', 'habit tracker printable'],
+})
+
+const TOC = [
+  { id: 'why-month', label: 'Why a month' },
+  { id: 'layouts', label: 'Three layouts' },
+  { id: 'paper-or-screen', label: 'Paper or screen' },
+  { id: 'set-up', label: 'Set it up in ten minutes' },
+  { id: 'read', label: 'Read it on the last day' },
+]
+
+const FILLED = '111011110111101111011111101110'
 
 export default function MonthlyHabitTrackerGuidePage() {
   return (
-    <main className="min-h-screen bg-background py-12 px-6">
-      <article className="max-w-3xl mx-auto">
-        <Link href="/blog" className="inline-flex items-center gap-2 text-foreground-muted hover:text-primary mb-8">
-          <ArrowLeft size={16} /> Back to Blog
-        </Link>
+    <ArticleLayout {...GUIDE} lead={GUIDE.excerpt} toc={TOC}>
+      <p>
+        A day tells you whether you did it. A month tells you how you live. You see that Fridays are hard, that the second week
+        always sags, and that you did far more than you remember.
+      </p>
 
-        <header className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-sm font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">Productivity</span>
-            <span className="text-sm text-foreground-muted flex items-center gap-1"><Clock size={14} /> 10 min read</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-bold text-foreground tracking-tight mb-6">
-            The Ultimate Guide to Monthly Habit Tracking in 2026
-          </h1>
-          <p className="text-xl text-foreground-muted mb-6">
-            Master monthly habit tracking with bullet journal methods, digital templates, and proven strategies for tracking 30 days of habits effectively.
-          </p>
-          <div className="flex items-center gap-4 text-sm text-foreground-muted">
-            <span className="flex items-center gap-1"><Calendar size={14} /> January 1, 2026</span>
-            <span>By Habitos Team</span>
-          </div>
-        </header>
+      <h2 id="why-month">Why a month</h2>
+      <p>
+        A week is too short to show a pattern, because one bad night changes everything. A year is too long to act on. A month fits
+        on one page, ends soon, and gives you a clean sheet twelve times a year.
+      </p>
 
-        <div className="aspect-video bg-gradient-to-br from-accent-success/20 to-primary/20 rounded-2xl flex items-center justify-center mb-12">
-          <TrendingUp size={80} className="text-accent-success opacity-50" />
-        </div>
+      <h2 id="layouts">Three layouts</h2>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <figure className="rounded-2xl border border-border bg-card p-4">
+          <GridPicture />
+          <figcaption className="mt-3 text-sm"><strong>Grid.</strong> Habits down the side, days along the top. Quick to draw, easiest to read.</figcaption>
+        </figure>
+        <figure className="rounded-2xl border border-border bg-card p-4">
+          <CirclePicture />
+          <figcaption className="mt-3 text-sm"><strong>Circle.</strong> One ring for each habit, one slice for each day. Best with four habits or fewer.</figcaption>
+        </figure>
+        <figure className="rounded-2xl border border-border bg-card p-4">
+          <MandalaPicture />
+          <figcaption className="mt-3 text-sm"><strong>Mandala.</strong> A pattern with a petal for each day. Lovely to colour in, and only good for one habit.</figcaption>
+        </figure>
+      </div>
+      <p className="mt-6">If this is your first one, draw the grid. You can make it pretty next month.</p>
 
-        <div className="prose prose-lg max-w-none">
-          <p className="text-foreground-muted text-lg leading-relaxed mb-8">
-            While daily habit tracking keeps you accountable in the moment, monthly habit tracking gives you the bigger picture. It&apos;s the difference between seeing individual trees and understanding the entire forest. In this 2026 guide, we&apos;ll explore everything you need to know.
-          </p>
+      <h2 id="paper-or-screen">Paper or screen</h2>
+      <table>
+        <thead><tr><th scope="col">Paper</th><th scope="col">Screen</th></tr></thead>
+        <tbody>
+          <tr><td>Hangs where you see it</td><td>Is with you when you are out</td></tr>
+          <tr><td>No screen before bed</td><td>Counts for you</td></tr>
+          <tr><td>Looks the way you draw it</td><td>Nothing to draw each month</td></tr>
+          <tr><td>One copy, so do not spill coffee on it</td><td>Needs an account and a charged phone</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Plenty of people use both: paper on the fridge for the family, an app for the rest. Our{' '}
+        <Link href="/tools/habit-tracker-printable">printable tracker</Link> makes an A4 grid with your own habits on it.
+      </p>
 
-          <h2 className="text-2xl font-bold text-foreground mt-12 mb-4">Why Monthly Habit Tracking Matters</h2>
-          <div className="grid sm:grid-cols-3 gap-4 mb-8">
-            <div className="bg-surface rounded-xl p-5 text-center">
-              <BarChart3 className="text-primary mx-auto mb-3" size={28} />
-              <h4 className="font-semibold text-foreground mb-1">See Patterns</h4>
-              <p className="text-sm text-foreground-muted">Identify which days you struggle most</p>
-            </div>
-            <div className="bg-surface rounded-xl p-5 text-center">
-              <TrendingUp className="text-accent-success mx-auto mb-3" size={28} />
-              <h4 className="font-semibold text-foreground mb-1">Track Progress</h4>
-              <p className="text-sm text-foreground-muted">Watch consistency improve over time</p>
-            </div>
-            <div className="bg-surface rounded-xl p-5 text-center">
-              <Target className="text-accent-warning mx-auto mb-3" size={28} />
-              <h4 className="font-semibold text-foreground mb-1">Set Goals</h4>
-              <p className="text-sm text-foreground-muted">Aim for realistic monthly targets</p>
-            </div>
-          </div>
+      <h2 id="set-up">Set it up in ten minutes</h2>
+      <ol>
+        <li><strong>Pick five to seven habits at most.</strong> Three if you are new to this.</li>
+        <li><strong>Say what counts.</strong> &quot;Twenty minutes of movement&quot; is easier to judge than &quot;exercise&quot;.</li>
+        <li><strong>Cross out the rest days first.</strong> If the gym is on Monday, Wednesday and Friday, the other squares should not look empty.</li>
+        <li><strong>Aim for eight out of ten.</strong> That is 24 days in a 30-day month, and leaves room for a weekend away.</li>
+        <li><strong>Choose a moment to fill it in.</strong> Right after brushing your teeth in the evening works for most people.</li>
+      </ol>
 
-          <h2 className="text-2xl font-bold text-foreground mt-12 mb-4">Bullet Journal Habit Tracker Methods</h2>
-          <div className="space-y-6 mb-8">
-            <div className="bg-surface rounded-xl p-6">
-              <h4 className="font-semibold text-foreground mb-2">📊 The Classic Grid</h4>
-              <p className="text-foreground-muted mb-3">A simple grid with habits on Y-axis and days on X-axis. Simple, effective, easy to set up.</p>
-              <p className="text-sm text-primary">Best for: Beginners, minimalists</p>
-            </div>
-            <div className="bg-surface rounded-xl p-6">
-              <h4 className="font-semibold text-foreground mb-2">🎯 The Circle Tracker</h4>
-              <p className="text-foreground-muted mb-3">Circular design where each ring represents a habit. Visually striking and satisfying.</p>
-              <p className="text-sm text-primary">Best for: Visual learners, artists</p>
-            </div>
-            <div className="bg-surface rounded-xl p-6">
-              <h4 className="font-semibold text-foreground mb-2">� The Mandlala Tracker</h4>
-              <p className="text-foreground-muted mb-3">Mandala-style design where completing habits fills in an intricate pattern.</p>
-              <p className="text-sm text-primary">Best for: Creative types, coloring enthusiasts</p>
-            </div>
-          </div>
+      <h2 id="read">Read it on the last day</h2>
+      <p>Before you turn the page, look for three things:</p>
+      <ul>
+        <li><strong>Empty columns.</strong> A day on which everything went wrong. What happened?</li>
+        <li><strong>Empty rows.</strong> A habit you do not do. Make it smaller or let it go.</li>
+        <li><strong>The longest full stretch.</strong> What made those days easy?</li>
+      </ul>
+      <Callout title="Carry one change into next month.">
+        <p>Only one. If you change everything at once, next month&apos;s page cannot tell you what helped.</p>
+      </Callout>
+      <p>Then colour in the last square and start a new page.</p>
+    </ArticleLayout>
+  )
+}
 
-          <h2 className="text-2xl font-bold text-foreground mt-12 mb-4">Digital vs. Paper in 2026</h2>
-          <div className="bg-surface rounded-2xl p-6 mb-8">
-            <div className="grid sm:grid-cols-2 gap-6">
-              <div>
-                <h4 className="font-semibold text-foreground mb-3">📱 Digital Trackers</h4>
-                <ul className="space-y-2">
-                  {['Automatic reminders', 'Sync across devices', 'Built-in analytics', 'No setup time', 'Can\'t lose data'].map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-foreground-muted">
-                      <CheckCircle size={14} className="text-accent-success mt-0.5 flex-shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h4 className="font-semibold text-foreground mb-3">📓 Paper Trackers</h4>
-                <ul className="space-y-2">
-                  {['Tactile satisfaction', 'No screen time', 'Fully customizable', 'Part of journaling', 'No battery needed'].map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-foreground-muted">
-                      <CheckCircle size={14} className="text-accent-success mt-0.5 flex-shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
+function GridPicture() {
+  return (
+    <div aria-hidden className="grid aspect-square grid-cols-6 content-center gap-1">
+      {[...FILLED].map((c, i) => <i key={i} className={`aspect-square rounded-[3px] ${c === '1' ? 'bg-accent-success' : 'bg-foreground/10'}`} />)}
+    </div>
+  )
+}
 
-          <h2 className="text-2xl font-bold text-foreground mt-12 mb-4">Creating Your 30-Day Tracker</h2>
-          <div className="space-y-6 mb-8">
-            {[
-              { num: '01', title: 'Choose 5-7 Habits Max', desc: 'Too many habits leads to tracking fatigue.' },
-              { num: '02', title: 'Define Clear Success', desc: '"20 minutes of movement" is clearer than "exercise."' },
-              { num: '03', title: 'Set 80% Target', desc: 'Aim for 80% completion, not 100%. Build in flexibility.' },
-              { num: '04', title: 'Weekly Reviews', desc: 'Every Sunday, review your week. What worked?' },
-              { num: '05', title: 'Celebrate Monthly', desc: 'At month\'s end, acknowledge your progress.' },
-            ].map((step) => (
-              <div key={step.num} className="flex gap-4">
-                <span className="text-3xl font-bold text-primary/30">{step.num}</span>
-                <div>
-                  <h4 className="font-semibold text-foreground mb-1">{step.title}</h4>
-                  <p className="text-foreground-muted">{step.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+function CirclePicture() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden className="aspect-square w-full -rotate-90">
+      {[44, 34, 24].map((r, ring) => {
+        const step = (2 * Math.PI * r) / 30
+        return Array.from({ length: 30 }, (_, d) => (
+          <circle
+            key={`${r}-${d}`} cx="50" cy="50" r={r} fill="none" strokeWidth="7"
+            stroke={['var(--primary)', 'var(--accent-success)', 'var(--accent-purple)'][ring]}
+            opacity={FILLED[(d + ring * 7) % 30] === '1' ? 1 : 0.15}
+            strokeDasharray={`${step * 0.82} ${2 * Math.PI * r}`} transform={`rotate(${d * 12} 50 50)`}
+          />
+        ))
+      })}
+    </svg>
+  )
+}
 
-          <h2 className="text-2xl font-bold text-foreground mt-12 mb-4">Habitos Monthly Features</h2>
-          <div className="bg-surface rounded-xl p-6 mb-8">
-            <ul className="space-y-3">
-              {[
-                'Calendar heat map showing daily completion',
-                'Monthly consistency percentage for each habit',
-                'Trend analysis comparing month-over-month',
-                'Export options for printable PDFs',
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-foreground-muted">
-                  <CheckCircle size={18} className="text-accent-success mt-0.5 flex-shrink-0" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 text-center">
-            <h3 className="text-xl font-bold text-foreground mb-3">Ready for Better Monthly Tracking?</h3>
-            <p className="text-foreground-muted mb-6">Try Habitos free and see your monthly progress come to life.</p>
-            <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-full hover:bg-primary-hover transition-colors">
-              Start Free Today
-            </Link>
-          </div>
-        </div>
-
-        <div className="mt-12 pt-8 border-t border-border">
-          <div className="flex items-center justify-between">
-            <span className="text-foreground-muted">Share this article</span>
-            <button className="p-2 bg-surface rounded-lg hover:bg-surface-secondary transition-colors">
-              <Share2 size={18} />
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-16">
-          <h3 className="text-xl font-bold text-foreground mb-6">Related Articles</h3>
-          <div className="grid sm:grid-cols-2 gap-6">
-            <Link href="/blog/daily-habit-tracker-guide" className="group block bg-surface rounded-xl p-5 hover:shadow-lg transition-shadow">
-              <span className="text-xs text-primary font-medium">Habit Building</span>
-              <h4 className="font-semibold text-foreground mt-2 group-hover:text-primary transition-colors">How to Build a Daily Habit Tracker That Works</h4>
-            </Link>
-            <Link href="/blog" className="group block bg-surface rounded-xl p-5 hover:shadow-lg transition-shadow">
-              <span className="text-xs text-primary font-medium">All Articles</span>
-              <h4 className="font-semibold text-foreground mt-2 group-hover:text-primary transition-colors">View All Blog Posts</h4>
-            </Link>
-          </div>
-        </div>
-      </article>
-    </main>
+function MandalaPicture() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden className="aspect-square w-full">
+      {Array.from({ length: 30 }, (_, d) => {
+        const outer = d % 2 === 0
+        return (
+          <ellipse
+            key={d} cx="50" cy={outer ? 16 : 29} rx={outer ? 4.4 : 2.8} ry={outer ? 13 : 9} transform={`rotate(${d * 12} 50 50)`}
+            fill={outer ? 'var(--accent-pink)' : 'var(--accent-warning)'} opacity={FILLED[d] === '1' ? 0.85 : 0.15}
+          />
+        )
+      })}
+      <circle cx="50" cy="50" r="7" fill="var(--accent-pink)" />
+    </svg>
   )
 }

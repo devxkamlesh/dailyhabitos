@@ -1,125 +1,124 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
-import { Shield, Mail, Lock, Database, Eye, FileCheck } from 'lucide-react'
+import { Ban, Download, Lock, UserCheck } from 'lucide-react'
+import { LegalPage, MailTo, type LegalSection } from '@/components/site/LegalPage'
+import { CARD, IconTile } from '@/components/site/ui'
+import { pageMeta } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy - How We Protect Your Data',
-  description:
-    'Learn how Habitos protects your privacy and handles your data. We are committed to keeping your habit tracking data secure and private.',
-  openGraph: {
-    title: 'Privacy Policy | Habitos',
-    description: 'How we protect your privacy and handle your data.',
-  },
-}
+export const metadata = pageMeta({
+  title: 'Privacy Policy',
+  description: 'What Habitos stores about you, why, who else can see it, and how to export or delete it.',
+  path: '/privacy',
+})
 
-const LAST_UPDATED = 'January 8, 2026'
+const SHORT = [
+  { icon: Ban, tone: 'pink', text: 'We do not sell your data, and we show no adverts.' },
+  { icon: Lock, tone: 'blue', text: 'Journal entries and habits are not public.' },
+  { icon: Download, tone: 'green', text: 'You can export everything as CSV or JSON.' },
+  { icon: UserCheck, tone: 'purple', text: 'You can ask us to correct or delete your data.' },
+] as const
 
-const highlights = [
-  { icon: Lock, title: 'Encrypted', text: 'Your data is encrypted in transit and at rest.' },
-  { icon: Eye, title: 'Never sold', text: 'We do not sell your personal information. Ever.' },
-  { icon: FileCheck, title: 'Yours to export', text: 'Download or delete your data anytime.' },
-]
-
-const sections = [
+const SECTIONS: LegalSection[] = [
   {
     id: 'introduction',
     title: '1. Introduction',
     body: (
       <>
         <p>
-          Habitos (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This
-          Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our habit
-          tracking application and website at dailyhabitos.online.
+          Habitos (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This policy
+          explains how we collect, use, disclose, and safeguard your information when you use our habit tracking application
+          and website at dailyhabitos.online.
         </p>
-        <p className="mt-4">
-          <strong className="text-foreground">Note:</strong> Habitos is an independent project created and
-          maintained by an individual developer. This is not a registered company.
+        <p>
+          <strong>Note:</strong> Habitos is an independent project created and maintained by an individual developer. It is
+          not a registered company.
         </p>
       </>
     ),
   },
   {
     id: 'information-we-collect',
-    title: '2. Information We Collect',
+    title: '2. Information we collect',
     body: (
       <>
-        <h3 className="mb-2 text-base font-semibold text-foreground">Personal information</h3>
-        <ul className="mb-4 list-inside list-disc space-y-2">
-          <li>Email address (for account creation and communication)</li>
-          <li>Name (optional, for personalization)</li>
-          <li>Profile picture (optional)</li>
+        <h3>Personal information</h3>
+        <ul>
+          <li>Email address, for your account and to contact you</li>
+          <li>Name, if you add one</li>
+          <li>Profile picture, if you add one</li>
         </ul>
-        <h3 className="mb-2 text-base font-semibold text-foreground">Usage data</h3>
-        <ul className="list-inside list-disc space-y-2">
-          <li>Habit tracking data (habits, completions, Consistency Score)</li>
-          <li>Journal entries and mood data</li>
-          <li>Focus session history</li>
-          <li>App usage analytics (pages visited, features used)</li>
-          <li>Device information (browser type, operating system)</li>
+        <h3>What you put into the app</h3>
+        <ul>
+          <li>Habits and when you completed them</li>
+          <li>Journal entries and moods</li>
+          <li>Focus sessions</li>
+        </ul>
+        <h3>Technical information</h3>
+        <ul>
+          <li>Pages visited and features used</li>
+          <li>Device information, such as browser and operating system</li>
+          <li>IP address, for security and to limit abuse</li>
         </ul>
       </>
     ),
   },
   {
     id: 'how-we-use',
-    title: '3. How We Use Your Information',
+    title: '3. How we use it',
     body: (
-      <ul className="list-inside list-disc space-y-2">
-        <li>To provide and maintain our service</li>
+      <ul>
+        <li>To provide and maintain the service</li>
         <li>To personalize your experience</li>
-        <li>To send habit reminders and notifications you opt into</li>
-        <li>To improve our app based on aggregate usage patterns</li>
-        <li>To communicate important updates and new features</li>
-        <li>To provide customer support</li>
+        <li>To send the notifications you opt into</li>
+        <li>To improve the app, based on overall usage patterns</li>
+        <li>To tell you about important updates and new features</li>
+        <li>To answer you when you contact us</li>
       </ul>
     ),
   },
   {
     id: 'storage-security',
-    title: '4. Data Storage and Security',
+    title: '4. Storage and security',
     body: (
       <>
-        <p>
-          Your data is stored securely using industry-standard encryption. We use Supabase for our database
-          infrastructure, which provides enterprise-grade security including:
-        </p>
-        <ul className="mt-4 list-inside list-disc space-y-2">
-          <li>Data encryption at rest and in transit</li>
-          <li>Row-level security and secure authentication protocols</li>
-          <li>Regular security reviews</li>
-          <li>Automatic backups</li>
+        <p>Your data is stored in a PostgreSQL database run by a hosting provider. To protect it:</p>
+        <ul>
+          <li>Data is encrypted on its way between your device and our server</li>
+          <li>Passwords are stored only as a scrypt hash, so we cannot read them</li>
+          <li>Sign-ins are kept on the server and can be ended from your settings</li>
+          <li>You can turn on two-step login</li>
         </ul>
       </>
     ),
   },
   {
     id: 'data-sharing',
-    title: '5. Data Sharing',
+    title: '5. Who we share it with',
     body: (
       <>
         <p>We do not sell your personal information. We may share limited data with:</p>
-        <ul className="mt-4 list-inside list-disc space-y-2">
-          <li>Service providers (hosting, analytics) under strict agreements</li>
-          <li>Legal authorities when required by law</li>
-          <li>Other users—only the data you explicitly choose to make public</li>
+        <ul>
+          <li>Service providers we need to run Habitos, such as hosting, email and analytics</li>
+          <li>Legal authorities, when the law requires it</li>
+          <li>Other users, but only what you choose to make public</li>
         </ul>
       </>
     ),
   },
   {
     id: 'your-rights',
-    title: '6. Your Rights',
+    title: '6. Your rights',
     body: (
       <>
         <p>You have the right to:</p>
-        <ul className="mt-4 list-inside list-disc space-y-2">
+        <ul>
           <li>Access your personal data</li>
           <li>Correct inaccurate data</li>
           <li>Delete your account and associated data</li>
           <li>Export your data in CSV or JSON</li>
-          <li>Opt out of marketing communications</li>
+          <li>Opt out of marketing emails</li>
           <li>Withdraw consent at any time</li>
         </ul>
+        <p>The <Link href="/gdpr">GDPR page</Link> explains how to use each of them.</p>
       </>
     ),
   },
@@ -128,133 +127,55 @@ const sections = [
     title: '7. Cookies',
     body: (
       <p>
-        We use cookies and similar technologies to keep you signed in and to understand how the app is used. See our{' '}
-        <Link href="/cookies" className="text-brand hover:underline">
-          Cookie Policy
-        </Link>{' '}
-        for details.
+        We use cookies and similar technologies to keep you signed in and to understand how the app is used. The{' '}
+        <Link href="/cookies">cookie policy</Link> lists them.
       </p>
     ),
   },
   {
     id: 'childrens-privacy',
-    title: "8. Children's Privacy",
+    title: '8. Children',
     body: (
       <p>
-        Our service is not intended for children under 13. We do not knowingly collect personal information from
-        children under 13. If you believe a child has provided us data, contact us and we will remove it.
+        Habitos is not intended for children under 13, and we do not knowingly collect personal information from them. If you
+        believe a child has given us data, contact us and we will remove it.
       </p>
     ),
   },
   {
     id: 'changes',
-    title: '9. Changes to This Policy',
+    title: '9. Changes to this policy',
     body: (
       <p>
-        We may update this Privacy Policy from time to time. We will notify you of any material changes by posting the
-        new policy on this page and updating the &quot;Last updated&quot; date above.
+        We may update this policy from time to time. We will post the new version on this page and change the date at the top.
       </p>
     ),
   },
   {
     id: 'contact',
-    title: '10. Contact Us',
-    body: (
-      <>
-        <p>If you have questions about this Privacy Policy, please reach out:</p>
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-surface p-4">
-          <Mail className="size-5 text-brand" />
-          <a href="mailto:privacy@dailyhabitos.online" className="text-brand hover:underline">
-            privacy@dailyhabitos.online
-          </a>
-        </div>
-      </>
-    ),
+    title: '10. Contact',
+    body: <p>Questions about this policy: <MailTo address="privacy@dailyhabitos.online" /></p>,
   },
 ]
 
 export default function PrivacyPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden px-4 py-20">
-      {/* background */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-grid mask-radial-faded opacity-30" />
-        <div className="absolute left-1/2 top-[-8%] h-[24rem] w-[24rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.14),transparent_60%)] blur-2xl" />
-      </div>
-
-      <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground-muted backdrop-blur">
-            <Shield className="size-3.5 text-brand" />
-            Privacy Policy
-          </span>
-          <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Your data, <span className="text-gradient-brand">protected</span>
-          </h1>
-          <p className="mt-4 text-foreground-muted">Last updated: {LAST_UPDATED}</p>
-        </div>
-
-        {/* Highlights */}
-        <div className="mt-12 grid gap-4 sm:grid-cols-3">
-          {highlights.map((h) => (
-            <div key={h.title} className="rounded-2xl border border-border bg-card p-5">
-              <span className="grid size-10 place-items-center rounded-xl bg-brand/10 text-brand">
-                <h.icon className="size-5" />
-              </span>
-              <p className="mt-4 text-sm font-semibold text-foreground">{h.title}</p>
-              <p className="mt-1 text-sm text-foreground-muted">{h.text}</p>
-            </div>
+    <LegalPage
+      title="Privacy policy"
+      path="/privacy"
+      updated="24 December 2026"
+      intro="A habit tracker learns a lot about you. This page says what we store, why, and how to get it back or have it removed."
+      sections={SECTIONS}
+      short={
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {SHORT.map((s) => (
+            <li key={s.text} className={`${CARD} p-5`}>
+              <IconTile icon={s.icon} tone={s.tone} size="sm" />
+              <p className="mt-3 text-[15px] font-medium leading-snug">{s.text}</p>
+            </li>
           ))}
-        </div>
-
-        {/* Body with sticky TOC */}
-        <div className="mt-14 grid gap-10 lg:grid-cols-[220px_1fr]">
-          <aside className="hidden lg:block">
-            <nav className="sticky top-24 space-y-1">
-              <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-                <Database className="size-3.5" /> Contents
-              </p>
-              {sections.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="block rounded-lg px-3 py-1.5 text-sm text-foreground-muted transition-colors hover:bg-surface hover:text-foreground"
-                >
-                  {s.title}
-                </a>
-              ))}
-            </nav>
-          </aside>
-
-          <div className="space-y-10">
-            {sections.map((s) => (
-              <section key={s.id} id={s.id} className="scroll-mt-24">
-                <h2 className="mb-4 text-2xl font-bold text-foreground">{s.title}</h2>
-                <div className="leading-relaxed text-foreground-muted">{s.body}</div>
-              </section>
-            ))}
-
-            <div className="rounded-2xl border border-border bg-card p-6">
-              <p className="text-sm text-foreground-muted">
-                Looking for related policies? Read our{' '}
-                <Link href="/terms" className="text-brand hover:underline">
-                  Terms of Service
-                </Link>
-                ,{' '}
-                <Link href="/cookies" className="text-brand hover:underline">
-                  Cookie Policy
-                </Link>
-                , and{' '}
-                <Link href="/gdpr" className="text-brand hover:underline">
-                  GDPR
-                </Link>{' '}
-                information.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+        </ul>
+      }
+    />
   )
 }

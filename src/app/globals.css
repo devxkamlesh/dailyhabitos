@@ -128,6 +128,7 @@ body {
 .animate-shine { animation: shine 2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
@@ -366,27 +367,6 @@ body {
 
 /* Premium scroll-driven section reveal helper (used sparingly) */
 .section-fade { will-change: opacity, transform; }
-
-/* =====================================================================
-   Page-load entrance animation (marketing pages)
-   GPU-composited (opacity + transform only) — cheap on low-end laptops.
-   Re-triggers on route change via a pathname `key` on the wrapper.
-   Honors prefers-reduced-motion through the global reduce rule above.
-   ===================================================================== */
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.page-enter {
-  animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
 
 /* Optional: gentle staggered reveal for a page's top-level sections.
    Add `data-stagger` to a container; its direct children ease in in order.

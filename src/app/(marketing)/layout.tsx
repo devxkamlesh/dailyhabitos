@@ -1,26 +1,19 @@
-import type { Metadata } from 'next';
-import { Footer } from '@/components/layout/Footer';
-import { MarketingHeader } from '@/components/layout/MarketingHeader';
-import { BreadcrumbSchema } from '@/components/seo/BreadcrumbSchema';
-import { MarketingLayoutClient } from '@/components/layout/MarketingLayoutClient';
+import type { Metadata } from 'next'
+import { BreadcrumbSchema } from '@/components/seo/BreadcrumbSchema'
+import { SiteFooter } from '@/components/site/SiteFooter'
+import { SiteHeader } from '@/components/site/SiteHeader'
 
 export const metadata: Metadata = {
-  title: {
-    default: 'Habitos - Best Free Habit Tracker App 2026',
-    template: '%s | Habitos',
-  },
-  description: 'Build better habits with Habitos, the best free habit tracker app of 2026. Track daily habits, journal, and stay focused.',
-};
+  title: { default: 'Habitos', template: '%s | Habitos' },
+}
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <BreadcrumbSchema />
-      <MarketingHeader />
-      <main className="flex-1">
-        <MarketingLayoutClient>{children}</MarketingLayoutClient>
-      </main>
-      <Footer />
+      <SiteHeader />
+      <main id="main" className="flex-1">{children}</main>
+      <SiteFooter />
     </div>
-  );
+  )
 }

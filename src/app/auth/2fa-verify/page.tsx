@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TwoFactorValidation } from '@/components/features/settings/TwoFactorValidation'
 import { useAuth } from '@/components/providers/AuthProvider'
 
-export default function TwoFactorVerifyPage() {
+function TwoFactorVerify() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading, signOut } = useAuth()
@@ -57,5 +57,13 @@ export default function TwoFactorVerifyPage() {
         />
       </div>
     </div>
+  )
+}
+
+export default function TwoFactorVerifyPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <TwoFactorVerify />
+    </Suspense>
   )
 }
