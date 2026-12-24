@@ -1,23 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import Script from 'next/script';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
-import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider';
-import { TrackingScripts } from '@/components/TrackingScripts';
+import { Analytics } from '@/components/Analytics';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { DialogProvider } from '@/components/ui/dialog';
 import './globals.css';
-
-/**
- * Google Analytics 4 Measurement ID
- * This is safe to hardcode - it's a public tracking ID that:
- * - Can only SEND data to your GA account (not read)
- * - Is visible in page source anyway
- * - Is required to be public for client-side tracking
- * @see https://support.google.com/analytics/answer/9539598
- */
-const GA_MEASUREMENT_ID = 'G-HKVXQT8XRY';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -159,20 +147,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
-        {/* Google Analytics - Direct in head for immediate detection */}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${GA_MEASUREMENT_ID}');
-          `}
-        </Script>
-        
         {/* Favicon */}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -191,12 +165,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="alternate" type="application/rss+xml" title="Habitos Blog RSS Feed" href="/feed.xml" />
         <link rel="alternate" type="application/atom+xml" title="Habitos Blog Atom Feed" href="/atom.xml" />
         
-        {/* Preconnect for performance */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-        
         {/* Structured data */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
@@ -204,22 +172,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ErrorBoundary showDetails={process.env.NODE_ENV === 'development'}>
           <ThemeProvider>
             <AuthProvider>
-              <AnalyticsProvider>
-                <DialogProvider>
-                  {children}
-                </DialogProvider>
-              </AnalyticsProvider>
+              <DialogProvider>{children}</DialogProvider>
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>
-        
-        {/* Vercel Analytics and Speed Insights were removed with the move to the
-            VPS. Both only report when the app runs on Vercel's edge, so off it
-            they shipped script tags that collected nothing. Google Analytics
-            above and AnalyticsProvider cover this instead. */}
-
-        {/* Dynamic Tracking Scripts from Admin Panel */}
-        <TrackingScripts />
+        <Analytics />
       </body>
     </html>
   );

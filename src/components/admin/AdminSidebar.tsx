@@ -4,9 +4,9 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, Bell, ChevronDown, ArrowLeft,
-  Database, FileText, Megaphone, Target, MessageSquare, Server, Lock, Mail, Zap, Clock,
-  FileCode, Globe, Code, Search, Home, PanelLeftClose, PanelLeft, Send, Tag,
+  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, Bell, ChevronDown,
+  ArrowLeft, Database, FileText, Target, MessageSquare, Server, Lock, Mail,
+  Clock, FileCode, Globe, Code, Search, Home, PanelLeftClose, PanelLeft,
 } from 'lucide-react'
 
 interface NavItem {
@@ -51,7 +51,6 @@ const adminNavSections: NavSection[] = [
     color: 'text-purple-400',
     items: [
       { href: '/admin/blog', label: 'Blog Posts', icon: FileText },
-      { href: '/admin/tags', label: 'Custom Tags', icon: Tag },
     ],
   },
   {
@@ -60,10 +59,7 @@ const adminNavSections: NavSection[] = [
     icon: Mail,
     color: 'text-yellow-400',
     items: [
-      { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/admin/notifications', label: 'Push Notifications', icon: Bell },
-      { href: '/admin/broadcast', label: 'Email Broadcast', icon: Send },
-      { href: '/admin/campaigns', label: 'Campaigns', icon: Zap },
       { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
       { href: '/admin/emails', label: 'Email Templates', icon: FileText },
     ],
@@ -75,7 +71,6 @@ const adminNavSections: NavSection[] = [
     color: 'text-orange-400',
     items: [
       { href: '/admin/contacts', label: 'Contact Messages', icon: MessageSquare },
-      { href: '/admin/features', label: 'Feature Requests', icon: Flag },
       { href: '/admin/banned', label: 'Banned Users', icon: Lock },
     ],
   },

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ConsentChoice } from '@/components/Analytics'
 import { LegalPage, MailTo, type LegalSection } from '@/components/site/LegalPage'
 import { pageMeta } from '@/lib/site'
 
@@ -11,7 +12,7 @@ export const metadata = pageMeta({
 const COOKIES = [
   ['__Host-dhos_session', 'Keeps you signed in', '30 days, or until you sign out'],
   ['dhos_oauth_*', 'Protect signing in with Google', '10 minutes'],
-  ['_ga, _ga_*', 'Google Analytics: counts visits and page views', 'Up to 2 years'],
+  ['_ga, _ga_*', 'Google Analytics: counts visits and page views. Only set if you say yes.', 'Up to 2 years'],
 ]
 
 const SECTIONS: LegalSection[] = [
@@ -51,6 +52,7 @@ const SECTIONS: LegalSection[] = [
         <p>Some choices are saved in your browser&apos;s own storage. They stay on your device:</p>
         <ul>
           <li>Light, dark or system theme</li>
+          <li>Your answer about analytics cookies</li>
           <li>Your last focus timer length and mode</li>
           <li>Whether the sidebar is folded, and the period shown on the dashboard chart</li>
         </ul>
@@ -62,7 +64,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Third parties',
     body: (
       <p>
-        We use Google Analytics to see which pages are visited. Google sets its own cookies for this. If you sign in with Google,
+        If you say yes, we use Google Analytics to see which pages are visited. Google sets its own cookies for this. If you sign in with Google,
         Google also uses its cookies on its own sign-in page.
       </p>
     ),
@@ -74,11 +76,9 @@ const SECTIONS: LegalSection[] = [
       <>
         <ul>
           <li><strong>In your browser:</strong> most browsers let you refuse or delete cookies in their settings</li>
-          <li>
-            <strong>Google Analytics:</strong> install{' '}
-            <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google&apos;s opt-out add-on</a>
-          </li>
+          <li><strong>Google Analytics:</strong> change your answer here</li>
         </ul>
+        <ConsentChoice />
         <p>Without the sign-in cookie you can read this website, but you cannot use your account.</p>
       </>
     ),

@@ -3,7 +3,6 @@ import { createClient } from '@/lib/db/server'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { HabitsList } from '@/components/features/dashboard/HabitsList'
 import { DashboardChart } from '@/components/features/dashboard/DashboardChart'
-import { AnnouncementBanner } from '@/components/features/dashboard/AnnouncementBanner'
 import { MonthlyTrackerSection } from '@/components/features/dashboard/MonthlyTrackerSection'
 import { PersonalizedGreeting } from '@/components/features/dashboard/PersonalizedGreeting'
 import { DashboardRefresher } from '@/components/features/dashboard/DashboardRefresher'
@@ -130,7 +129,6 @@ async function DashboardContent() {
     <>
     <DashboardRefresher />
     <DashboardAnimationWrapper>
-      <AnnouncementBanner />
 
       {/* Personalized Greeting */}
       <PersonalizedGreeting 

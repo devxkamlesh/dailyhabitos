@@ -89,7 +89,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li><strong>Contract:</strong> to provide our services as agreed in our Terms of Service</li>
-        <li><strong>Consent:</strong> for marketing communications and optional features</li>
+        <li><strong>Consent:</strong> for marketing emails, analytics cookies and optional features</li>
         <li><strong>Legitimate interest:</strong> for security, fraud prevention, and service improvement</li>
         <li><strong>Legal obligation:</strong> to comply with applicable laws and regulations</li>
       </ul>

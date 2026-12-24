@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Menu, LogOut, Search, X, Command } from 'lucide-react'
+import {
+  Menu, LogOut, Search, X, Command,
+} from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -27,17 +29,12 @@ const searchItems: SearchItem[] = [
   { href: '/admin/admins', label: 'Admin Roles', category: 'Users', icon: Shield, keywords: ['permissions', 'access'] },
   // Content
   { href: '/admin/blog', label: 'Blog Posts', category: 'Content', icon: FileText, keywords: ['posts', 'articles', 'cms', 'seo'] },
-  { href: '/admin/tags', label: 'Custom Tags', category: 'Content', icon: Tag, keywords: ['labels', 'categories'] },
   // Messaging
-  { href: '/admin/announcements', label: 'Announcements', category: 'Messaging', icon: Megaphone, keywords: ['news', 'updates', 'alerts'] },
   { href: '/admin/notifications', label: 'Push Notifications', category: 'Messaging', icon: Bell, keywords: ['push', 'alerts', 'mobile'] },
-  { href: '/admin/broadcast', label: 'Email Broadcast', category: 'Messaging', icon: Send, keywords: ['email', 'blast', 'send'] },
-  { href: '/admin/campaigns', label: 'Campaigns', category: 'Messaging', icon: Zap, keywords: ['marketing', 'outreach', 'automation'] },
   { href: '/admin/newsletter', label: 'Newsletter', category: 'Messaging', icon: Mail, keywords: ['subscribers', 'digest'] },
   { href: '/admin/emails', label: 'Email Templates', category: 'Messaging', icon: FileText, keywords: ['templates', 'marketing'] },
   // Support
   { href: '/admin/contacts', label: 'Contact Messages', category: 'Support', icon: MessageSquare, keywords: ['inbox', 'messages', 'support'] },
-  { href: '/admin/features', label: 'Feature Requests', category: 'Support', icon: Flag, keywords: ['requests', 'suggestions', 'ideas'] },
   { href: '/admin/banned', label: 'Banned Users', category: 'Support', icon: Lock, keywords: ['blocked', 'suspended'] },
   // System
   { href: '/admin/feature-flags', label: 'Feature Flags', category: 'System', icon: Flag, keywords: ['toggles', 'features', 'rollout'] },

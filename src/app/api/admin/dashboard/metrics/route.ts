@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       habits: { total: 0, completionsToday: 0, completionsThisWeek: 0, avgCompletionRate: 0, trend: 0 },
       engagement: { dailyActiveUsers: 0, weeklyActiveUsers: 0, avgSessionDuration: 0, focusSessionsToday: 0 },
       system: { apiHealth: 'healthy' as HealthStatus, dbHealth: 'healthy' as HealthStatus, errorRate: 0, avgResponseTime: 0 },
-      moderation: { pendingReports: 0, pendingContacts: 0, pendingFeedback: 0 },
+      moderation: { pendingContacts: 0 },
     }
 
     // Users
@@ -104,12 +104,6 @@ export async function GET(request: NextRequest) {
       const { count: contacts } = await supabase.from('contact_submission').select('*', { count: 'exact', head: true })
         .eq('status', 'pending')
       metrics.moderation.pendingContacts = contacts || 0
-    } catch { /* table might not exist */ }
-
-    try {
-      const { count: feedback } = await supabase.from('feature_request').select('*', { count: 'exact', head: true })
-        .eq('status', 'pending')
-      metrics.moderation.pendingFeedback = feedback || 0
     } catch { /* table might not exist */ }
 
     return NextResponse.json({ success: true, data: metrics })

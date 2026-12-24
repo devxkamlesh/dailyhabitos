@@ -5,7 +5,7 @@ import Link from 'next/link'
 import {
   Users, Activity, CheckCircle, Clock, Shield, AlertTriangle, Target, MessageSquare, Mail,
   Flag, Server, Database, FileText, Zap, ArrowUpRight, ArrowDownRight, RefreshCw,
-  ChevronRight, BarChart3, Lock, Megaphone, Layers, Eye,
+  ChevronRight, BarChart3, Lock, Layers, Eye,
 } from 'lucide-react'
 
 interface DashboardMetrics {
@@ -36,9 +36,7 @@ interface DashboardMetrics {
     avgResponseTime: number
   }
   moderation: {
-    pendingReports: number
     pendingContacts: number
-    pendingFeedback: number
   }
 }
 
@@ -56,7 +54,7 @@ const defaultMetrics: DashboardMetrics = {
   habits: { total: 0, completionsToday: 0, completionsThisWeek: 0, avgCompletionRate: 0, trend: 0 },
   engagement: { dailyActiveUsers: 0, weeklyActiveUsers: 0, avgSessionDuration: 0, focusSessionsToday: 0 },
   system: { apiHealth: 'healthy', dbHealth: 'healthy', errorRate: 0, avgResponseTime: 0 },
-  moderation: { pendingReports: 0, pendingContacts: 0, pendingFeedback: 0 },
+  moderation: { pendingContacts: 0 },
 }
 
 export default function AdminDashboard() {
@@ -274,7 +272,6 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
                 { href: '/admin/users', label: 'Users', icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-                { href: '/admin/announcements', label: 'Announce', icon: Megaphone, color: 'text-purple-400', bg: 'bg-purple-500/10' },
                 { href: '/admin/feature-flags', label: 'Flags', icon: Flag, color: 'text-orange-400', bg: 'bg-orange-500/10' },
                 { href: '/admin/newsletter', label: 'Newsletter', icon: Mail, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
               ].map((action) => (
@@ -306,25 +303,7 @@ export default function AdminDashboard() {
                   <ChevronRight className="h-4 w-4 text-foreground-muted" />
                 </Link>
               )}
-              {metrics.moderation.pendingReports > 0 && (
-                <Link href="/admin/features" className="flex items-center justify-between p-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <AlertTriangle className="h-5 w-5 text-red-400" />
-                    <span className="text-foreground">{metrics.moderation.pendingReports} items to review</span>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-foreground-muted" />
-                </Link>
-              )}
-              {metrics.moderation.pendingFeedback > 0 && (
-                <Link href="/admin/features" className="flex items-center justify-between p-3 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <MessageSquare className="h-5 w-5 text-blue-400" />
-                    <span className="text-foreground">{metrics.moderation.pendingFeedback} feature requests to review</span>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-foreground-muted" />
-                </Link>
-              )}
-              {metrics.moderation.pendingContacts === 0 && metrics.moderation.pendingReports === 0 && metrics.moderation.pendingFeedback === 0 && (
+              {metrics.moderation.pendingContacts === 0 && (
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-green-500/10">
                   <CheckCircle className="h-5 w-5 text-green-400" />
                   <span className="text-foreground">All caught up! No pending items.</span>
