@@ -1,0 +1,159 @@
+# Habitos rebuild plan
+
+Written 24 December 2026. Status: waiting for approval. Nothing below has been built yet, except the new home page.
+
+## The goal
+
+One thing done very well: **open the app, tick today's habits, close it.** It has to work on a phone, without
+internet, on the right day, and one missed day must not feel like failure.
+
+Everything in the app has to help with that, or it goes.
+
+## What is wrong today
+
+These were found by reading the code. They explain most of your "fix" list.
+
+| Problem | What the user sees |
+| --- | --- |
+| A streak continues only if *yesterday* was ticked. The habit's schedule is ignored. | A weekday habit loses its streak every Monday. Rest days do not work at all. |
+| Ticking a past day does not update the streak. | Fixing yesterday changes the month view but not the number. |
+| "Today" is the server's date. The saved time zone is only displayed. | Late at night, a tick lands on the wrong day. |
+| Reminders assume India time for everyone and read a settings table that was removed. | Wrong time abroad. Quiet hours and "off" are ignored. |
+| The phone background script (`sw.js`) tries to save a wallpaper page that was deleted, so it never installs. | Phone notifications cannot be switched on. Nothing works without internet. |
+| Account deletion writes to a table that does not exist. | Deleting an account fails. |
+| The consistency score includes a streak bonus and is only in paid analytics. | It punishes a missed day, which is the opposite of the promise. Free users never see it. |
+| 25 tables used by the code do not exist in the database. | Several settings, admin and rewards screens fail. |
+| Habits and streaks have no automatic tests. | Nobody notices when they break. |
+
+The app is about 124,000 lines with 79 database tables. The rebuild needs about 20 tables.
+
+## Decisions
+
+1. **New, empty database.** The old one is never changed or deleted. It stays as a backup until you say otherwise.
+2. **Same project, same stack** (Next.js, Postgres). Login and security code is good, so it stays.
+3. **Streaks and scores are calculated from the ticks, never stored.** Fix any day and every number is right at once.
+   This also removes the nightly "reset streaks" job.
+4. **The phone decides which day it is.** It sends the date with each tick, and the server checks that it makes sense.
+5. **"Later" features leave the code for now.** The current version is saved in git under a tag, so friends, tasks,
+   paid plans and My Roadmap can be brought back from there.
+6. **The live site does not change until the last phase.**
+
+### Rules for the numbers
+
+- **Streak:** scheduled days in a row that were done. Rest days are skipped, so they neither add nor break. Today does
+  not break a streak until it is over.
+- **Consistency score:** scheduled days done, out of scheduled days in the last 30 days. New habits count from their
+  first day. Free for everyone.
+- **Changing a schedule** applies from that day on. It does not rewrite the past.
+- **Badges:** 7, 14, 30, 60, 100 and 365 day streaks. Once earned, a badge stays.
+
+## The phases
+
+Each phase ends with something you can open on localhost and check. The next one starts after you say yes.
+
+### Phase 1: Clear out
+
+- Save the current version in git as `before-rebuild`.
+- Remove the shop, coins, inventory, levels, daily bonus, adverts, coupons and public leaderboards: screens, server
+  code, admin pages and menu links.
+- Take out friends, tasks, paid plans and My Roadmap for now.
+- Take coins, adverts and the price table off the new home page.
+
+**Check:** the app starts, no menu link is dead, and type check, lint and build pass.
+
+### Phase 2: New database
+
+- One new, short set of database files. Tables: account, session, email links, two-step login, profile and settings,
+  habit, habit schedule, tick, focus session, journal entry, badge, phone device, reminder, login limits, blog,
+  contact message, newsletter, admin role and admin log.
+- The database itself blocks bad data: one tick per habit per day, and deleting an account removes everything it owns.
+- The rules above written once, with tests for midnight, time zones, rest days, changed schedules and fixed days.
+
+**Check:** one command builds the database from nothing, and all tests pass.
+
+### Phase 3: Accounts
+
+- Sign up, log in, Google login, confirm email, forgot password. The emails really arrive.
+- Time zone picked up automatically, and changeable in settings.
+- Delete my account: 7 days to change your mind, then everything is removed.
+- Download my data.
+
+**Check:** you make an account, reset its password by email, and delete it.
+
+### Phase 4: The daily app
+
+The heart of the rebuild, with completely new screens.
+
+- **First day:** pick from a few common habits or type your own, choose the days, tick the first one. Under a minute.
+- **Today:** today's habits, one tap to tick, with undo. Yes/no habits and number habits.
+- **Fix yesterday:** go back a day from Today, or tap any past day in the month view.
+- **Month view:** the same planner as the home page, with your real days.
+- **Habits:** add, edit, reorder, pause and delete.
+- **Design system:** the colours, type, buttons and forms that every other screen uses. Light and dark.
+
+**Check:** use it for a few days as your own tracker.
+
+### Phase 5: Phone
+
+- Add to home screen, with clear steps for Android and iPhone.
+- Opens and ticks without internet, then sends the ticks when the connection returns. No tick is lost or doubled.
+- Reminders at the time you choose, in your time zone, skipped if already done, with quiet hours.
+
+On iPhone, reminders only work after the app is added to the home screen. That is Apple's rule, so the app will explain it.
+
+**Check:** airplane mode on, tick, airplane mode off, and it is saved. A reminder reaches your phone.
+
+### Phase 6: Focus, journal and progress
+
+- **Focus timer:** 15, 25, 45 or 60 minutes. Survives closing the app. Can tick a habit when it finishes.
+- **Journal:** one entry a day with mood and gratitude, searchable, and editable later.
+- **Progress:** consistency score, streaks, best days and the 6 badges on one page. It replaces five separate pages.
+
+**Check:** the numbers match what you count by hand.
+
+### Phase 7: Public website
+
+- Redesign features, pricing, about, blog, help, contact, login and legal pages to match the home page.
+- Remove claims that are not true, such as goal tracking, which the app does not have.
+- Remove pages with nothing real behind them (careers, press, community, status, API docs), with redirects.
+- Keep the addresses of blog posts so Google results still work. New share images and search text.
+
+**Check:** every link works, and every claim matches the app.
+
+### Phase 8: Admin
+
+Today: 38 pages. After: overview, users, blog, messages, newsletter and system health. Two-step login stays.
+
+**Check:** you can find a user, publish a post and answer a message.
+
+### Phase 9: Launch
+
+- Full test on a real Android phone, a real iPhone and a computer.
+- Speed, accessibility and security checks. Automatic backups, with one restore tested.
+- Scheduled jobs set up on the server for reminders and account deletion.
+- Switch the live site to the new version and database, with a tested way back.
+
+**Check:** you approve the switch. It does not happen without you.
+
+## Not on your list
+
+I need a yes or no on these. If you say nothing, I follow the last column.
+
+| Feature | My suggestion |
+| --- | --- |
+| Habit categories and tags | Keep one simple group per habit, such as Morning. Drop tags. |
+| Notes on a tick | Keep |
+| Browser extension API, API keys | Remove |
+| Public profile page (`/u/name`) | Remove until friends come back |
+| Feature voting | Remove. Keep a simple feedback form. |
+| Announcements and campaigns in admin | Remove |
+
+## What I need from you
+
+| When | What |
+| --- | --- |
+| Before phase 1 | Are there real users or paying customers on dailyhabitos.online? If yes, we must plan for their accounts, data and payments first. |
+| Before phase 1 | Do you like the look of the new home page? The whole app will follow it. |
+| Phase 2 | A new, empty Neon database. Put its connection string in `.env.local` yourself. |
+| Phase 3 | A Resend key for emails, and the Google login keys, in `.env.local` |
+| Phase 5 | An Android phone or iPhone to test with |
