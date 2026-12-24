@@ -2,33 +2,26 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { 
   Users, MessageSquare,
-  Heart, Sparkles, ArrowRight, Star, Trophy
+  Sparkles, ArrowRight
 } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Community - Join 1,000+ Habit Builders',
-  description: 'Join the Habitos community! Connect with 1,000+ habit builders on Twitter, Instagram, and Discord. Share your progress and get inspired.',
+  title: 'Community - Share Your Habit Journey',
+  description: 'Join the Habitos community! Share your progress and get inspired.',
   keywords: ['habitos community', 'habit tracker community', 'habit building community', 'productivity community'],
   openGraph: {
     title: 'Join the Habitos Community 🌟',
-    description: 'Connect with 1,000+ habit builders. Share progress, get inspired, and build better habits together.',
+    description: 'Share progress, get inspired, and build better habits together.',
     images: [{ url: '/og-community.png', width: 1200, height: 630, alt: 'Habitos Community' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Join the Habitos Community 🌟',
-    description: 'Connect with 1,000+ habit builders!',
+    description: 'Share your progress and get inspired.',
     images: ['/twitter-community.png'],
   },
 }
 
-
-const communityHighlights = [
-  { icon: Users, value: '1K+', label: 'Active Users' },
-  { icon: Trophy, value: '50K+', label: 'Habits Completed' },
-  { icon: Star, value: '5K+', label: 'Achievements Unlocked' },
-  { icon: Heart, value: '100K+', label: 'Streaks Built' },
-]
 
 export default function CommunityPage() {
   return (
@@ -46,23 +39,10 @@ export default function CommunityPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            Connect with thousands of habit builders. Share your journey, get inspired, 
+            Share your journey, get inspired, 
             and grow together with people who are committed to self-improvement.
           </p>
         </div>
-
-        {/* Community Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16">
-          {communityHighlights.map((stat, i) => (
-            <div key={i} className="bg-card border border-border rounded-xl p-6 text-center">
-              <stat.icon className="h-8 w-8 text-primary mx-auto mb-3" />
-              <p className="text-3xl font-bold text-foreground mb-1">{stat.value}</p>
-              <p className="text-sm text-foreground-muted">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-
-
 
         {/* Discussion Section */}
         <div className="mb-16">

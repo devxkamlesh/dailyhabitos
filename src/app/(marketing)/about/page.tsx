@@ -48,7 +48,7 @@ const values = [
 const milestones = [
   { year: 'Jan 2026', title: 'Founded', description: 'Habitos was founded on January 8, 2026 with a single goal: make habit building feel effortless.' },
   { year: '2026', title: 'Public Launch', description: 'Launched with habit tracking, goals, journaling, focus timer, and the Consistency Score™.' },
-  { year: '2026', title: 'Growing Fast', description: 'Welcomed thousands of habit builders and shipped gamification, analytics, and reports.' },
+  { year: '2026', title: 'More Features', description: 'Shipped gamification, analytics, and reports.' },
   { year: 'Soon', title: 'The Future', description: 'Native mobile apps and AI-powered insights are on the way.' },
 ]
 

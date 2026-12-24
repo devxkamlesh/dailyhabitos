@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { 
   Download, Mail, ExternalLink, FileText, Image as ImageIcon,
-  Quote, Calendar, ArrowRight, Newspaper, Award
+  Calendar, ArrowRight, Newspaper, Award
 } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -26,11 +26,6 @@ const pressReleases = [
     description: 'Revolutionary habit tracking metric focuses on sustainable progress over perfect streaks.',
   },
   {
-    date: 'January 1, 2026',
-    title: 'Habitos Reaches 1,000 Active Users Milestone',
-    description: 'The habit tracking app celebrates rapid growth in its first month of public launch.',
-  },
-  {
     date: 'December 15, 2025',
     title: 'Habitos Announces Public Beta Launch',
     description: 'After months of development, Habitos opens its doors to the public with a free forever plan.',
@@ -45,23 +40,9 @@ const brandAssets = [
 ]
 
 const companyFacts = [
-  { label: 'Founded', value: '2024' },
-  { label: 'Headquarters', value: 'San Francisco, CA' },
-  { label: 'Active Users', value: '1,000+' },
-  { label: 'Habits Tracked', value: '50,000+' },
-  { label: 'App Rating', value: '4.9/5' },
+  { label: 'Founded', value: 'January 2026' },
+  { label: 'Headquarters', value: 'Jaipur, India' },
   { label: 'Pricing', value: 'Free + Premium' },
-]
-
-const mediaQuotes = [
-  {
-    quote: "Habitos takes a refreshingly different approach to habit tracking by focusing on consistency over perfection.",
-    source: "Product Hunt",
-  },
-  {
-    quote: "Finally, a habit tracker that doesn't make you feel guilty for being human.",
-    source: "Early User Review",
-  },
 ]
 
 export default function PressPage() {
@@ -130,7 +111,7 @@ export default function PressPage() {
           <div className="bg-card border border-border rounded-xl p-8">
             <p className="text-foreground-muted leading-relaxed mb-4">
               <strong className="text-foreground">Habitos</strong> is a modern habit tracking application designed to help 
-              people build sustainable habits without the anxiety of traditional streak-based systems. Founded in 2024, 
+              people build sustainable habits without the anxiety of traditional streak-based systems. Founded in 2026, 
               Habitos introduces the revolutionary <strong className="text-foreground">Consistency Score™</strong> metric 
               that measures overall habit consistency rather than punishing users for missing a single day.
             </p>
@@ -187,22 +168,6 @@ export default function PressPage() {
           <p className="text-sm text-foreground-muted mt-4 text-center">
             All assets included in the press kit download above.
           </p>
-        </div>
-      </section>
-
-      {/* Media Quotes */}
-      <section className="py-16 px-4 bg-surface/50">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-foreground mb-8 text-center">What People Are Saying</h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            {mediaQuotes.map((item, i) => (
-              <div key={i} className="bg-card border border-border rounded-xl p-6">
-                <Quote className="h-8 w-8 text-primary/30 mb-4" />
-                <p className="text-foreground italic mb-4">"{item.quote}"</p>
-                <p className="text-sm text-foreground-muted">— {item.source}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

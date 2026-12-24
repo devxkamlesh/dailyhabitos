@@ -19,15 +19,13 @@ function createPool(): Pool {
     throw new Error('DATABASE_URL is not set')
   }
 
-  // `sslmode` has to come out of the connection string, not just be overridden by
-  // the `ssl` option below.
+  // `sslmode` has to come out of the connection string: pg parses it itself and its
+  // result wins over the `ssl` option below.
   //
-  // pg parses sslmode itself and its result wins, so leaving `?sslmode=require` in
-  // place means node tries to verify the chain and every connection dies with
-  // "self-signed certificate" — regardless of what `ssl` says. The server's
-  // certificate IS self-signed, and pg_hba requires TLS, so the only workable
-  // combination is: encrypt, do not verify. That is what libpq's own
-  // `sslmode=require` means, and what pg gets wrong.
+  // Neon's certificates are signed by a public authority, so they are always
+  // checked, even though its connection strings only say `sslmode=require`. A
+  // self-hosted server with a self-signed certificate is encrypted but not checked
+  // unless `verify-full` asks for it, which is what libpq means by `require`.
   const url = new URL(raw)
   const sslmode = url.searchParams.get('sslmode')
   url.searchParams.delete('sslmode')
@@ -40,10 +38,7 @@ function createPool(): Pool {
     ssl:
       sslmode === 'disable'
         ? false
-        : // Only verify-full asks for a verified chain, and that needs the CA
-          // installed. Anything else encrypts without verifying, which stops
-          // passive eavesdropping but not an active man in the middle.
-          { rejectUnauthorized: sslmode === 'verify-full' },
+        : { rejectUnauthorized: sslmode === 'verify-full' || url.hostname.endsWith('.neon.tech') },
   })
 }
 

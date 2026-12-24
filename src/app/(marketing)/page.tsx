@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
 import { HeroSection } from '@/components/marketing/landing/HeroSection'
-import { SocialProofSection } from '@/components/marketing/landing/SocialProofSection'
 import { FeaturesSection } from '@/components/marketing/landing/FeaturesSection'
 import { ProductShowcase } from '@/components/marketing/landing/ProductShowcase'
 import { BenefitsSection } from '@/components/marketing/landing/BenefitsSection'
 import { ComparisonSection } from '@/components/marketing/landing/ComparisonSection'
-import { TestimonialsSection } from '@/components/marketing/landing/TestimonialsSection'
 import { PricingSection } from '@/components/marketing/landing/PricingSection'
 import { FaqSection } from '@/components/marketing/landing/FaqSection'
 import { FinalCtaSection } from '@/components/marketing/landing/FinalCtaSection'
@@ -53,9 +51,6 @@ export default function HomePage() {
       {/* Hero with dashboard mockup + background effects */}
       <HeroSection />
 
-      {/* Social proof: stats, trusted-by marquee, achievement badges */}
-      <SocialProofSection />
-
       {/* Core features (bento grid) */}
       <FeaturesSection />
 
@@ -67,9 +62,6 @@ export default function HomePage() {
 
       {/* Comparison vs traditional trackers */}
       <ComparisonSection />
-
-      {/* Testimonials / success stories */}
-      <TestimonialsSection />
 
       {/* Pricing */}
       <PricingSection />

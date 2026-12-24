@@ -1,7 +1,9 @@
 # Habitos — Database Schema V4
 
-Clean, performance-first, consolidated schema. Run files **in order `000 → 026`**
-on a fresh database. This is the only migration lineage; `supabase/self-hosted/`
+Clean, performance-first, consolidated schema. On a new, empty database run
+`node --env-file=.env.local scripts/setup-database.mjs`. It applies every file in
+order except `027` (old self-hosted Studio only) and refuses a database that
+already has tables. This is the only migration lineage; `supabase/self-hosted/`
 no longer exists, its five real migrations were folded in here (see
 [Consolidation](#consolidation-what-moved-where)).
 
@@ -45,6 +47,7 @@ idempotent blocks adopt the platform's existing objects instead of fighting them
 | 024_auth_sessions | self-hosted auth: `dhos_app` role guard, `auth.users` password/lockout columns, `auth.session`, `auth.verification_token`, `auth.prune_expired()` |
 | 025_auth_google | Google sign-in: `auth.users.google_sub` + partial unique index, `password_algorithm` accepts NULL |
 | 026_functions_restored | the 16 `.rpc()` functions no earlier migration created — 4 ported from `migrations-v3/`, 12 reconstructed from their call sites — plus `EXECUTE` grants to `dhos_app` |
+| 028_rate_limit_bucket | login and signup attempt limits, read by `src/lib/middleware/rate-limit.ts` |
 
 `022_grants` is no longer literally last, but it does not need to be: it grants on
 `public`, and 023–026 create objects in `public` (023) and `auth` (024–026) with
