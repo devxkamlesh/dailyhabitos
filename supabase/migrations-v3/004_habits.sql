@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 004_habits.sql
 -- Domain: Habits (habit, habit_completion, habit_streak)
 -- Version: 3.0.0

@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import { SectionHeading, itemVariants, containerVariants } from './primitives'
-import { cn } from '@/lib/utils/cn'
 
 const rows = [
   'Rewards consistency, not perfect streaks',
@@ -16,13 +15,24 @@ const rows = [
   'Generous free forever plan',
 ]
 
+const traditionalRows = [
+  'Breaks your streak over one missed day',
+  'Habit tracking only, nothing else',
+  'Basic checkmark grid, no analytics',
+  'Rigid daily-only schedules',
+  'No progression system',
+  'Streak-loss guilt is the whole mechanic',
+  'Data locked into the app',
+  'Paywalled early',
+]
+
 export function ComparisonSection() {
   return (
     <section className="relative px-4 py-24 sm:py-28">
       <div className="mx-auto max-w-5xl">
         <SectionHeading
           eyebrow="The difference"
-          title="Daily Habitos vs. traditional trackers"
+          title="Habitos vs. traditional trackers"
           description="Most habit apps punish you for slipping up. We built Habitos to keep you moving forward."
         />
 
@@ -41,7 +51,7 @@ export function ComparisonSection() {
             <div aria-hidden className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_top,var(--brand-soft),transparent_70%)]" />
             <div className="relative">
               <span className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-3 py-1 text-xs font-semibold text-white">
-                Daily Habitos
+                Habitos
               </span>
               <ul className="mt-6 space-y-3.5">
                 {rows.map((r) => (
@@ -65,21 +75,13 @@ export function ComparisonSection() {
               Traditional trackers
             </span>
             <ul className="mt-6 space-y-3.5">
-              {rows.map((r, i) => (
+              {traditionalRows.map((r) => (
                 <li
                   key={r}
-                  className={cn(
-                    'flex items-start gap-3 text-sm text-foreground-muted',
-                    // a couple of features that legacy apps technically have
-                    i === 3 || i === 7 ? '' : 'opacity-90'
-                  )}
+                  className="flex items-start gap-3 text-sm text-foreground-muted opacity-90"
                 >
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-foreground/5">
-                    {i === 3 || i === 7 ? (
-                      <Check className="size-3.5 text-foreground-muted" />
-                    ) : (
-                      <X className="size-3.5 text-accent-error/70" />
-                    )}
+                    <X className="size-3.5 text-accent-error/70" />
                   </span>
                   {r}
                 </li>

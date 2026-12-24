@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 016_tasks.sql
 -- Domain: Tasks (one-time to-dos with XP)
 -- Note: complete_task / uncomplete_task functions live in 019_functions.sql

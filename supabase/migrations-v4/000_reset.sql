@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 000_reset.sql
 -- Purpose: PREREQUISITES + CLEAN RESET.
 --          Creates the Supabase-compatible objects the rest of the lineage
@@ -78,12 +78,12 @@ $$;
 DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 
-GRANT ALL ON SCHEMA public TO postgres;
+GRANT ALL ON SCHEMA public TO CURRENT_USER;
 GRANT ALL ON SCHEMA public TO anon;
 GRANT ALL ON SCHEMA public TO authenticated;
 GRANT ALL ON SCHEMA public TO service_role;
 
-COMMENT ON SCHEMA public IS 'Daily Habit OS V4 schema';
+COMMENT ON SCHEMA public IS 'Habitos V4 schema';
 
 -- =============================================
 -- 3. auth SCHEMA
@@ -169,7 +169,7 @@ $$;
 GRANT EXECUTE ON FUNCTION auth.uid(), auth.role(), auth.email()
   TO anon, authenticated, service_role;
 
-COMMENT ON SCHEMA auth IS 'Supabase-compatible auth objects for self-hosted Daily Habit OS';
+COMMENT ON SCHEMA auth IS 'Supabase-compatible auth objects for self-hosted Habitos';
 COMMENT ON FUNCTION auth.uid() IS 'Reads app.current_user_id; returns NULL when unset so RLS fails closed';
 
 -- =============================================

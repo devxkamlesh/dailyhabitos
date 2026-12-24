@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 011_admin.sql
 -- Domain: Admin (admin_role, user_admin_role, feature_flag, system_config, system_setting, custom_tag, user_custom_tag, admin_saved_segment)
 -- Version: 3.0.0

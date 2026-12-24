@@ -25,7 +25,7 @@ export function FinalCtaSection() {
             Start building habits that stick today
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-foreground-muted sm:text-lg">
-            Join people making consistent progress with Daily Habitos. Free forever, no credit card required.
+            Join people making consistent progress with Habitos. Free forever, no credit card required.
           </p>
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">

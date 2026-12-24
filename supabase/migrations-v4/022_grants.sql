@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - V4 Role Grants  (RUN LAST)
+-- Habitos - V4 Role Grants  (RUN LAST)
 -- =============================================
 -- 000_reset.sql does DROP SCHEMA public CASCADE + CREATE SCHEMA public, which
 -- wipes Supabase's default privileges. Without this file, every table created

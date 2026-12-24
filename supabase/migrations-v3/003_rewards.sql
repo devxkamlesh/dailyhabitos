@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 003_rewards.sql
 -- Domain: Rewards (reward_balance, reward_transaction, achievement_definition, user_achievement)
 -- Version: 3.0.0

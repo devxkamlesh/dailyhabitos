@@ -133,7 +133,7 @@ export default function FeaturesPage() {
           
           <p className="text-lg md:text-xl text-foreground-muted max-w-2xl mx-auto mb-10">
             From simple habit tracking to advanced analytics, focus timers, and gamification — 
-            Daily Habit OS has everything you need to transform your daily routines.
+            Habitos has everything you need to transform your daily routines.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -327,7 +327,7 @@ export default function FeaturesPage() {
               And Much More
             </h2>
             <p className="text-foreground-muted">
-              Discover all the features that make Daily Habit OS the complete habit tracking solution.
+              Discover all the features that make Habitos the complete habit tracking solution.
             </p>
           </div>
 
@@ -357,7 +357,6 @@ export default function FeaturesPage() {
                 Ready to Transform Your Habits?
               </h2>
               <p className="text-foreground-muted mb-8 max-w-xl mx-auto">
-                Join thousands of users who are building better habits every day. 
                 Start your journey for free — no credit card required.
               </p>
               

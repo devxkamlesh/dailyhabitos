@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 027_fix_notification_settings.sql
 -- Description: Fix notification settings creation for new users
 -- Version: 3.0.0

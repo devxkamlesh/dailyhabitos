@@ -88,7 +88,7 @@ export async function POST(
       .insert(sendLogs)
 
     // Send emails via Resend
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Daily Habit OS <newsletter@dailyhabitos.online>'
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Habitos <newsletter@dailyhabitos.online>'
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dailyhabitos.online'
     
     let sentCount = 0
@@ -108,7 +108,7 @@ export async function POST(
           ${personalizedHtml}
           <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e5e7;">
           <p style="font-size: 12px; color: #86868b; text-align: center;">
-            You're receiving this because you subscribed to Daily Habit OS newsletter.<br>
+            You're receiving this because you subscribed to Habitos newsletter.<br>
             <a href="${appUrl}/newsletter/unsubscribe?email=${encodeURIComponent(subscriber.email)}" style="color: #6366f1;">Unsubscribe</a>
           </p>
         `

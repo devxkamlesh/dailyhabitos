@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 004_habits.sql
 -- Domain: Habits (habit, completion, streak, streak_history)
 -- V4 CHANGES: streak_history has a real UNIQUE constraint (dedupe-safe)

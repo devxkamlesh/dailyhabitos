@@ -1,6 +1,6 @@
-# Self-hosted PostgreSQL for Daily Habit OS
+# Self-hosted PostgreSQL for Habitos
 
-The full Daily Habit OS schema, running on the Oracle Cloud VPS (`ssh vps-1`)
+The full Habitos schema, running on the Oracle Cloud VPS (`ssh vps-1`)
 instead of Supabase.
 
 | | |
@@ -368,7 +368,7 @@ selects the adapter deliberately rejects rather than guess at.
 
 ## This VPS is shared — what else runs here
 
-Daily Habit OS is one of several projects on this host, so anything touching
+Habitos is one of several projects on this host, so anything touching
 nginx, iptables or the Docker daemon affects the others. As of the last audit:
 
 | Project | Containers | Exposure |
@@ -376,7 +376,7 @@ nginx, iptables or the Docker daemon affects the others. As of the last audit:
 | ghumofiroindia | `ghumo-frontend`, `ghumo-backend`, `ghumo-postgres`, `ghumo-redis`, `ghumo-prometheus`, `ghumo-grafana`, `ghumo-node-exporter`, `ghumo-blackbox` | Loopback only, published through nginx |
 | asus-rewards-monitor | `asus-rewards-monitor` | `127.0.0.1:8090`, via nginx `monitor.*` |
 | Portainer | `portainer` | Binds `0.0.0.0:9000/9443` but the cloud firewall blocks both |
-| Daily Habit OS | `dailyhabitos-postgres`, `dailyhabitos-studio`, `dailyhabitos-pg-meta` | Postgres `0.0.0.0:5433` open; Studio loopback + nginx |
+| Habitos | `dailyhabitos-postgres`, `dailyhabitos-studio`, `dailyhabitos-pg-meta` | Postgres `0.0.0.0:5433` open; Studio loopback + nginx |
 
 Reachability measured from outside, which is what actually matters rather than
 what Docker claims it published:

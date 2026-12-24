@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 012_audit.sql
 -- Domain: Audit
 -- V4 CHANGES: NO rate_limit_bucket — rate limiting moved to edge/Upstash

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 020_two_factor_auth.sql
 -- Domain: Two-Factor Authentication (2FA)
 -- Version: 3.0.0

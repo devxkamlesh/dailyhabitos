@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { X, Linkedin, Github, Instagram, Mail, ArrowRight, Loader2 } from 'lucide-react'
+import { Mail, ArrowRight, Loader2 } from 'lucide-react'
 import { Logo } from '@/components/shared/Logo'
 
 const productLinks = [
@@ -36,12 +36,6 @@ const legalLinks = [
   { label: 'GDPR', href: '/gdpr' },
 ]
 
-const socialLinks = [
-  { icon: X, href: 'https://twitter.com/habitosapp', label: 'Twitter' },
-  { icon: Instagram, href: 'https://instagram.com/habitosapp', label: 'Instagram' },
-  { icon: Github, href: 'https://github.com/habitosapp', label: 'GitHub' },
-  { icon: Linkedin, href: 'https://linkedin.com/company/habitos', label: 'LinkedIn' },
-]
 
 export function Footer() {
   const [email, setEmail] = useState('')
@@ -139,25 +133,6 @@ export function Footer() {
                   )}
                 </form>
               )}
-            </div>
-
-            {/* Social Links */}
-            <div className="flex gap-3">
-              {socialLinks.map((link, index) => {
-                const Icon = link.icon
-                return (
-                  <Link
-                    key={index}
-                    href={link.href}
-                    className="text-foreground-muted hover:text-foreground transition-colors p-2 rounded-lg hover:bg-surface border border-transparent hover:border-border"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="sr-only">{link.label}</span>
-                  </Link>
-                )
-              })}
             </div>
           </div>
 

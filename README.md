@@ -1,4 +1,4 @@
-# Daily Habit OS
+# Habitos
 
 Habit tracking, focus sessions, journalling and a rewards economy, built with
 Next.js 16 and PostgreSQL 17. Runs on a self-hosted VPS.

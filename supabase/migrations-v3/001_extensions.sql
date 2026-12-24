@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 001_extensions.sql
 -- Description: Required PostgreSQL extensions
 -- Version: 3.0.0

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 025_auth_google.sql
 --
 -- Google sign-in for the self-hosted auth layer.

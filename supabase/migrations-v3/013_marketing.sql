@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 013_marketing.sql
 -- Domain: Marketing (announcement, coupon, campaign, newsletter, tracking_code)
 -- Version: 3.0.0

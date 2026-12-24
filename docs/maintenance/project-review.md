@@ -1,4 +1,4 @@
-# Daily Habit OS — Project Review
+# Habitos — Project Review
 
 _Reviewed: June 2026 · Version 1.1.0_
 

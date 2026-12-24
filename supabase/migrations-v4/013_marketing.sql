@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 013_marketing.sql
 -- Domain: Marketing
 -- V4 CHANGES: campaign.created_by -> "user" (consistency, was auth.users)

@@ -245,7 +245,7 @@ export default function RoadmapPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto mb-8">
-            See what&apos;s completed, in progress, and planned for Daily Habit OS. 
+            See what&apos;s completed, in progress, and planned for Habitos. 
             Vote for features you want to see next!
           </p>
 

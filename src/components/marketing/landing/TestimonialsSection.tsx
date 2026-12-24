@@ -20,7 +20,7 @@ const testimonials: Testimonial[] = [
     avatar: 'AM',
   },
   {
-    quote: "I've tried a bunch of habit apps. Daily Habitos is the only one that actually stuck.",
+    quote: "I've tried a bunch of habit apps. Habitos is the only one that actually stuck.",
     author: 'Diya S.',
     role: 'Early User',
     avatar: 'DS',

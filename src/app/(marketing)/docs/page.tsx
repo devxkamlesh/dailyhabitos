@@ -49,7 +49,7 @@ export default function DocsPage() {
           </h1>
           
           <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            We&apos;re building a powerful API to let you integrate Daily Habit OS with your 
+            We&apos;re building a powerful API to let you integrate Habitos with your 
             favorite tools and build custom integrations.
           </p>
         </div>
@@ -130,7 +130,7 @@ export default function DocsPage() {
             <div className="bg-card border border-border rounded-xl p-6">
               <h3 className="font-semibold text-foreground mb-2">🔗 Integrations</h3>
               <p className="text-foreground-muted">
-                Connect Daily Habit OS with Zapier, IFTTT, or your own automation workflows
+                Connect Habitos with Zapier, IFTTT, or your own automation workflows
               </p>
             </div>
             <div className="bg-card border border-border rounded-xl p-6">

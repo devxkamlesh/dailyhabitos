@@ -5,9 +5,9 @@ import { Shield, Mail, Lock, Database, Eye, FileCheck } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Privacy Policy - How We Protect Your Data',
   description:
-    'Learn how Daily Habitos protects your privacy and handles your data. We are committed to keeping your habit tracking data secure and private.',
+    'Learn how Habitos protects your privacy and handles your data. We are committed to keeping your habit tracking data secure and private.',
   openGraph: {
-    title: 'Privacy Policy | Daily Habitos',
+    title: 'Privacy Policy | Habitos',
     description: 'How we protect your privacy and handle your data.',
   },
 }
@@ -27,12 +27,12 @@ const sections = [
     body: (
       <>
         <p>
-          Daily Habitos (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This
+          Habitos (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This
           Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our habit
           tracking application and website at dailyhabitos.online.
         </p>
         <p className="mt-4">
-          <strong className="text-foreground">Note:</strong> Daily Habitos is an independent project created and
+          <strong className="text-foreground">Note:</strong> Habitos is an independent project created and
           maintained by an individual developer. This is not a registered company.
         </p>
       </>

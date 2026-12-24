@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 019_functions.sql
 -- Domain: Core RPC functions + performance aggregators
 -- =============================================

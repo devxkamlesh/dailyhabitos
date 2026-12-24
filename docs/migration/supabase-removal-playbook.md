@@ -5,7 +5,7 @@ this file, so behaviour stays consistent across parallel workers.
 
 ## Goal
 
-Remove Supabase from Daily Habit OS entirely. Authentication already moved to the
+Remove Supabase from Habitos entirely. Authentication already moved to the
 self-hosted PostgreSQL 17 on `vps-1`. What remains is the data layer: 1022
 `.from(...)` chains across 177 files.
 

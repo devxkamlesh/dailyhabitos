@@ -1,5 +1,5 @@
   -- =============================================
-  -- Daily Habit OS - Database Schema V3
+  -- Habitos - Database Schema V3
   -- Migration: 009_billing.sql
   -- Domain: Billing (subscription_plan, user_subscription, subscription_history, payment_order, payment_transaction)
   -- Version: 3.0.0

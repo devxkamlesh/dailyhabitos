@@ -187,7 +187,7 @@ export default function HabitsFeaturePage() {
               Ready to Build Better Habits?
             </h2>
             <p className="text-foreground-muted mb-8">
-              Join 1,000+ users building habits with Habitos. Free forever.
+              Start building habits with Habitos. Free forever.
             </p>
             <Link
               href="/signup"

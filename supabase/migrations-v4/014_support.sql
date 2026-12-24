@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 014_support.sql
 -- Domain: Support (feature requests, contact, cron, status page)
 -- =============================================

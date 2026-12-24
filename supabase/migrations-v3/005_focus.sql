@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 005_focus.sql
 -- Domain: Focus (focus_session)
 -- Version: 3.0.0

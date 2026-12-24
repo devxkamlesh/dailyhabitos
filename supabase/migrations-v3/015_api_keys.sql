@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 015_api_keys.sql
 -- Domain: API Keys (api_key, api_key_usage_log)
 -- Version: 3.0.0

@@ -69,7 +69,7 @@ export default function FeedbackPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">Feedback</h1>
-        <p className="text-foreground-muted">Help us make Daily Habit OS better</p>
+        <p className="text-foreground-muted">Help us make Habitos better</p>
       </div>
 
       {/* Feedback Types */}

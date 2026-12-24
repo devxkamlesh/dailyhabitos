@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 015_api_keys.sql
 -- Domain: API Keys (external integrations + browser extension)
 -- =============================================

@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 018_two_factor.sql
 -- Domain: Two-Factor Authentication (TOTP)
 -- =============================================

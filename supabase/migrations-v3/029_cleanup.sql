@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 029_cleanup.sql
 -- Domain: Cleanup / bug fixes (see docs/CLEANUP_PROGRESS.md Phase 3)
 -- Version: 3.0.0

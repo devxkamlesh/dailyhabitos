@@ -84,8 +84,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@habitosapp',
-    creator: '@habitosapp',
     title: 'Habitos - Best Free Habit Tracker App 2026',
     description: 'Build habits that stick. No streak anxiety, just results. Try free today!',
     images: ['/twitter-card.png'],
@@ -101,9 +99,9 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  verification: {
-    google: 'your-google-verification-code',
-  },
+  // Google Search Console verification: add your real verification code here once
+  // you've verified ownership in GSC. Example:
+  // verification: { google: 'abc123yourrealcode' },
   category: 'productivity',
   classification: 'Habit Tracker, Productivity, Self Improvement',
   alternates: {
@@ -126,7 +124,7 @@ const jsonLd = {
   '@type': 'WebApplication',
   '@id': 'https://dailyhabitos.online/#webapp',
   name: 'Habitos',
-  alternateName: 'Daily Habit OS',
+  alternateName: 'Habitos',
   url: 'https://dailyhabitos.online',
   description: 'Best free habit tracker app for 2026. Build daily habits, track goals, journal, and stay focused.',
   applicationCategory: 'LifestyleApplication',
@@ -170,14 +168,6 @@ const jsonLd = {
       },
     ],
   },
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1247',
-    bestRating: '5',
-    worstRating: '1',
-    reviewCount: '847',
-  },
   featureList: [
     'Daily Habit Tracking',
     'Goal Setting & Tracking',
@@ -207,12 +197,6 @@ const jsonLd = {
     name: 'Habitos',
     url: 'https://dailyhabitos.online',
     logo: 'https://dailyhabitos.online/logo.png',
-    sameAs: [
-      'https://twitter.com/habitosapp',
-      'https://instagram.com/habitosapp',
-      'https://github.com/habitosapp',
-      'https://linkedin.com/company/habitos',
-    ],
   },
   publisher: {
     '@type': 'Organization',
@@ -227,7 +211,7 @@ const organizationSchema = {
   '@type': 'Organization',
   '@id': 'https://dailyhabitos.online/#organization',
   name: 'Habitos',
-  alternateName: 'Daily Habit OS',
+  alternateName: 'Habitos',
   url: 'https://dailyhabitos.online',
   logo: {
     '@type': 'ImageObject',
@@ -238,12 +222,6 @@ const organizationSchema = {
   description: 'Building the best habit tracker app to help millions build lasting habits.',
   email: 'hello@dailyhabitos.online',
   foundingDate: '2024',
-  sameAs: [
-    'https://twitter.com/habitosapp',
-    'https://instagram.com/habitosapp',
-    'https://github.com/habitosapp',
-    'https://linkedin.com/company/habitos',
-  ],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',

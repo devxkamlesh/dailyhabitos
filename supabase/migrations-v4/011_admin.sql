@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 011_admin.sql
 -- Domain: Admin
 -- V4 CHANGES: single `app_config` table (merges v3 system_config + system_setting)

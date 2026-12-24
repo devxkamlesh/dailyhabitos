@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V4
+-- Habitos - Database Schema V4
 -- Migration: 026_functions_restored.sql
 --
 -- The 16 functions the application calls via .rpc() that no migration ever created.

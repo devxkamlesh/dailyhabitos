@@ -402,7 +402,7 @@ export default function StatusPage() {
         {/* Header */}
         <div className="text-center mb-10">
           <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-3">
-            Daily Habitos Status
+            Habitos Status
           </h1>
           <p className="text-foreground-muted text-lg">
             Real-time system status and incident history

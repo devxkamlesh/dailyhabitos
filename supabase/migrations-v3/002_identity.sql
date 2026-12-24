@@ -1,5 +1,5 @@
 -- =============================================
--- Daily Habit OS - Database Schema V3
+-- Habitos - Database Schema V3
 -- Migration: 002_identity.sql
 -- Domain: Identity (user, user_profile, user_setting)
 -- Version: 3.0.0

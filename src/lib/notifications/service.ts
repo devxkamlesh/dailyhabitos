@@ -64,7 +64,7 @@ export async function sendEmailNotification(
   
   try {
     // Use onboarding@resend.dev for testing, or your verified domain
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Daily Habit OS <onboarding@resend.dev>'
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Habitos <onboarding@resend.dev>'
     
     console.log('[Email] Sending email:', { to, subject, from: fromEmail })
     
@@ -202,7 +202,7 @@ function generateEmailHtml(payload: NotificationPayload): string {
         <p style="margin: 0 0 24px; font-size: 16px; color: #6e6e73; line-height: 1.5;">${payload.body}</p>
         ${payload.url ? `<a href="${appUrl}${payload.url}" style="display: inline-block; background: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500;">Open App</a>` : ''}
         <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e5e7;">
-        <p style="margin: 0; font-size: 12px; color: #86868b;">Daily Habit OS • <a href="${appUrl}/settings" style="color: #6366f1;">Manage notifications</a></p>
+        <p style="margin: 0; font-size: 12px; color: #86868b;">Habitos • <a href="${appUrl}/settings" style="color: #6366f1;">Manage notifications</a></p>
       </div>
     </body>
     </html>
