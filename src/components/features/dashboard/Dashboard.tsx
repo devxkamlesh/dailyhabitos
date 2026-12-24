@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { HomeScreenCard } from '@/components/features/phone/HomeScreenCard'
 import { MonthTracker } from '@/components/features/habits/MonthTracker'
 import { useHabits } from '@/components/providers/HabitsProvider'
 import { addDays } from '@/lib/habits/day'
@@ -31,6 +32,7 @@ export function Dashboard({ name }: { name: string }) {
       <DashboardAnimationWrapper>
         <PersonalizedGreeting userName={name} currentStreak={streak.current} completedToday={done} totalHabits={due} />
         <TodayHabits />
+        <HomeScreenCard />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <AnimatedStatCard label="Done today" value={done} suffix={`/${due}`} iconName="check" color="text-accent-success" bgColor="bg-accent-success/10" index={0} />
           <AnimatedStatCard label="Last 30 days" value={score ?? 0} suffix="%" iconName="target" color="text-primary" bgColor="bg-primary/10" index={1} />

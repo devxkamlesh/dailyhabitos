@@ -8,7 +8,7 @@ import { useAuth } from '@/components/providers/AuthProvider'
 import { Logo } from '@/components/shared/Logo'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
-  Award, Bell, MessageSquare,
+  Award, MessageSquare,
   Settings, LogOut, TrendingUp, Search, Command,
 } from 'lucide-react'
 
@@ -20,7 +20,6 @@ const mobileNavItems = [
   { href: '/journal', label: 'Journal', icon: BookOpen },
   { href: '/achievements', label: 'Badges', icon: Award },
   { href: '/profile', label: 'Profile', icon: User },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, CheckSquare, Flame, Rocket, Timer, User } from 'lucide-react'
+import { BookOpen, CheckSquare, Flame, Rocket, Smartphone, Timer, User } from 'lucide-react'
 import { HELP } from '@/components/site/help'
 import { HelpSections } from '@/components/site/HelpSections'
 import { PageShell } from '@/components/site/PageShell'
@@ -13,7 +13,7 @@ export const metadata = pageMeta({
   shareTitle: 'Help with Habitos',
 })
 
-const ICONS = { start: Rocket, habits: CheckSquare, streaks: Flame, focus: Timer, journal: BookOpen, account: User }
+const ICONS = { start: Rocket, habits: CheckSquare, phone: Smartphone, streaks: Flame, focus: Timer, journal: BookOpen, account: User }
 
 export default function HelpPage() {
   return (

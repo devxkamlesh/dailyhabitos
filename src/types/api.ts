@@ -14,6 +14,8 @@ export interface ApiResponse<T> {
   data?: T
   error?: string
   message?: string
+  /** Of a failed request. 0 when no answer came at all. */
+  status?: number
 }
 
 // ============================================

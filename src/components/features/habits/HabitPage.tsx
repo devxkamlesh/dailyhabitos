@@ -58,6 +58,7 @@ function Details({ habit }: { habit: Habit }) {
             {[
               isPaused(habit) && 'Paused', habit.group, daysInWords(latestRules(habit).weekdays),
               habit.kind === 'number' && `${latestRules(habit).target.toLocaleString('en-US')} ${habit.unit ?? ''}`,
+              habit.reminders.length > 0 && `Reminder at ${habit.reminders.join(', ')}`,
               `since ${shortDay(firstDayOf(habit))}`,
             ].filter(Boolean).join(' · ')}
           </p>

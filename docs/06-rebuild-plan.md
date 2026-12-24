@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1, 2, 3, 4 and 7 are done. Phase 5 is next.
+Written 24 December 2026. Status: phases 1, 2, 3, 4, 5 and 7 are done. Phase 6 is next.
 
 ## The goal
 
@@ -91,7 +91,7 @@ and Google login, after their keys are in `.env.local`. Two things wait for late
 
 - Habits, journal and focus still read the old tables, so on the new database they are empty and cannot be saved until
   phases 4 and 6. Notification settings come back in phase 5.
-- `/api/cron/accounts` has to be called every hour on the server (phase 9), or accounts are never deleted.
+- Deleting accounts after 7 days needed an hourly job. Since phase 5 the server does it by itself.
 
 ### Phase 4: The daily app
 
@@ -119,6 +119,8 @@ How some things ended up:
 
 ### Phase 5: Phone
 
+**Done on 25 December 2026, except for the test on real phones.**
+
 - Add to home screen, with clear steps for Android and iPhone.
 - Opens and ticks without internet, then sends the ticks when the connection returns. No tick is lost or doubled.
 - Reminders at the time you choose, in your time zone, skipped if already done, with quiet hours.
@@ -126,6 +128,19 @@ How some things ended up:
 On iPhone, reminders only work after the app is added to the home screen. That is Apple's rule, so the app will explain it.
 
 **Check:** airplane mode on, tick, airplane mode off, and it is saved. A reminder reaches your phone.
+
+The first half is tested in a real browser that is cut off from the internet. The second half is tested up to the
+push service, and needs a real phone, which needs an address with https.
+
+How some things ended up:
+
+- If the same habit was changed on two devices, the newest change wins, also when it arrives late.
+- Adding or changing habits needs internet. Ticking, undoing and the month view do not.
+- A habit can have up to five reminders. Habits with the same time share one notification. A reminder that would come more
+  than an hour late, because the server was down, is skipped.
+- Each phone or computer has its own switch. Logging out stops reminders there.
+- The old notification list, streak alerts and weekly emails are gone. They were not on the list, and used the old tables.
+- The server does its own jobs, so phase 9 needs no separate scheduler.
 
 ### Phase 6: Focus, journal and progress
 
@@ -165,7 +180,6 @@ Today: 38 pages. After: overview, users, blog, messages, newsletter and system h
 
 - Full test on a real Android phone, a real iPhone and a computer.
 - Speed, accessibility and security checks. Automatic backups, with one restore tested.
-- Scheduled jobs set up on the server for reminders and account deletion.
 - Switch the live site to the new version and database, with a tested way back.
 
 **Check:** you approve the switch. It does not happen without you.

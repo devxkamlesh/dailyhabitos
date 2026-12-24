@@ -30,7 +30,6 @@ const searchItems: SearchItem[] = [
   // Content
   { href: '/admin/blog', label: 'Blog Posts', category: 'Content', icon: FileText, keywords: ['posts', 'articles', 'cms', 'seo'] },
   // Messaging
-  { href: '/admin/notifications', label: 'Push Notifications', category: 'Messaging', icon: Bell, keywords: ['push', 'alerts', 'mobile'] },
   { href: '/admin/newsletter', label: 'Newsletter', category: 'Messaging', icon: Mail, keywords: ['subscribers', 'digest'] },
   { href: '/admin/emails', label: 'Email Templates', category: 'Messaging', icon: FileText, keywords: ['templates', 'marketing'] },
   // Support

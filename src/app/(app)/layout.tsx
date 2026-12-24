@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <RouteErrorBoundary>
-      <HabitsProvider initial={await loadHabits(user.id, dayIn(user.timeZone))}>
+      <HabitsProvider initial={await loadHabits(user.id, dayIn(user.timeZone))} person={{ name: user.fullName, timeZone: user.timeZone }}>
         <AppShell>
           <AppLayoutClient>{children}</AppLayoutClient>
         </AppShell>

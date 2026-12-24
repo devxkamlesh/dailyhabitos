@@ -14,7 +14,7 @@
 | Push | **web-push** (VAPID) |
 | Auth extras | `otpauth` + `qrcode` for TOTP 2FA |
 | Validation | `zod` |
-| PWA | `public/sw.js` + manifest + generated icons |
+| PWA | `public/sw.js`, `public/manifest.json`, `/offline` |
 
 ## Folder layout
 
@@ -26,7 +26,7 @@ src/
       dashboard/      # Main overview
       habits/  focus/  journal/
       achievements/
-      profile/  notifications/  feedback/  settings/
+      profile/  feedback/  settings/
     (admin)/admin/    # Admin panel (8 grouped sections)
     (auth)/  (public)/ # Auth screens + marketing/blog
     api/              # Route handlers (REST-style endpoints) incl. api/cron/*
@@ -37,7 +37,8 @@ src/
     shared/  ui/       # Reusable building blocks
   lib/
     habits/           # Habits: rules, storage, input checks, wording
-    services/         # Domain logic still on the old tables (focus, journal, notification)
+    reminders/        # Reminders: times, sending, devices
+    services/         # Domain logic still on the old tables (focus, journal)
     hooks/            # Data hooks (use-leaderboard, use-social-leaderboard, ...)
     middleware/       # rate-limit, auth, logging
     supabase/         # Server + client Supabase factories
@@ -66,8 +67,21 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
   leaderboard) and pass it to **Client Components** as initial props.
 - **Client Components** use hooks in `lib/hooks/*` that call REST endpoints under
   `src/app/api/*` for interactive updates.
-- **Services** in `lib/services/*` hold the domain logic (e.g. `notification-service`) and are the single source of truth for
+- **Services** in `lib/services/*` hold the domain logic and are the single source of truth for
   business rules.
+
+## Phone
+
+- **Without internet:** `public/sw.js` keeps the `/offline` page, its files and the icons, and shows that page when an app
+  page cannot be loaded. App pages themselves are never kept, because they hold somebody's habits. In `npm run dev` it
+  only handles reminders.
+- **Ticks:** every tick is first written to the browser's own database (`lib/habits/device.ts`) and then sent in batches to
+  `PUT /api/habits/ticks` (`lib/habits/send.ts`). It stays there until the server has answered, so none is lost. Sending one
+  twice changes nothing. A late tick says how long ago it was made, and the newest change wins.
+- **Reminders:** `reminder.next_at` holds the next moment, worked out by the SQL function `next_time` in the person's time
+  zone. `lib/jobs.ts` runs inside the server, sleeps until the next one and calls `sendDueReminders`. That moves
+  `next_at` on *before* sending, so two servers never send the same reminder twice.
+- A device belongs to the login that turned reminders on. Logging out, or being logged out, stops them.
 
 ## Habits
 

@@ -9,6 +9,7 @@ import { EVERY_DAY, WEEKDAYS, WEEKENDS } from '@/lib/habits/rules'
 import type { Habit, HabitInput } from '@/lib/habits/types'
 import { firstDayOf, latestRules } from '@/lib/habits/words'
 import { DayPicker } from './DayPicker'
+import { ReminderTimes } from './ReminderTimes'
 import { GROUPS, habitColors, NEW_HABIT, UNITS } from './habitFormConfig'
 
 const chip = (on: boolean) =>
@@ -22,7 +23,7 @@ const Label = ({ children, optional }: { children: React.ReactNode; optional?: b
 
 const fromHabit = (habit: Habit): HabitInput => ({
   name: habit.name, note: habit.note, icon: habit.icon, color: habit.color, group: habit.group, kind: habit.kind, unit: habit.unit,
-  weekdays: latestRules(habit).weekdays, target: latestRules(habit).target, startsOn: firstDayOf(habit),
+  weekdays: latestRules(habit).weekdays, target: latestRules(habit).target, startsOn: firstDayOf(habit), reminders: habit.reminders,
 })
 
 /** Adds a habit, or changes one when `habit` is given. */
@@ -98,6 +99,11 @@ export function HabitForm({ habit, onDone, onCancel }: { habit?: Habit; onDone: 
         <p className="mt-2 text-xs text-foreground-muted">
           {habit ? 'New days count from now on. The days behind you keep the rules they had.' : 'The other days are rest days. They never break a streak.'}
         </p>
+      </div>
+
+      <div role="group" aria-label="Reminders">
+        <Label optional>Reminders</Label>
+        <ReminderTimes times={input.reminders ?? []} onChange={(reminders) => set({ reminders })} />
       </div>
 
       <div>

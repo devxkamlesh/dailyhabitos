@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { AuthUser } from '@/types/api'
+import { forgetCopy } from '@/lib/habits/device'
 import { browserTimeZone } from '@/lib/time-zones'
 
 export type { AuthUser }
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setUser(payload.success ? (payload.data ?? null) : null)
       setError(payload.success ? null : payload.error ?? null)
+      if (payload.success && !payload.data) void forgetCopy()
     } catch {
       setUser(null)
       setError('Could not reach the server')
@@ -133,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // the cookie even when the server-side delete fails.
     setUser(null)
     await postJson('/api/auth/logout')
+    await forgetCopy()
   }, [])
 
   const value = useMemo<AuthContextValue>(

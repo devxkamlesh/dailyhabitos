@@ -1,6 +1,7 @@
 'use client'
 
 import { AccountNotices } from '@/components/layout/AccountNotices'
+import { SyncNotice } from '@/components/layout/SyncNotice'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
@@ -16,6 +17,7 @@ export function AppShell({ children }: AppShellProps) {
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header />
+        <SyncNotice />
         <AccountNotices />
         <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6 pb-20 lg:pb-6">{children}</main>
       </div>

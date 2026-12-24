@@ -35,7 +35,6 @@ const PROTECTED_ROUTES = [
   '/feedback',
   '/achievements',
   '/focus',
-  '/notifications',
 ]
 
 const ADMIN_ROUTES = ['/admin']

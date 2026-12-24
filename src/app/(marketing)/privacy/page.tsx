@@ -57,7 +57,14 @@ const SECTIONS: LegalSection[] = [
           <li>Pages visited and features used</li>
           <li>Device information, such as browser and operating system</li>
           <li>IP address, for security and to limit abuse</li>
+          <li>If you turn on reminders, the address your browser gives us for sending notifications to that device</li>
         </ul>
+        <h3>What stays on your device</h3>
+        <p>
+          So that the app opens without internet, your browser keeps a copy of your habits, and any ticks that are still
+          waiting to be sent. The copy is removed when you log out. Ticks that were not sent yet stay on the device, and
+          are sent when you log in there again.
+        </p>
       </>
     ),
   },
@@ -68,7 +75,7 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li>To provide and maintain the service</li>
         <li>To personalize your experience</li>
-        <li>To send the notifications you opt into</li>
+        <li>To send the reminders you turn on</li>
         <li>To improve the app, based on overall usage patterns</li>
         <li>To tell you about important updates and new features</li>
         <li>To answer you when you contact us</li>
@@ -98,6 +105,10 @@ const SECTIONS: LegalSection[] = [
         <p>We do not sell your personal information. We may share limited data with:</p>
         <ul>
           <li>Service providers we need to run Habitos, such as hosting, email and analytics</li>
+          <li>
+            The company behind your browser (such as Google, Apple, Mozilla or Microsoft), which delivers the reminders you
+            turn on. They are encrypted, so it cannot read them.
+          </li>
           <li>Legal authorities, when the law requires it</li>
         </ul>
       </>
@@ -162,7 +173,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       path="/privacy"
-      updated="24 December 2026"
+      updated="25 December 2026"
       intro="A habit tracker learns a lot about you. This page says what we store, why, and how to get it back or have it removed."
       sections={SECTIONS}
       short={

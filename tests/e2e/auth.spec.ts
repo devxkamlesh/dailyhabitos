@@ -174,7 +174,7 @@ test('every page of the app opens for a new account', async ({ page }) => {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
   await signUp(page, newPerson())
-  for (const path of ['/dashboard', '/habits', '/focus', '/journal', '/analytics', '/achievements', '/feedback', '/notifications', '/profile', '/settings']) {
+  for (const path of ['/dashboard', '/habits', '/focus', '/journal', '/analytics', '/achievements', '/feedback', '/profile', '/settings']) {
     const response = await page.goto(path)
     expect([path, response!.status()]).toEqual([path, 200])
     await expect(page.getByRole('main')).toBeVisible()

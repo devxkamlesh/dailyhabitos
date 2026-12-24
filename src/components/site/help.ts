@@ -13,7 +13,7 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     items: [
       { q: 'How do I add my first habit?', a: 'The first time you log in, pick from a few common habits or type your own, choose the days and tick the first one. Later, open Habits and press New.', also: 'create new make' },
       { q: 'How many habits should I track?', a: 'Two or three to begin with. Add another once those feel easy. The [daily guide](/blog/daily-habit-tracker-guide) has more on choosing them.', also: 'number limit' },
-      { q: 'Does it work on my phone?', a: 'Yes. Open dailyhabitos.online in your phone browser and log in. There is nothing to download from an app store.', also: 'app ios android iphone install' },
+      { q: 'Does it work on my phone?', a: 'Yes. Open dailyhabitos.online in your phone browser and log in. There is nothing to download from an app store, and you can put it on your home screen.', also: 'app ios android iphone install' },
       { q: 'What does it cost?', a: 'Nothing. Every feature is free and there are no adverts.', also: 'price free paid premium subscription' },
     ],
   },
@@ -29,6 +29,18 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
       { q: 'What happens when I change the days of a habit?', a: 'The new days count from now on. The days behind you keep the rules they had, so an old streak does not change.', also: 'edit schedule target' },
       { q: 'I used paper before. Can I add older days?', a: 'Yes. Edit the habit, set its first day to an earlier date, and tick the days since then in the month view.', also: 'import past backfill start date' },
       { q: 'Where can I see a whole month?', a: 'The monthly view shows one row for each habit and one square for each day, with your totals underneath.', also: 'calendar month grid' },
+    ],
+  },
+  {
+    id: 'phone',
+    title: 'Phone and reminders',
+    items: [
+      { q: 'How do I put Habitos on my home screen?', a: 'Log in on your phone, then open Settings, then Phone & reminders. It shows the steps for your phone. On an iPhone, use Safari: tap Share, then Add to Home Screen, and log in once more in the new app.', also: 'install app icon android iphone ios add' },
+      { q: 'Does it work without internet?', a: 'Yes, once you have opened it with internet on that device. You see your habits and can tick them. The ticks are kept on the device and sent when you are back online. Adding or changing habits needs internet.', also: 'offline airplane mode connection sync' },
+      { q: 'I ticked on two devices, and one was offline. Which one counts?', a: 'The newest change to that habit on that day.', also: 'conflict sync double' },
+      { q: 'How do I get a reminder?', a: 'Edit a habit and add up to five times. Then turn reminders on for each phone or computer that should show them, there or in Settings, then Phone & reminders. You get one only on days when the habit is due, and not once it is done.', also: 'notification push alert alarm time' },
+      { q: 'Why does my iPhone not show reminders?', a: 'Apple allows them only for apps on the home screen. Add Habitos to your home screen, open it from there and turn reminders on. You need iOS 16.4 or newer.', also: 'ios notification not working safari' },
+      { q: 'Can I keep the night quiet?', a: 'Yes. Open Settings, then Phone & reminders, and set your quiet hours. You can also stop all reminders for a while and keep the times.', also: 'do not disturb sleep mute holiday' },
     ],
   },
   {

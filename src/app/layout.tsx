@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { AuthProvider } from '@/components/providers/AuthProvider';
+import { PhoneSetup } from '@/components/providers/PhoneSetup';
 import { Analytics } from '@/components/Analytics';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { DialogProvider } from '@/components/ui/dialog';
@@ -154,7 +155,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         
         {/* PWA Meta Tags */}
-        <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Habitos" />
@@ -174,6 +174,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <AuthProvider>
               <DialogProvider>{children}</DialogProvider>
               <Analytics />
+              <PhoneSetup />
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>

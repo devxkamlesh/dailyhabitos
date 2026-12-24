@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, Bell, ChevronDown,
+  LayoutDashboard, Users, Settings, Flag, BarChart3, Shield, ChevronDown,
   ArrowLeft, Database, FileText, Target, MessageSquare, Server, Lock, Mail,
   Clock, FileCode, Globe, Code, Search, Home, PanelLeftClose, PanelLeft,
 } from 'lucide-react'
@@ -59,7 +59,6 @@ const adminNavSections: NavSection[] = [
     icon: Mail,
     color: 'text-yellow-400',
     items: [
-      { href: '/admin/notifications', label: 'Push Notifications', icon: Bell },
       { href: '/admin/newsletter', label: 'Newsletter', icon: Mail },
       { href: '/admin/emails', label: 'Email Templates', icon: FileText },
     ],

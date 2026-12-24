@@ -26,6 +26,7 @@ it refuses to touch a database that has tables it did not make. Run it by hand: 
 | `005_website` | `blog_category` `blog_post` `message` `newsletter_subscriber` |
 | `006_admin` | `admin` `admin_log` |
 | `007_pause` | adds `paused` to `habit_schedule` |
+| `008_phone` | ties `device` to a login, and adds `next_time()` for reminders |
 
 `schema_migration` records which files were applied.
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, Database, Mail, Palette, Settings, Shield, User, UserRound } from 'lucide-react'
+import { ChevronRight, Database, Mail, Palette, Settings, Shield, Smartphone, User, UserRound } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -12,6 +12,7 @@ import { AccountDeletion } from './AccountDeletion'
 import { DataExport } from './DataExport'
 import { DeviceSettings } from './DeviceSettings'
 import { PasswordSettings } from './PasswordSettings'
+import { PhoneSettings, type ReminderSettings } from './PhoneSettings'
 import { PLAIN_BUTTON, Result, SettingBlock } from './SettingBlock'
 import { SoundSettings } from './SoundSettings'
 import { ThemeSettings } from './ThemeSettings'
@@ -20,6 +21,7 @@ import { TwoStepSettings } from './TwoStepSettings'
 
 const SECTIONS = [
   { id: 'profile', label: 'Profile & account', icon: User, text: 'Name, email and time zone' },
+  { id: 'phone', label: 'Phone & reminders', icon: Smartphone, text: 'Home screen, reminders and quiet hours' },
   { id: 'appearance', label: 'Appearance', icon: Palette, text: 'Theme and sounds' },
   { id: 'security', label: 'Security', icon: Shield, text: 'Password, two-step login and devices' },
   { id: 'data', label: 'Data & privacy', icon: Database, text: 'Download or delete everything' },
@@ -32,6 +34,7 @@ interface SettingsPageClientProps {
   user: AuthUser
   section: string | undefined
   sound: boolean
+  phone: ReminderSettings
   methods: { password: boolean; google: boolean }
   twoStep: { on: boolean; backupCodesLeft: number }
 }
@@ -42,6 +45,7 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
   const { theme, setTheme } = useTheme()
   const [active, setActive] = useState<Section>(find(section)?.id ?? 'profile')
   const [sound, setSound] = useState(initial.sound)
+  const [phone, setPhone] = useState(initial.phone)
   const [methods, setMethods] = useState(initial.methods)
   const [twoStep, setTwoStep] = useState(initial.twoStep)
   const [saving, setSaving] = useState(false)
@@ -58,6 +62,8 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
     const result = await api.settings.update(changes)
     if (result.success) {
       if (changes.sound !== undefined) setSound(changes.sound)
+      const { reminders, quiet } = changes
+      setPhone((now) => ({ reminders: reminders ?? now.reminders, quiet: quiet === undefined ? now.quiet : quiet }))
       await refresh()
     }
     setError(result.success ? null : result.error ?? 'That could not be saved. Try again.')
@@ -135,6 +141,8 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
                 <TimeZoneSettings timeZone={user.timeZone} saving={saving} onChange={(timeZone) => update({ timeZone })} />
               </>
             )}
+
+            {active === 'phone' && <PhoneSettings {...phone} saving={saving} onUpdate={update} />}
 
             {active === 'appearance' && (
               <>

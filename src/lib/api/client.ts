@@ -16,7 +16,8 @@ import type {
 import type { ActiveSession } from '@/lib/auth/service'
 import type { Avatar } from '@/lib/avatar'
 import type { Day } from '@/lib/habits/day'
-import type { HabitInput, HabitsAnswer } from '@/lib/habits/types'
+import type { HabitInput, HabitsAnswer, TickChange } from '@/lib/habits/types'
+import type { QuietHours } from '@/lib/reminders/times'
 
 const API_BASE = '/api'
 
@@ -47,16 +48,14 @@ async function fetchApi<T>(
       return {
         success: false,
         error: data.error || `Request failed with status ${response.status}`,
+        status: response.status,
       }
     }
 
     return data
   } catch (error) {
-    console.error('API request failed:', error)
-    return {
-      success: false,
-      error: 'Network error. Please try again.',
-    }
+    console.warn('No answer from the server:', error instanceof Error ? error.message : error)
+    return { success: false, error: 'Habitos could not be reached. Check your internet and try again.', status: 0 }
   }
 }
 
@@ -88,8 +87,12 @@ export const api = {
     pause: (id: string, paused: boolean) => send<HabitsAnswer>('PATCH', `/habits/${id}`, { paused }),
     remove: (id: string) => send<HabitsAnswer>('DELETE', `/habits/${id}`),
     order: (ids: string[]) => send<HabitsAnswer>('PUT', '/habits/order', { ids }),
-    tick: (id: string, day: Day, change: { amount?: number; note?: string }) =>
-      send<{ saved: true }>('PUT', `/habits/${id}/ticks/${day}`, change),
+    /** Gives up after a while, so that a bad connection cannot hold up everything behind it. */
+    ticks: (accountId: string, ticks: TickChange[]) =>
+      fetchApi<{ habitId: string; day: Day; amount: number | null }[]>('/habits/ticks', {
+        method: 'PUT', body: JSON.stringify({ accountId, ticks }), signal: AbortSignal.timeout(15_000),
+      }),
+    note: (id: string, day: Day, note: string) => send<{ saved: true }>('PUT', `/habits/${id}/notes`, { day, note }),
     notes: (id: string) => fetchApi<{ day: Day; note: string }[]>(`/habits/${id}/notes`, { cache: 'no-store' }),
   },
 
@@ -240,86 +243,13 @@ export const api = {
   },
 
   // ============================================
-  // NOTIFICATIONS
+  // REMINDERS
   // ============================================
-  notifications: {
-    /**
-     * Get notifications
-     */
-    async getAll(limit = 50): Promise<ApiResponse<{
-      notifications: Array<{
-        id: string
-        type: string
-        title: string
-        message: string
-        icon: string
-        read: boolean
-        action_url: string | null
-        created_at: string
-      }>
-      unreadCount: number
-    }>> {
-      return fetchApi(`/notifications?limit=${limit}`)
-    },
-
-    /**
-     * Mark notification as read
-     */
-    async markAsRead(notificationId: string): Promise<ApiResponse<{ success: boolean }>> {
-      return fetchApi(`/notifications/${notificationId}`, { method: 'PUT' })
-    },
-
-    /**
-     * Mark all as read
-     */
-    async markAllAsRead(): Promise<ApiResponse<{ success: boolean }>> {
-      return fetchApi('/notifications/read-all', { method: 'POST' })
-    },
-
-    /**
-     * Delete notification
-     */
-    async delete(notificationId: string): Promise<ApiResponse<{ success: boolean }>> {
-      return fetchApi(`/notifications/${notificationId}`, { method: 'DELETE' })
-    },
-
-    /**
-     * Clear all notifications
-     */
-    async clearAll(): Promise<ApiResponse<{ success: boolean }>> {
-      return fetchApi('/notifications', { method: 'DELETE' })
-    },
-
-    /**
-     * Get notification settings
-     */
-    async getSettings(): Promise<ApiResponse<{
-      settings: {
-        habit_reminders: boolean
-        streak_warnings: boolean
-        achievements: boolean
-        email_notifications: boolean
-        push_notifications: boolean
-      }
-    }>> {
-      return fetchApi('/notifications/settings')
-    },
-
-    /**
-     * Update notification settings
-     */
-    async updateSettings(settings: Partial<{
-      habit_reminders: boolean
-      streak_warnings: boolean
-      achievements: boolean
-      email_notifications: boolean
-      push_notifications: boolean
-    }>): Promise<ApiResponse<{ settings: object; message: string }>> {
-      return fetchApi('/notifications/settings', {
-        method: 'PUT',
-        body: JSON.stringify(settings),
-      })
-    },
+  reminders: {
+    key: () => fetchApi<{ key: string | null }>('/reminders/devices', { cache: 'no-store' }),
+    addDevice: (device: { endpoint: string; p256dh: string; auth: string }) => send<{ added: true }>('POST', '/reminders/devices', device),
+    removeDevice: (endpoint: string) => send<{ removed: true }>('DELETE', '/reminders/devices', { endpoint }),
+    test: () => send<{ sent: number }>('POST', '/reminders/test'),
   },
 
   // ============================================
@@ -367,30 +297,10 @@ export const api = {
   },
 
   // ============================================
-  // STREAKS
-  // ============================================
-  streaks: {
-    /**
-     * Get streak progress
-     */
-    async getProgress(): Promise<ApiResponse<{
-      globalStreak: number
-      perfectDayStreak: number
-      longestStreak: number
-      lastActivityDate: string | null
-      perfectDays: number
-    }>> {
-      return fetchApi('/streaks')
-    },
-
-
-  },
-
-  // ============================================
   // SETTINGS
   // ============================================
   settings: {
-    update: (changes: Partial<{ name: string; avatar: Avatar; timeZone: string; theme: AuthUser['theme']; sound: boolean }>) =>
+    update: (changes: Partial<{ name: string; avatar: Avatar; timeZone: string; theme: AuthUser['theme']; sound: boolean; reminders: boolean; quiet: QuietHours | null }>) =>
       send<AuthUser>('PATCH', '/settings', changes),
 
     /** `current` is ignored for an account that has no password yet. */

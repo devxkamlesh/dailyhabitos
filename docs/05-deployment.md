@@ -37,32 +37,31 @@ emails, and OAuth callbacks).
 Run `npm run db:setup` with the new database's `DATABASE_URL`. It only applies files that were not applied before, so it
 is safe to run on every release.
 
-## Cron jobs
+## Jobs
 
-Scheduled endpoints live under `src/app/api/cron/*` and are protected by
-`CRON_SECRET`. Trigger them from an external scheduler (e.g. cron service,
-GitHub Actions, or Postgres `pg_cron`) with `Authorization: Bearer <CRON_SECRET>`.
+The server itself sends reminders on time, and every hour deletes accounts whose 7 days are over (`src/lib/jobs.ts`).
+Nothing has to be set up, as long as the server keeps running, as it does with Docker.
 
-`accounts` works on the new database. The others still read the old tables until their phase of the
+On a host that stops the server between visits, such as Vercel, this is off (or turn it off with `RUN_JOBS=off`). There, let
+a scheduler call these with `Authorization: Bearer <CRON_SECRET>`:
+
+| Endpoint | How often |
+| --- | --- |
+| `/api/cron/reminders` | Every minute |
+| `/api/cron/accounts` | Every hour |
+
+`clean-logs` and `weekly-stats` still use the old tables, and go or change in phase 8 of the
 [rebuild plan](./06-rebuild-plan.md).
 
-| Endpoint | Purpose |
-| --- | --- |
-| `clean-logs` | Prune old log rows |
-| `habit-reminders` | Send habit reminder notifications |
-| `accounts` | **Every hour.** Deletes accounts whose 7 days are over, and clears expired logins and links |
-| `process-notifications` | Flush queued notifications |
-| `streak-alerts` | Nudge users at risk of losing a streak |
-| `weekly-stats` | Aggregate weekly stats |
-| `weekly-summary` | Send weekly summary emails |
+## Phone
 
-## PWA
-
-`public/sw.js` plus the manifest and generated icons make the app installable.
-Bump the service worker / cache version on releases that change cached assets.
+- Reminders, the home screen and ticking without internet need **https**. Only `localhost` works without.
+- Make `VAPID_PRIVATE_KEY` once and keep it. Changing it stops reminders on every device.
+- Every build gets its own name, so phones pick up a new version by themselves. Set `HABITOS_BUILD` to choose it.
 
 ## Post-deploy checks
 
 1. Sign up, open the link in the email, reset the password, and turn on two-step login.
 2. `/api/cron/accounts` returns 200 with the correct `CRON_SECRET` (401 without).
-3. Push notifications deliver (valid VAPID keys + subject).
+3. On a phone: put it on the home screen, turn on reminders, and send the test one from Settings.
+4. Airplane mode on, tick, airplane mode off: the tick is there on another device.

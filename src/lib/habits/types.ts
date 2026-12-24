@@ -17,6 +17,17 @@ export interface HabitInput {
   target: number
   /** The first day it counts. Today when left out. */
   startsOn?: Day
+  /** Times to be reminded at, such as "08:00". They stay as they are when left out. */
+  reminders?: string[]
+}
+
+/** What was done on one day. */
+export interface TickChange {
+  habitId: string
+  day: Day
+  amount: number
+  /** How many milliseconds ago it was ticked, for one that had to wait. Not a time, because phone clocks can be wrong. */
+  ago?: number
 }
 
 /** Ticks as they travel: the first day, then one amount for every day after it. Years fit in a few kilobytes. */
@@ -37,6 +48,8 @@ export interface HabitData {
   unit: string | null
   /** Oldest first. */
   schedule: ScheduleStep[]
+  /** In order of time. */
+  reminders: string[]
   ticks: PackedTicks | null
 }
 
@@ -69,3 +82,6 @@ export function unpackHabit({ ticks, ...habit }: HabitData): Habit {
   })
   return { ...habit, amounts }
 }
+
+/** The way back, for keeping a copy on the device. */
+export const packHabit = ({ amounts, ...habit }: Habit): HabitData => ({ ...habit, ticks: packTicks(Object.fromEntries(amounts)) })

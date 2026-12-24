@@ -6,28 +6,10 @@ export const dynamic = 'force-dynamic'
 // Default cron jobs — must match REAL routes under /api/cron/*
 const DEFAULT_CRON_JOBS = [
   {
-    name: 'Habit Reminders',
-    description: 'Send push reminders for habits due now',
-    schedule: '*/5 * * * *', // Every 5 minutes
-    endpoint: '/api/cron/habit-reminders',
-  },
-  {
-    name: 'Streak Alerts',
-    description: 'Warn users whose streaks are at risk today',
-    schedule: '0 19 * * *', // 7pm daily
-    endpoint: '/api/cron/streak-alerts',
-  },
-  {
-    name: 'Process Notification Queue',
-    description: 'Send queued push/email notifications',
-    schedule: '*/5 * * * *', // Every 5 minutes
-    endpoint: '/api/cron/process-notifications',
-  },
-  {
-    name: 'Process Account Deletions',
-    description: 'Execute scheduled GDPR account deletions',
-    schedule: '0 4 * * *', // Every day at 4am
-    endpoint: '/api/cron/process-deletions',
+    name: 'Delete Accounts',
+    description: 'Delete accounts whose 7 days are over. The server also does this by itself every hour',
+    schedule: '0 * * * *',
+    endpoint: '/api/cron/accounts',
   },
   {
     name: 'Clean Old API Logs',
@@ -40,12 +22,6 @@ const DEFAULT_CRON_JOBS = [
     description: 'Generate weekly statistics',
     schedule: '0 0 * * 1', // Every Monday at midnight
     endpoint: '/api/cron/weekly-stats',
-  },
-  {
-    name: 'Send Weekly Summary',
-    description: 'Send weekly progress summary emails',
-    schedule: '0 9 * * 1', // Every Monday at 9am
-    endpoint: '/api/cron/weekly-summary',
   },
 ]
 

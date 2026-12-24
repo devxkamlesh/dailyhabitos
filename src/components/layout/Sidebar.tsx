@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, CheckSquare, Timer, BookOpen, TrendingUp,
-  Award, Bell, MessageSquare, Settings, ChevronDown, User,
+  Award, MessageSquare, Settings, ChevronDown, User,
   LogOut, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -40,7 +40,6 @@ const navSections: NavSection[] = [
   ]},
   { title: 'Account', items: [
     { href: '/profile', label: 'Profile', icon: User },
-    { href: '/notifications', label: 'Notifications', icon: Bell },
     { href: '/feedback', label: 'Feedback', icon: MessageSquare },
     { href: '/settings', label: 'Settings', icon: Settings },
   ]},

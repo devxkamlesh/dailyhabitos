@@ -32,15 +32,14 @@ All under one **Insights** nav entry; URLs unchanged:
 | Feature | Route | Notes |
 | --- | --- | --- |
 | **Profile** | `/profile` | Display name, avatar |
-| **Notifications** | `/notifications` | In-app + push (VAPID) |
-| **Settings** | `/settings`, `/settings/security` | Preferences, 2FA management |
+| **Settings** | `/settings` | Profile, phone and reminders, appearance, security, data |
 | **Feedback** | `/feedback` | Submit feedback / feature requests |
 
 ## Public / marketing
 
 - Marketing site + **Blog CMS** (real, SEO-wired: admin editor, RSS/Atom feeds,
   `blog_*` tables). Kept intentionally.
-- **PWA**: installable, service worker, offline shell, app icons.
+- **Phone**: goes on the home screen, opens and ticks without internet, reminders with quiet hours.
 
 ## Removed during cleanup
 

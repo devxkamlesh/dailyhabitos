@@ -5,7 +5,7 @@ import { addMonths, dayName, daysInWords, daysOf, stepFor } from '@/lib/habits/w
 
 const data: HabitData = {
   id: 'a', name: 'Read', note: null, icon: null, color: null, group: null, kind: 'number', unit: 'pages',
-  schedule: [{ startsOn: '2026-12-01', weekdays: 31, target: 10 }, { startsOn: '2026-12-15', weekdays: 127, target: 20 }], ticks: null,
+  schedule: [{ startsOn: '2026-12-01', weekdays: 31, target: 10 }, { startsOn: '2026-12-15', weekdays: 127, target: 20 }], reminders: [], ticks: null,
 }
 
 describe('ticks on their way to the browser', () => {

@@ -1,27 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
-import { address, newPerson, signUp } from './people'
+import { address, main, month, newPerson, signUp, start, tick, today } from './people'
 
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(address()))
 
-const main = (page: Page) => page.getByRole('main')
-/** The card with today's habits, or those of the day it was moved to. */
-const today = (page: Page) => page.getByRole('region', { name: /^(Today|Yesterday|\w{3}, )/ })
-const month = (page: Page) => page.getByRole('region', { name: 'Month', exact: true })
-const tick = (page: Page, name: string) => today(page).getByRole('button', { name: `${name}, done` })
-const saved = (page: Page) => page.waitForResponse((r) => r.url().includes('/ticks/') && r.ok())
+const saved = (page: Page) => page.waitForResponse((r) => r.url().endsWith('/habits/ticks') && r.ok())
 /** The date in India some days ago, as the month view writes it: "Tue, Dec 22". */
 const day = (ago: number, options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }, locale = 'en-US') =>
   new Date(Date.now() - ago * 86_400_000).toLocaleDateString(locale, { timeZone: 'Asia/Kolkata', ...options })
 const isoDay = (ago: number) => day(ago, { year: 'numeric', month: '2-digit', day: '2-digit' }, 'en-CA')
-
-async function start(page: Page, habits: string[]) {
-  await signUp(page, newPerson())
-  for (const name of habits) await main(page).getByRole('button', { name: new RegExp(`^${name}`) }).click()
-  await main(page).getByRole('button', { name: /^Next/ }).click()
-  await main(page).getByRole('button', { name: 'Start', exact: true }).click()
-  await main(page).getByRole('button', { name: 'Not yet, show my dashboard' }).click()
-  await expect(month(page)).toBeVisible()
-}
 
 /** Moves the first day of a habit back, as somebody who comes from paper would. */
 async function startedEarlier(page: Page, name: string, ago: number) {
@@ -102,8 +88,12 @@ test('yesterday can be fixed, from Today and in the month view', async ({ page }
   await expect(main(page)).toContainText('4days in a row')
 
   // A day that has not come yet cannot be ticked.
-  const later = await page.request.put('/api/habits/00000000-0000-4000-8000-000000000000/ticks/2099-01-01', { data: { amount: 1 }, headers: { origin: 'http://localhost:3100' } })
-  expect(later.status()).toBe(400)
+  const me = (await (await page.request.get('/api/auth/me')).json()).data.id
+  const { habits } = (await (await page.request.get('/api/habits')).json()).data
+  const later = await page.request.put('/api/habits/ticks', {
+    data: { accountId: me, ticks: [{ habitId: habits[0].id, day: '2099-01-01', amount: 1 }] }, headers: { origin: 'http://localhost:3100' },
+  })
+  expect((await later.json()).data).toEqual([{ habitId: habits[0].id, day: '2099-01-01', amount: null }])
 })
 
 test('seven days in a row earn a badge', async ({ page }) => {
@@ -184,12 +174,29 @@ test('a note on a day', async ({ page }) => {
   await expect(main(page)).toContainText('The one about the lighthouse')
 })
 
-test('a tick that cannot be saved is put back', async ({ page }) => {
+test('a tick waits while the server cannot be reached, and is sent later', async ({ page }) => {
   await start(page, ['Stretch'])
-  await page.route('**/ticks/**', (route) => route.abort())
+  await page.route('**/api/habits/ticks', (route) => route.abort())
+  await tick(page, 'Stretch').click()
+  await expect(page.getByText('No internet. 1 tick is kept on this device and sent when you are back online.')).toBeVisible()
+  // Still there after loading the page again, although the server knows nothing of it.
+  await page.reload()
+  await expect(tick(page, 'Stretch')).toHaveAttribute('aria-pressed', 'true')
+  await page.unroute('**/api/habits/ticks')
+  await expect(page.getByText(/1 tick is kept/)).toBeHidden({ timeout: 20_000 })
+  const { habits } = (await (await page.request.get('/api/habits')).json()).data
+  expect(habits[0].ticks.amounts).toEqual([1])
+})
+
+test('a tick on a habit that was deleted somewhere else is taken back', async ({ page }) => {
+  await start(page, ['Stretch', 'Meditate'])
+  const { habits } = (await (await page.request.get('/api/habits')).json()).data
+  const stretch = habits.find((h: { name: string }) => h.name === 'Stretch')
+  await page.request.delete(`/api/habits/${stretch.id}`, { headers: { origin: 'http://localhost:3100' } })
   await tick(page, 'Stretch').click()
   await expect(page.getByText(/That tick was not saved/)).toBeVisible()
-  await expect(tick(page, 'Stretch')).toHaveAttribute('aria-pressed', 'false')
+  await expect(tick(page, 'Stretch')).toBeHidden()
+  await expect(tick(page, 'Meditate')).toBeVisible()
 })
 
 test('two people on one computer never see each other', async ({ page }) => {

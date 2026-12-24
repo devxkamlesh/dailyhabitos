@@ -15,8 +15,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     searchParams,
     loginMethods(user.id),
     twoStepStatus(user.id),
-    queryOne<{ sound: boolean }>('select sound from profile where account_id = $1', [user.id]),
+    queryOne<{ sound: boolean; reminders: boolean; from: string | null; until: string | null }>(
+      `select sound, push_reminders as reminders, to_char(quiet_from, 'HH24:MI') as "from", to_char(quiet_until, 'HH24:MI') as until
+         from profile where account_id = $1`,
+      [user.id]
+    ),
   ])
 
-  return <SettingsPageClient user={user} section={section} sound={profile?.sound ?? true} methods={methods} twoStep={twoStep} />
+  const phone = {
+    reminders: profile?.reminders ?? true,
+    quiet: profile?.from && profile.until ? { from: profile.from, until: profile.until } : null,
+  }
+  return <SettingsPageClient user={user} section={section} sound={profile?.sound ?? true} phone={phone} methods={methods} twoStep={twoStep} />
 }

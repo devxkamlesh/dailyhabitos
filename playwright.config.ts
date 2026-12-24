@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3100',
     timezoneId: 'Asia/Kolkata',
+    // Only the phone tests want it. Elsewhere it would answer some requests before the test can.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

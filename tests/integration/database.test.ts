@@ -115,10 +115,10 @@ describe('accounts', () => {
       await sql(`insert into focus_session (account_id, habit_id, day, planned_minutes) values ($1, $2, '2026-12-24', 25)`, [a, h])
       await sql(`insert into journal_entry (account_id, day, mood) values ($1, '2026-12-24', 4)`, [a])
       await sql(`insert into badge values ($1, 7, '2026-12-24')`, [a])
-      await sql(`insert into session (id, account_id, expires_at) values (md5(random()::text), $1, now())`, [a])
+      await sql(`insert into session (id, account_id, expires_at) values ('session of ' || $1::uuid, $1, now())`, [a])
       await sql(`insert into email_link (id, account_id, purpose, expires_at) values (md5(random()::text), $1, 'verify_email', now())`, [a])
       await sql(`insert into two_step_login (account_id, secret) values ($1, 'x')`, [a])
-      await sql(`insert into device (account_id, endpoint, p256dh, auth) values ($1, 'https://push.example/' || md5(random()::text), 'x', 'x')`, [a])
+      await sql(`insert into device (account_id, session_id, endpoint, p256dh, auth) values ($1, 'session of ' || $1::uuid, 'https://push.example/' || md5(random()::text), 'x', 'x')`, [a])
       await sql(`insert into admin (account_id, role) values ($1, 'support')`, [a])
       await sql(`insert into admin_log (admin_id, action) values ($1, 'test')`, [a])
     }

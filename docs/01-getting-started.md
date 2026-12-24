@@ -6,7 +6,7 @@
 - **npm** (the repo ships a `package-lock.json`)
 - An empty Postgres database, such as [Neon](https://neon.tech). Or use the local one below.
 - Optional integrations: **Resend** (email),
-  **VAPID** keys (web push)
+  a **VAPID** key (reminders on phones), made with one command
 
 ## 1. Install
 
@@ -33,7 +33,7 @@ Key variables (see `.env.local.example` for the full list and rotation notes):
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Email. Without a key, `npm run dev` prints each email in the terminal |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google login. Without them the button is hidden |
 | `CRON_SECRET` | Protects `/api/cron/*` |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Phone notifications |
+| `VAPID_PRIVATE_KEY` | Reminders on phones and computers |
 
 > ⚠️ The keys that were committed in earlier history must be **rotated** —
 > the example file now only holds placeholders.

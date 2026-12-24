@@ -12,7 +12,7 @@ import { SECONDARY, TEXT_LINK } from '@/components/site/ui'
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-HKVXQT8XRY'
 
 /** Links to these pages can carry a secret, and people here are busy getting in. Nothing is counted or asked. */
-const AUTH_PAGES = /^\/(login|signup|forgot-password|reset-password|verify)(\/|$)/
+const AUTH_PAGES = /^\/(login|signup|forgot-password|reset-password|verify|offline)(\/|$)/
 
 type Gtag = (...args: unknown[]) => void
 

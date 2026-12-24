@@ -49,6 +49,9 @@ database.stdout.on('data', (chunk) => {
       SESSION_SECRET: randomBytes(32).toString('hex'),
       TWO_FACTOR_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       CRON_SECRET: 'only-for-browser-tests',
+      // The tests send reminders when they want to.
+      RUN_JOBS: 'off',
+      VAPID_PRIVATE_KEY: randomBytes(32).toString('base64url'),
       RESEND_API_KEY: 'only-for-browser-tests',
       RESEND_BASE_URL: 'http://127.0.0.1:3101',
       RESEND_FROM_EMAIL: 'Habitos <test@example.com>',

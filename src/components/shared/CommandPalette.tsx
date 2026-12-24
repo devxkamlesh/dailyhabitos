@@ -37,7 +37,7 @@ const searchItems: SearchItem[] = [
   { id: 'journal', title: 'Journal', description: 'Write daily entries', icon: BookOpen, href: '/journal', keywords: ['diary', 'notes', 'write'] },
   { id: 'history', title: 'History', description: 'View past activity', icon: History, href: '/history', keywords: ['past', 'log', 'records'] },
   { id: 'profile', title: 'Profile', description: 'View your profile', icon: User, href: '/profile', keywords: ['account', 'me', 'info'] },
-  { id: 'notifications', title: 'Notifications', description: 'View notifications', icon: Bell, href: '/notifications', keywords: ['alerts', 'messages'] },
+  { id: 'phone', title: 'Phone & reminders', description: 'Home screen, reminders and quiet hours', icon: Bell, href: '/settings?section=phone', keywords: ['notifications', 'alerts', 'install', 'quiet'] },
   { id: 'settings', title: 'Settings', description: 'App settings', icon: Settings, href: '/settings', keywords: ['preferences', 'config', 'options'] },
 ]
 

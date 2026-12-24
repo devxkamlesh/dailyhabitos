@@ -257,7 +257,8 @@ async function createSession(accountId: string, device: Device): Promise<Cookie>
   return { value, expiresAt }
 }
 
-const sessionIdOf = (cookie: string | undefined) => {
+/** The id of a session is a hash, so it cannot be turned back into a login. */
+export const sessionIdOf = (cookie: string | undefined) => {
   const parsed = verifySessionCookie(cookie)
   return parsed ? hashToken(parsed.token) : null
 }

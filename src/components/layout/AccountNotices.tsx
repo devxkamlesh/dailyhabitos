@@ -86,7 +86,7 @@ export function AccountNotices() {
   )
 }
 
-function Notice({ icon: Icon, red, action, busy, onAction, onClose, children }: {
+export function Notice({ icon: Icon, red, action, busy, onAction, onClose, children }: {
   icon: LucideIcon
   red?: boolean
   action?: string

@@ -26,8 +26,14 @@ function getCorsOrigin() {
   return 'https://dailyhabitos.online'
 }
 
+// One name for each build, so that the background script (public/sw.js) knows when to fetch the app again. Kept in
+// the environment because Next reads this file in several processes, which must agree.
+process.env.HABITOS_BUILD ??= Date.now().toString(36)
+
 const nextConfig = {
   reactStrictMode: true,
+
+  env: { NEXT_PUBLIC_BUILD: process.env.HABITOS_BUILD },
 
   // Required for the Docker deployment on the VPS. Next traces the server code
   // and only the node_modules it actually imports into .next/standalone, which
@@ -106,6 +112,11 @@ const nextConfig = {
         ],
       },
       {
+        // The browser has to notice a new version at once.
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+      {
         // Cache feeds
         source: '/(feed|atom)\\.xml',
         headers: [
@@ -166,6 +177,7 @@ const nextConfig = {
         destination: '/analytics',
         permanent: false,
       },
+      { source: '/notifications', destination: '/settings?section=phone', permanent: false },
       { source: '/settings/security', destination: '/settings?section=security', permanent: false },
       {
         // Not permanent: the page comes back if paid plans do.

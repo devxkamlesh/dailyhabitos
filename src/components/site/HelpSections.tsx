@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { BookOpen, CheckSquare, Flame, Rocket, Search, Timer, User, type LucideIcon } from 'lucide-react'
+import { BookOpen, CheckSquare, Flame, Rocket, Smartphone, Search, Timer, User, type LucideIcon } from 'lucide-react'
 import { Faq } from './Faq'
 import { IconTile, TEXT_LINK, type Tone } from './ui'
 import { HELP, type HelpAnswer } from './help'
@@ -23,10 +23,11 @@ const matches = (item: HelpAnswer, words: string[]) => {
 const TILES: Record<string, { icon: LucideIcon; tone: Tone }> = {
   start: { icon: Rocket, tone: 'blue' },
   habits: { icon: CheckSquare, tone: 'green' },
+  phone: { icon: Smartphone, tone: 'cyan' },
   streaks: { icon: Flame, tone: 'orange' },
   focus: { icon: Timer, tone: 'purple' },
   journal: { icon: BookOpen, tone: 'pink' },
-  account: { icon: User, tone: 'cyan' },
+  account: { icon: User, tone: 'blue' },
 }
 
 export function HelpSections() {
