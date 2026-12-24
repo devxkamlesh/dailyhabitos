@@ -27,7 +27,9 @@ export const addDays = (day: Day, count: number): Day => numberToDay(dayToNumber
 export const weekdayOfNumber = (n: number) => (((n + 3) % 7) + 7) % 7
 export const weekdayOf = (day: Day) => weekdayOfNumber(dayToNumber(day))
 
+/** A place, such as `Asia/Kolkata`. Not `+05:30`: that ignores summer time, and Postgres reads the sign backwards. */
 export function isTimeZone(value: string): boolean {
+  if (!/^[A-Za-z]/.test(value) || value.length > 64) return false
   try {
     new Intl.DateTimeFormat('en', { timeZone: value })
     return true

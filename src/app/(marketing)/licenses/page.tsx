@@ -22,7 +22,7 @@ const PACKAGES: { id: string; title: string; items: [name: string, license: stri
     id: 'server',
     title: 'Server',
     items: [
-      ['node-postgres', 'MIT'], ['Zod', 'MIT'], ['bcrypt.js', 'BSD-3-Clause'], ['OTPAuth', 'MIT'], ['Resend', 'MIT'], ['web-push', 'MPL-2.0'],
+      ['node-postgres', 'MIT'], ['Zod', 'MIT'], ['OTPAuth', 'MIT'], ['Resend', 'MIT'], ['web-push', 'MPL-2.0'],
       ['pako', 'MIT and Zlib'],
     ],
   },

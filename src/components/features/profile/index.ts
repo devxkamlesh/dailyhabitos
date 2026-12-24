@@ -1,5 +1,1 @@
-export { ProfileHeader } from './ProfileHeader'
-export { ProfileStats } from './ProfileStats'
-export { ActivityHeatmap } from './ActivityHeatmap'
-export { ProfileEditModal } from './ProfileEditModal'
 export { ProfilePageClient } from './ProfilePageClient'

@@ -1,32 +1,15 @@
-/**
- * POST /api/auth/logout - end the current session
- */
+/** POST /api/auth/logout: ends this session, on the server as well as in the browser. */
+
+import { signOut } from '@/lib/auth/service'
+import { clearSessionCookie } from '@/lib/auth/session'
+import { ok, publicRoute } from '@/lib/middleware/account-route'
 
 export const dynamic = 'force-dynamic'
 
-import { NextRequest, NextResponse } from 'next/server'
-import { signOut } from '@/lib/auth/service'
-import { sessionCookieName, sessionCookieOptions } from '@/lib/auth/session'
-import { logger } from '@/lib/middleware/logging'
-
-export async function POST(request: NextRequest) {
-  try {
-    const cookieValue = request.cookies.get(sessionCookieName())?.value
-
-    // Deletes the server-side row as well as the cookie, so the token is dead
-    // even if a copy of it was captured.
-    await signOut(cookieValue)
-
-    const response = NextResponse.json({ success: true, data: null })
-    response.cookies.set(sessionCookieName(), '', { ...sessionCookieOptions(), maxAge: 0 })
-    return response
-  } catch (error) {
-    logger.error('Logout error', error)
-
-    // Even on failure, clear the cookie: leaving the user apparently signed in
-    // after they clicked sign out is the worse outcome.
-    const response = NextResponse.json({ success: true, data: null })
-    response.cookies.set(sessionCookieName(), '', { ...sessionCookieOptions(), maxAge: 0 })
-    return response
-  }
-}
+export const POST = publicRoute({ limit: 'api' }, async ({ cookie }) => {
+  // The browser forgets the session even when the database cannot be reached.
+  await signOut(cookie).catch((error) => console.error('Logout could not reach the database', error))
+  const response = ok(null)
+  clearSessionCookie(response)
+  return response
+})

@@ -101,8 +101,8 @@ const LEFT_OUT = [
 const DATA = [
   { icon: Lock, tone: 'blue', title: 'Your journal is private', text: 'Habits and entries belong to your account. There is no public feed for them to end up in.' },
   { icon: Download, tone: 'green', title: 'Take it with you', text: 'Download everything as a spreadsheet file (CSV) or as JSON, from your settings.' },
-  { icon: KeyRound, tone: 'purple', title: 'Two-step login', text: 'Add a code from your phone on top of your password. Or sign in with Google and skip the password.' },
-  { icon: MonitorSmartphone, tone: 'orange', title: 'Nothing to install', text: 'It runs in the browser on your phone, tablet and computer. Sign in and your habits are there.' },
+  { icon: KeyRound, tone: 'purple', title: 'Two-step login', text: 'Add a code from your phone on top of your password. Or log in with Google and skip the password.' },
+  { icon: MonitorSmartphone, tone: 'orange', title: 'Nothing to install', text: 'It runs in the browser on your phone, tablet and computer. Log in and your habits are there.' },
 ] as const
 
 const FAQS: Question[] = [
@@ -128,7 +128,7 @@ const FAQS: Question[] = [
   },
   {
     q: 'Is there a phone app?',
-    a: 'Habitos runs in your browser, so there is nothing to download from an app store. Sign in on any device and your habits are there.',
+    a: 'Habitos runs in your browser, so there is nothing to download from an app store. Log in on any device and your habits are there.',
   },
   {
     q: 'Who makes it?',

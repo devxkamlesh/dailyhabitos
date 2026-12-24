@@ -1,27 +1,25 @@
 import { defineConfig, devices } from '@playwright/test'
 
+/** Run `npm run build` first: these tests use the built app. */
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  workers: 2,
+  reporter: 'list',
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3001',
-    trace: 'on-first-retry',
+    baseURL: 'http://localhost:3100',
+    timezoneId: 'Asia/Kolkata',
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
+  // The Chrome on this computer, with an empty profile of its own, so there is no browser to download.
+  projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3001',
-    reuseExistingServer: true,
-    timeout: 120 * 1000,
+    command: 'node tests/e2e/server.js',
+    url: 'http://localhost:3100/login',
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
   },
 })

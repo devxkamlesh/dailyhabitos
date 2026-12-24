@@ -1,25 +1,26 @@
 'use client'
 
-/**
- * Starts Google sign-in.
- *
- * A plain link, not a fetch: the flow is a full-page redirect to Google, so there
- * is nothing for JavaScript to do and it keeps working without it. `/api/auth/google`
- * sets the state and PKCE cookies before redirecting.
- */
-export function GoogleButton({
-  label,
-  redirectTo,
-  disabled,
-}: {
-  label: string
-  redirectTo?: string | null
-  disabled?: boolean
-}) {
-  const href =
-    redirectTo && redirectTo.startsWith('/')
-      ? `/api/auth/google?redirect=${encodeURIComponent(redirectTo)}`
-      : '/api/auth/google'
+import { useEffect, useState } from 'react'
+import { browserTimeZone } from '@/lib/time-zones'
+
+/** Shown only where Google login is set up, so nobody meets a button that cannot work. */
+export function GoogleLogin(props: { label: string; redirectTo?: string; disabled?: boolean }) {
+  if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return null
+  return (
+    <>
+      <GoogleButton {...props} />
+      <AuthDivider label="or" />
+    </>
+  )
+}
+
+/** A plain link, because the whole page goes to Google. */
+function GoogleButton({ label, redirectTo, disabled }: { label: string; redirectTo?: string; disabled?: boolean }) {
+  const [timeZone, setTimeZone] = useState<string>()
+  useEffect(() => setTimeZone(browserTimeZone()), [])
+
+  const params = new URLSearchParams({ ...(redirectTo && { redirect: redirectTo }), ...(timeZone && { timeZone }) })
+  const href = `/api/auth/google?${params}`
 
   return (
     <a
@@ -52,8 +53,7 @@ export function GoogleButton({
   )
 }
 
-/** Divider between the Google button and the email form. */
-export function AuthDivider({ label }: { label: string }) {
+function AuthDivider({ label }: { label: string }) {
   return (
     <div className="relative">
       <div className="absolute inset-0 flex items-center" aria-hidden="true">

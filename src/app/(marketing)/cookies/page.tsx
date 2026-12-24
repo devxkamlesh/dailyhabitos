@@ -10,8 +10,9 @@ export const metadata = pageMeta({
 })
 
 const COOKIES = [
-  ['__Host-dhos_session', 'Keeps you signed in', '30 days, or until you sign out'],
-  ['dhos_oauth_*', 'Protect signing in with Google', '10 minutes'],
+  ['__Host-dhos_session', 'Keeps you logged in', '30 days after your last visit, or until you log out'],
+  ['habitos_code', 'Remembers that your password was right while you enter your two-step code', '10 minutes'],
+  ['dhos_oauth_*', 'Protect logging in with Google', '10 minutes'],
   ['_ga, _ga_*', 'Google Analytics: counts visits and page views. Only set if you say yes.', 'Up to 2 years'],
 ]
 
@@ -22,7 +23,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Cookies are small text files that a website stores on your device. They let it recognise your browser, for example to
-        keep you signed in.
+        keep you logged in.
       </p>
     ),
   },
@@ -64,8 +65,8 @@ const SECTIONS: LegalSection[] = [
     title: 'Third parties',
     body: (
       <p>
-        If you say yes, we use Google Analytics to see which pages are visited. Google sets its own cookies for this. If you sign in with Google,
-        Google also uses its cookies on its own sign-in page.
+        If you say yes, we use Google Analytics to see which pages are visited. Google sets its own cookies for this. If you log in with Google,
+        Google also uses its cookies on its own login page.
       </p>
     ),
   },
@@ -79,7 +80,7 @@ const SECTIONS: LegalSection[] = [
           <li><strong>Google Analytics:</strong> change your answer here</li>
         </ul>
         <ConsentChoice />
-        <p>Without the sign-in cookie you can read this website, but you cannot use your account.</p>
+        <p>Without the login cookie you can read this website, but you cannot use your account.</p>
       </>
     ),
   },

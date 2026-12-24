@@ -57,7 +57,7 @@ export function SiteHeader() {
           ) : (
             <>
               <Link href="/login" className={`hidden rounded-xl px-3 py-2 text-sm font-medium hover:bg-surface sm:block ${FOCUS}`}>
-                Sign in
+                Log in
               </Link>
               <Link href="/signup" className={`${PRIMARY} px-4 py-2 text-sm`}>Start free</Link>
             </>
@@ -93,7 +93,7 @@ export function SiteHeader() {
                 ...LEARN_LINKS,
                 { label: 'About', href: '/about' },
                 { label: 'Contact', href: '/contact' },
-                ...(user ? [] : [{ label: 'Sign in', href: '/login' }]),
+                ...(user ? [] : [{ label: 'Log in', href: '/login' }]),
               ]}
             />
           </div>

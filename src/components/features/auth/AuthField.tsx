@@ -14,6 +14,7 @@ interface AuthFieldProps {
   required?: boolean
   disabled?: boolean
   autoFocus?: boolean
+  inputMode?: 'numeric' | 'text'
   minLength?: number
   /** Rendered to the right of the label, e.g. a "Forgot?" link. */
   action?: React.ReactNode
@@ -42,6 +43,7 @@ export function AuthField({
   required,
   disabled,
   autoFocus,
+  inputMode,
   minLength,
   action,
   hint,
@@ -84,6 +86,7 @@ export function AuthField({
           disabled={disabled}
           autoFocus={autoFocus}
           minLength={minLength}
+          inputMode={inputMode}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy || undefined}
           className={`w-full rounded-xl border bg-background py-3 pl-11 text-[15px] text-foreground transition-colors placeholder:text-foreground-muted/60 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${

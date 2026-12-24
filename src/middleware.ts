@@ -3,41 +3,19 @@ import { verifySessionCookieEdge } from '@/lib/auth/edge-session'
 import { sessionCookieName } from '@/lib/auth/session-name'
 
 /**
- * Routing-level authentication.
+ * Sends logged-out visitors to the login page and logged-in ones past it.
  *
- * Self-hosted replacement for the Supabase version. Middleware runs on the edge
- * runtime, so it cannot open a database connection; it verifies the session
- * cookie's HMAC signature and expiry and nothing more. That is sufficient for
- * deciding where to send a request.
- *
- * WHAT MOVED, AND WHERE
- * The Supabase implementation also did two database lookups here. Both moved to
- * places that can actually reach the database:
- *
- *   * Ban enforcement -> lib/auth/service.ts validateSession(). A banned user now
- *     fails authentication on every API route, not only on page navigation, which
- *     is strictly stronger than before.
- *   * Feature-flag gating -> src/app/(app)/layout.tsx, via
- *     featureFlagService.checkRouteAccess. It needs the feature_flag row, so it
- *     has to run somewhere with a database connection.
- *     Middleware's only remaining part in that is forwarding the pathname on the
- *     `x-dhos-pathname` header, because a layout cannot otherwise see which page
- *     is being rendered.
+ * It only checks that the cookie was made by us and has not run out, because it cannot reach the database. A
+ * session that was ended from another device is caught by the app layout, which sends it to /auth/expired. Every
+ * API route checks the session in the database itself.
  */
 
-/**
- * Layouts do not receive the pathname, and reading it from a client hook would be
- * too late to prevent a render. Forwarding it as a request header is the supported
- * way to make it available to a server component.
- */
-const PATHNAME_HEADER = 'x-dhos-pathname'
+/** Layouts are not told which page they are for, so this says it. */
+const PATHNAME_HEADER = 'x-habitos-path'
 
 function forward(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers)
-  // set(), not append(): this unconditionally overwrites any value the client sent,
-  // so the header cannot be spoofed to make the layout gate a different route than
-  // the one actually being rendered.
-  headers.set(PATHNAME_HEADER, request.nextUrl.pathname)
+  headers.set(PATHNAME_HEADER, request.nextUrl.pathname + request.nextUrl.search)
   return NextResponse.next({ request: { headers } })
 }
 
@@ -74,7 +52,7 @@ export async function middleware(request: NextRequest) {
 
   // API routes authenticate themselves via validateAuth, which does the full
   // database-backed check. Routing them here would only duplicate a weaker one.
-  if (isApiRoute || isStaticAsset || pathname === '/feature-disabled') {
+  if (isApiRoute || isStaticAsset) {
     return NextResponse.next()
   }
 
@@ -106,6 +84,7 @@ export async function middleware(request: NextRequest) {
 
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
+    url.search = ''
     return NextResponse.redirect(url)
   }
 
@@ -113,7 +92,8 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     // So the user lands where they were going after signing in.
-    url.searchParams.set('redirect', pathname)
+    url.search = ''
+    url.searchParams.set('redirect', pathname + request.nextUrl.search)
     return NextResponse.redirect(url)
   }
 

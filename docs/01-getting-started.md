@@ -4,7 +4,7 @@
 
 - **Node.js** 20+ (Next.js 16 requires a modern runtime)
 - **npm** (the repo ships a `package-lock.json`)
-- A **Supabase** project (Postgres + Auth)
+- An empty Postgres database, such as [Neon](https://neon.tech). Or use the local one below.
 - Optional integrations: **Resend** (email),
   **VAPID** keys (web push)
 
@@ -26,29 +26,26 @@ Key variables (see `.env.local.example` for the full list and rotation notes):
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client (browser) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side full DB access — **keep secret** |
-| `NEXT_PUBLIC_APP_URL` | Must match your deployment URL |
-| `CRON_SECRET` | Protects `/api/cron/*` endpoints (`openssl rand -hex 32`) |
-| `TWO_FACTOR_ENCRYPTION_KEY` | AES-256-GCM key for 2FA secrets (`openssl rand -base64 32`) |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web push notifications |
-| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Transactional + marketing email |
+| `DATABASE_URL` | The Postgres address |
+| `SESSION_SECRET` | Signs the login cookie, at least 32 characters |
+| `NEXT_PUBLIC_APP_URL` | Must match the address you open: used in emails and by Google login |
+| `TWO_FACTOR_ENCRYPTION_KEY` | Encrypts two-step login secrets (32 bytes, base64) |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Email. Without a key, `npm run dev` prints each email in the terminal |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google login. Without them the button is hidden |
+| `CRON_SECRET` | Protects `/api/cron/*` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Phone notifications |
 
 > ⚠️ The keys that were committed in earlier history must be **rotated** —
 > the example file now only holds placeholders.
 
 ## 3. Set up the database
 
-Apply the Supabase migrations in order. For a fresh/permanent reset, use the
-clean **v4** schema:
-
-```
-supabase/migrations-v4/   # 000 → 021 (+ README) — target performance-first schema
+```bash
+npm run db:setup    # builds every table in the empty database from DATABASE_URL
+npm run db:status   # shows which files in db/migrations have been applied
 ```
 
-See [database/v4-design.md](./database/v4-design.md) for the design and
-[database/v4-migration-checklist.md](./database/v4-migration-checklist.md) for the
-app changes that ship with the reset.
+To work without an online database, run `npm run db:local` in a second terminal and use the address it prints.
 
 ## 4. Run locally
 
@@ -66,7 +63,7 @@ npm run dev        # Next.js dev server (Turbopack) on http://localhost:3000
 | `npm run lint` | ESLint (`eslint-config-next`) |
 | `npm run type-check` | `tsc --noEmit` — type safety, no emit |
 | `npm run test:unit` | Jest unit tests |
-| `npm run test:e2e` | Playwright end-to-end tests |
+| `npm run test:e2e` | Browser tests of the built app (run `npm run build` first). Uses a temporary database, sends nothing |
 | `npm run verify:security` | Run the security verification script |
 
 > Rate limiting is **skipped in development** (`NODE_ENV=development`), so local

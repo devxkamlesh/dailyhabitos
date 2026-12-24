@@ -19,23 +19,18 @@
  */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import type { NextResponse } from 'next/server'
+import { sessionCookieName } from './session-name'
 
-export const SESSION_DAYS = 30
+export { sessionCookieName }
+
+const SESSION_DAYS = 30
 const SESSION_MS = SESSION_DAYS * 86_400_000
 
 /** Refresh at most hourly, so reads do not become a write per request. */
 export const SESSION_REFRESH_MS = 3_600_000
 
 const VERSION = 'v1'
-
-/**
- * The `__Host-` prefix pins the cookie to this exact origin and forbids a Domain
- * attribute, which shuts down subdomain cookie injection. It requires Secure, so
- * plain-http local development uses the unprefixed name.
- */
-export function sessionCookieName(): string {
-  return process.env.NODE_ENV === 'production' ? '__Host-dhos_session' : 'dhos_session'
-}
 
 function secret(): string {
   const value = process.env.SESSION_SECRET
@@ -113,8 +108,61 @@ export function sessionCookieOptions(expires?: Date) {
   }
 }
 
-/** Single-use tokens for email verification and password reset. */
-export function createVerificationToken(): { token: string; hash: string } {
+/** Single-use tokens for the links in emails. */
+export function createLinkToken(): { token: string; hash: string } {
   const token = randomBytes(32).toString('base64url')
   return { token, hash: hashToken(token) }
+}
+
+/**
+ * The same session with a later end date. The cookie carries its own expiry, so without this someone who opens
+ * the app every day would still be logged out after 30 days.
+ */
+export function renewSessionCookie(value: string): { value: string; expiresAt: number } | null {
+  const parsed = verifySessionCookie(value)
+  if (!parsed || parsed.expiresAt - Date.now() > SESSION_MS - 86_400_000) return null
+  const expiresAt = sessionExpiry()
+  const payload = `${VERSION}.${parsed.userId}.${expiresAt}.${parsed.token}`
+  return { value: `${payload}.${sign(payload)}`, expiresAt }
+}
+
+// ============================================
+// WAITING FOR THE TWO-STEP CODE
+// ============================================
+
+/** Holds "the password was right" while the person finds their code. It is not a session and opens nothing. */
+export const CODE_COOKIE = 'habitos_code'
+const CODE_MINUTES = 10
+
+export function buildCodeCookie(accountId: string, now = Date.now()): { value: string; expiresAt: number } {
+  const expiresAt = now + CODE_MINUTES * 60_000
+  // The first word keeps it from ever being accepted as a session, or a session as this.
+  const payload = `two-step.${accountId}.${expiresAt}`
+  return { value: `${payload}.${sign(payload)}`, expiresAt }
+}
+
+export function readCodeCookie(value: string | undefined): string | null {
+  const [kind, accountId, expiresAt, signature, ...rest] = value?.split('.') ?? []
+  if (kind !== 'two-step' || !signature || rest.length > 0) return null
+  const a = Buffer.from(signature)
+  const b = Buffer.from(sign(`${kind}.${accountId}.${expiresAt}`))
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  return Number(expiresAt) > Date.now() ? accountId : null
+}
+
+// ============================================
+// SETTING COOKIES ON AN ANSWER
+// ============================================
+
+export function setSessionCookie(response: NextResponse, cookie: { value: string; expiresAt: number }): void {
+  response.cookies.set(sessionCookieName(), cookie.value, sessionCookieOptions(new Date(cookie.expiresAt)))
+  response.cookies.set(CODE_COOKIE, '', { ...sessionCookieOptions(), maxAge: 0 })
+}
+
+export function setCodeCookie(response: NextResponse, cookie: { value: string; expiresAt: number }): void {
+  response.cookies.set(CODE_COOKIE, cookie.value, sessionCookieOptions(new Date(cookie.expiresAt)))
+}
+
+export function clearSessionCookie(response: NextResponse): void {
+  response.cookies.set(sessionCookieName(), '', { ...sessionCookieOptions(), maxAge: 0 })
 }

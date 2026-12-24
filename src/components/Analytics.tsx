@@ -10,6 +10,9 @@ import { SECONDARY, TEXT_LINK } from '@/components/site/ui'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-HKVXQT8XRY'
 
+/** Links to these pages can carry a secret, and people here are busy getting in. Nothing is counted or asked. */
+const AUTH_PAGES = /^\/(login|signup|forgot-password|reset-password|verify)(\/|$)/
+
 type Gtag = (...args: unknown[]) => void
 
 /** Google's own snippet queues its arguments object, and does not accept an array in its place. */
@@ -27,10 +30,11 @@ function gtag(...args: unknown[]) {
 export function Analytics() {
   const consent = useConsent()
   const pathname = usePathname()
+  const quiet = AUTH_PAGES.test(pathname)
 
   useEffect(() => {
-    if (consent !== 'yes') return
-    // The address without anything after `?`: password reset links carry a secret there.
+    if (consent !== 'yes' || quiet) return
+    // The address without anything after `?`, which can be personal.
     const page = { page_location: window.location.origin + pathname, page_path: pathname }
     if (!document.documentElement.dataset.analytics) {
       document.documentElement.dataset.analytics = 'on'
@@ -39,7 +43,8 @@ export function Analytics() {
     }
     gtag('set', page)
     gtag('event', 'page_view', page)
-  }, [consent, pathname])
+  }, [consent, pathname, quiet])
+  if (quiet) return null
 
   if (consent === 'yes') {
     return (

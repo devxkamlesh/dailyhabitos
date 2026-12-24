@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1, 2 and 7 are done. Phase 3 is next.
+Written 24 December 2026. Status: phases 1, 2, 3 and 7 are done. Phase 4 is next.
 
 ## The goal
 
@@ -85,6 +85,14 @@ phases 3 to 8.
 
 **Check:** you make an account, reset its password by email, and delete it.
 
+Done on 24 December 2026. `npm run build`, then `npm run test:e2e`, does all of this in a real browser with a temporary
+database and a stand-in for the mail server and for Google. Still to see once with the real services: an email arriving
+and Google login, after their keys are in `.env.local`. Two things wait for later phases:
+
+- Habits, journal and focus still read the old tables, so on the new database they are empty and cannot be saved until
+  phases 4 and 6. Notification settings come back in phase 5.
+- `/api/cron/accounts` has to be called every hour on the server (phase 9), or accounts are never deleted.
+
 ### Phase 4: The daily app
 
 The heart of the rebuild. The screens keep today's design and get the parts that are missing.
@@ -131,8 +139,6 @@ The website already describes these as working. Each must be true before launch:
 | The website says | Made true in |
 | --- | --- |
 | A rest day never breaks a streak | Phase 4 |
-| You can delete your account | Phase 3 |
-| "Forgot password" sends an email | Phase 3 |
 | Insights include today and the last 30 days | Phase 6 |
 
 Help says yesterday cannot be fixed yet. Change that answer when phase 4 adds it.

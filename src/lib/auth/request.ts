@@ -18,25 +18,20 @@ export function clientIp(request: NextRequest): string {
   return request.headers.get('x-real-ip')?.trim() ?? 'unknown'
 }
 
+/** What to remember about the device that is logging in. */
+export const deviceOf = (request: NextRequest) => ({ userAgent: request.headers.get('user-agent'), ip: clientIp(request) })
+
 /**
- * Rejects state-changing requests that did not originate from this app.
- *
- * SameSite=Lax already stops a cross-site form POST carrying the session cookie;
- * this is the explicit second layer, and it also catches a request forged from
- * another subdomain.
+ * True when a request that changes something came from one of our own pages. Cookies are already kept back from
+ * other sites (SameSite=Lax); this is the second lock on the same door.
  */
-export function assertSameOrigin(request: NextRequest): string | null {
+export function isSameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get('origin')
-  if (!origin) return 'origin_required'
-
-  const expected = process.env.NEXT_PUBLIC_APP_URL
-  if (!expected) return null
-
+  if (!origin) return false
   try {
-    if (new URL(origin).origin !== new URL(expected).origin) return 'origin_mismatch'
+    const { host } = new URL(origin)
+    return host === request.headers.get('host') || origin === new URL(process.env.NEXT_PUBLIC_APP_URL ?? '').origin
   } catch {
-    return 'origin_invalid'
+    return false
   }
-
-  return null
 }

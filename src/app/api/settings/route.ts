@@ -1,63 +1,32 @@
-/**
- * Settings API Routes
- * GET /api/settings - Get user settings
- * PUT /api/settings - Update user settings
- */
+/** PATCH /api/settings: changes the name, avatar and preferences that are sent, and leaves the rest. */
+
+import { z } from 'zod'
+import { formatAvatar } from '@/lib/avatar'
+import { getUserById } from '@/lib/auth/service'
+import { query } from '@/lib/db/pg'
+import { isTimeZone } from '@/lib/habits/day'
+import { accountRoute, ok } from '@/lib/middleware/account-route'
 
 export const dynamic = 'force-dynamic'
 
-import { NextRequest, NextResponse } from 'next/server'
-import { validateAuth } from '@/lib/middleware/auth'
-import { rateLimit } from '@/lib/middleware/rate-limit'
-import { logger, generateRequestId } from '@/lib/middleware/logging'
-import { SettingsService } from '@/lib/services/settings-service'
+const body = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    avatar: z.object({ style: z.string().regex(/^[a-z-]{1,30}$/), seed: z.string().trim().min(1).max(64).regex(/^.+$/) }),
+    timeZone: z.string().refine(isTimeZone),
+    theme: z.enum(['light', 'dark', 'system']),
+    sound: z.boolean(),
+  })
+  .partial()
+  .strict()
 
-export async function GET(req: NextRequest) {
-  const requestId = generateRequestId()
-  logger.request(req, requestId)
-
-  try {
-    const authResult = await validateAuth(req)
-    if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const rateLimitResult = await rateLimit(req, 'api')
-    if (!rateLimitResult.allowed) {
-      return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 })
-    }
-
-    const settings = await SettingsService.getSettings(authResult.context.userId)
-
-    return NextResponse.json({ settings })
-  } catch (error) {
-    logger.error(`[${requestId}] Settings GET error`, error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-  }
-}
-
-export async function PUT(req: NextRequest) {
-  const requestId = generateRequestId()
-  logger.request(req, requestId)
-
-  try {
-    const authResult = await validateAuth(req)
-    if (!authResult.success || !authResult.context) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const rateLimitResult = await rateLimit(req, 'api')
-    if (!rateLimitResult.allowed) {
-      return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 })
-    }
-
-    const body = await req.json()
-    const settings = await SettingsService.updateSettings(authResult.context.userId, body)
-
-    return NextResponse.json({ settings, message: 'Settings updated' })
-  } catch (error) {
-    logger.error(`[${requestId}] Settings PUT error`, error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-  }
-}
-
+export const PATCH = accountRoute({ limit: 'api', body, bodyError: 'That could not be saved.' }, async ({ user, body }) => {
+  await query(
+    `update profile set
+       name = coalesce($2, name), avatar = coalesce($3, avatar), time_zone = coalesce($4, time_zone),
+       theme = coalesce($5, theme), sound = coalesce($6, sound)
+     where account_id = $1`,
+    [user.id, body.name ?? null, body.avatar ? formatAvatar(body.avatar) : null, body.timeZone ?? null, body.theme ?? null, body.sound ?? null]
+  )
+  return ok(await getUserById(user.id))
+})

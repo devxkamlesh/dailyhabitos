@@ -1,25 +1,14 @@
-import { createClient as createUserClient, getServiceClient } from '@/lib/db/server'
 import { redirect } from 'next/navigation'
 import { AdminShell } from '@/components/admin/AdminShell'
+import { getCurrentUser } from '@/lib/auth/server'
+import { hasTwoStep } from '@/lib/auth/two-step'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Resolves the user from the self-hosted session cookie. Building a client
-  // inline here read the old Supabase auth cookie, which no longer exists.
-  const supabase = await createUserClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login?redirect=/admin')
-
-  // Check admin using service client (bypasses RLS)
-  const serviceClient = getServiceClient()
-
-  const { data: adminRole } = await serviceClient
-    .from('user_admin_role')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!adminRole) redirect('/dashboard?error=admin_required')
+  const user = await getCurrentUser()
+  if (!user) redirect('/auth/expired?next=/admin')
+  if (!user.isAdmin) redirect('/dashboard')
+  // Admins can see other people's data, so a password alone is not enough.
+  if (!(await hasTwoStep(user.id))) redirect('/settings?section=security')
 
   return <AdminShell>{children}</AdminShell>
 }

@@ -1,19 +1,13 @@
-/**
- * Session access for server components and layouts.
- *
- * Route handlers get a NextRequest and use `validateAuth`. Server components do
- * not, so they read the cookie through next/headers instead. Same underlying
- * check either way: `validateSession` verifies the signature and the session row.
- */
+/** Who is logged in, for pages and layouts. Route handlers use `accountRoute` or `validateAuth` instead. */
 
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { validateSession, type SessionUser } from './service'
 import { sessionCookieName } from './session'
 
-/** The signed-in user, or null. Never throws on a missing or malformed cookie. */
-export async function getCurrentUser(): Promise<SessionUser | null> {
-  const cookieStore = await cookies()
-  return validateSession(cookieStore.get(sessionCookieName())?.value)
-}
+/** Asked once for each page load, however many parts of the page need it. */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> =>
+  validateSession((await cookies()).get(sessionCookieName())?.value)
+)
 
 export type { SessionUser }

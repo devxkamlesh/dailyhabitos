@@ -1,20 +1,10 @@
 'use client'
 
 /**
- * AuthProvider - global auth state
+ * Who is logged in, for client components.
  *
- * Self-hosted replacement for the Supabase client-side session. There is no
- * access token in JavaScript any more: the session lives in an httpOnly cookie
- * that the browser attaches to same-origin requests automatically.
- *
- * That is the whole point of the change. A token held in JS (or worse,
- * localStorage) is readable by any script that gets injected into the page; an
- * httpOnly cookie is not. The tradeoff is that the client can no longer inspect
- * its own session, so `user` here is advisory state for rendering only. Every
- * real decision is made server-side by `validateSession`.
- *
- * Mounted once in the root layout, so both the (app) and (admin) trees share a
- * single fetch of /api/auth/me instead of one per consumer.
+ * The session is in a cookie that scripts cannot read, so this asks the server once and shares the answer. It is
+ * only for drawing the page: every request is checked again on the server.
  */
 
 import {
@@ -27,12 +17,15 @@ import {
   type ReactNode,
 } from 'react'
 import type { AuthUser } from '@/types/api'
+import { browserTimeZone } from '@/lib/time-zones'
 
 export type { AuthUser }
 
 export interface AuthActionResult {
   success: boolean
   error?: string
+  /** The password was right, and the two-step code is still needed. */
+  needsCode?: boolean
 }
 
 interface AuthContextValue {
@@ -41,9 +34,9 @@ interface AuthContextValue {
   error: string | null
   isAuthenticated: boolean
   signIn: (email: string, password: string) => Promise<AuthActionResult>
-  signUp: (email: string, password: string, fullName: string) => Promise<AuthActionResult>
+  signInWithCode: (code: string) => Promise<AuthActionResult>
+  signUp: (email: string, password: string, name: string) => Promise<AuthActionResult>
   signOut: () => Promise<void>
-  requestPasswordReset: (email: string) => Promise<AuthActionResult>
   /** Re-reads the session from the server. Call after anything that changes the profile. */
   refresh: () => Promise<void>
 }
@@ -103,8 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       const payload = (await response.json()) as Envelope<AuthUser | null>
 
-      // /api/auth/me answers 200 with data: null when signed out, because that
-      // is a normal state rather than an error.
       setUser(payload.success ? (payload.data ?? null) : null)
       setError(payload.success ? null : payload.error ?? null)
     } catch {
@@ -119,43 +110,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void load()
   }, [load])
 
-  const signIn = useCallback(
-    async (email: string, password: string): Promise<AuthActionResult> => {
-      setError(null)
-      const result = await postJson<{ user: AuthUser }>('/api/auth/login', { email, password })
-
-      if (!result.success || !result.data) {
-        const message = result.error ?? 'Incorrect email or password'
-        setError(message)
-        return { success: false, error: message }
-      }
-
-      setUser(result.data.user)
+  /** Sends one step of logging in. When it was the last one, finds out who that is. */
+  const logIn = useCallback(
+    async (url: string, body: unknown): Promise<AuthActionResult> => {
+      const result = await postJson<{ needsCode: boolean }>(url, body)
+      if (!result.success) return { success: false, error: result.error }
+      if (result.data?.needsCode) return { success: true, needsCode: true }
+      await load()
       return { success: true }
     },
-    []
+    [load]
   )
-
+  const signIn = useCallback((email: string, password: string) => logIn('/api/auth/login', { email, password }), [logIn])
+  const signInWithCode = useCallback((code: string) => logIn('/api/auth/login/code', { code }), [logIn])
   const signUp = useCallback(
-    async (email: string, password: string, fullName: string): Promise<AuthActionResult> => {
-      setError(null)
-      const result = await postJson<{ user: AuthUser }>('/api/auth/signup', {
-        email,
-        password,
-        fullName,
-      })
-
-      if (!result.success || !result.data) {
-        const message = result.error ?? 'Could not create the account'
-        setError(message)
-        return { success: false, error: message }
-      }
-
-      // Signup signs the user straight in, so the cookie is already set.
-      setUser(result.data.user)
-      return { success: true }
-    },
-    []
+    (email: string, password: string, name: string) => logIn('/api/auth/signup', { email, password, name, timeZone: browserTimeZone() }),
+    [logIn]
   )
 
   const signOut = useCallback(async () => {
@@ -165,11 +135,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await postJson('/api/auth/logout')
   }, [])
 
-  const requestPasswordReset = useCallback(async (email: string): Promise<AuthActionResult> => {
-    const result = await postJson<{ message: string }>('/api/auth/reset-password', { email })
-    return result.success ? { success: true } : { success: false, error: result.error }
-  }, [])
-
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -177,12 +142,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       isAuthenticated: user !== null,
       signIn,
+      signInWithCode,
       signUp,
       signOut,
-      requestPasswordReset,
       refresh: load,
     }),
-    [user, loading, error, signIn, signUp, signOut, requestPasswordReset, load]
+    [user, loading, error, signIn, signInWithCode, signUp, signOut, load]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

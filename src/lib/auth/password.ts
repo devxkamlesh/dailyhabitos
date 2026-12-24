@@ -1,120 +1,51 @@
 /**
- * Password hashing
+ * Password hashing with scrypt from node:crypto.
  *
- * scrypt from node:crypto for new passwords, with bcrypt verification retained
- * for hashes imported from Supabase.
+ * Not Argon2: every Node version of it is a native module, and a mismatch between the build machine and the
+ * server gives an app that starts fine and then fails only when someone logs in. scrypt is in the standard
+ * library and is also slow and memory-hungry on purpose.
  *
- * Why scrypt and not Argon2id: every Node binding for Argon2 is a native module,
- * and this deploys to an arm64 Alpine container. A musl/glibc prebuild mismatch
- * produces an image that boots fine and then fails only on the login route.
- * scrypt is memory-hard, in the standard library, and OWASP's documented
- * fallback where Argon2id is unavailable.
- *
- * Parameters are stored inside the hash string, so they can be raised later
- * without invalidating existing passwords.
+ * The settings are stored in the hash, so they can be raised later without breaking old passwords.
  */
 
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual, type ScryptOptions } from 'node:crypto'
-import bcrypt from 'bcryptjs'
 
-const ALGORITHM = 'scrypt'
-
-/** 2^16 with r=8 costs roughly 64 MB and ~100 ms per hash. */
+/** 2^16 with r=8 costs roughly 64 MB and 100 ms per hash. */
 const COST = 16
 const BLOCK_SIZE = 8
-const PARALLELISM = 1
 const KEY_LENGTH = 64
 const SALT_LENGTH = 16
 
-/** scrypt refuses to run unless maxmem exceeds 128 * N * r. */
-const MAX_MEM = 192 * 1024 * 1024
-
-// Hand-wrapped rather than promisify: promisify collapses to the 3-argument
-// overload and silently drops the options object carrying the cost parameters.
-function scrypt(password: string, salt: Buffer, keyLength: number, options: ScryptOptions): Promise<Buffer> {
+/** Wrapped by hand: promisify picks the overload without options and silently drops the cost settings. */
+function scrypt(password: string, salt: Buffer, keyLength: number, cost: number, blockSize: number): Promise<Buffer> {
+  // scrypt refuses to run unless maxmem is above 128 * N * r.
+  const options: ScryptOptions = { N: 2 ** cost, r: blockSize, p: 1, maxmem: 192 * 1024 * 1024 }
   return new Promise((resolve, reject) => {
-    scryptCallback(password, salt, keyLength, options, (error, derived) => {
-      if (error) reject(error)
-      else resolve(derived)
-    })
+    // NFKC: the same accented letter can be typed as one character or two, depending on the keyboard.
+    scryptCallback(password.normalize('NFKC'), salt, keyLength, options, (error, key) => (error ? reject(error) : resolve(key)))
   })
 }
 
-function params(cost: number, blockSize: number): ScryptOptions {
-  return { N: 2 ** cost, r: blockSize, p: PARALLELISM, maxmem: MAX_MEM }
-}
-
-export type PasswordAlgorithm = 'scrypt' | 'bcrypt'
-
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(SALT_LENGTH)
-  const derived = await scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, params(COST, BLOCK_SIZE))
-
-  return [
-    ALGORITHM,
-    COST,
-    BLOCK_SIZE,
-    PARALLELISM,
-    KEY_LENGTH,
-    salt.toString('base64'),
-    derived.toString('base64'),
-  ].join('$')
+  const key = await scrypt(password, salt, KEY_LENGTH, COST, BLOCK_SIZE)
+  return ['scrypt', COST, BLOCK_SIZE, 1, KEY_LENGTH, salt.toString('base64'), key.toString('base64')].join('$')
 }
 
-async function verifyScrypt(password: string, stored: string): Promise<boolean> {
-  const parts = stored.split('$')
-  if (parts.length !== 7) return false
+/** `stored` is null for an account that only uses Google. No password is right for it. */
+export async function verifyPassword(password: string, stored: string | null): Promise<boolean> {
+  const parts = stored?.split('$') ?? []
+  if (parts.length !== 7 || parts[0] !== 'scrypt') return false
 
-  const [algorithm, costRaw, blockRaw, , keyLengthRaw, saltRaw, hashRaw] = parts
-  if (algorithm !== ALGORITHM) return false
+  const [cost, blockSize, , keyLength] = parts.slice(1, 5).map(Number)
+  const expected = Buffer.from(parts[6], 'base64')
+  if (!(cost >= 12 && cost <= COST) || blockSize !== BLOCK_SIZE || keyLength !== KEY_LENGTH) return false
+  if (expected.length !== keyLength) return false
 
-  const cost = Number(costRaw)
-  const blockSize = Number(blockRaw)
-  const keyLength = Number(keyLengthRaw)
-  if (!Number.isInteger(cost) || !Number.isInteger(blockSize) || !Number.isInteger(keyLength)) return false
-
-  // Refuse absurd stored parameters rather than trying to allocate for them.
-  if (cost < 12 || cost > 20 || blockSize < 1 || blockSize > 32 || keyLength > 128) return false
-
-  const expected = Buffer.from(hashRaw, 'base64')
-  const derived = await scrypt(password.normalize('NFKC'), Buffer.from(saltRaw, 'base64'), keyLength, params(cost, blockSize))
-
-  if (derived.length !== expected.length) return false
-  return timingSafeEqual(derived, expected)
+  return timingSafeEqual(await scrypt(password, Buffer.from(parts[5], 'base64'), keyLength, cost, blockSize), expected)
 }
 
-/**
- * Verifies a password against either hash format.
- *
- * `needsRehash` tells the caller to re-hash with scrypt after a successful
- * bcrypt verification, which is how Supabase-era passwords migrate without
- * forcing every existing user through a reset.
- */
-export async function verifyPassword(
-  password: string,
-  stored: string | null,
-  algorithm: PasswordAlgorithm = 'scrypt'
-): Promise<{ valid: boolean; needsRehash: boolean }> {
-  if (!stored) return { valid: false, needsRehash: false }
-
-  // Trust the hash's own prefix over the column: a mislabelled row should still
-  // authenticate rather than lock someone out.
-  const looksBcrypt = stored.startsWith('$2a$') || stored.startsWith('$2b$') || stored.startsWith('$2y$')
-
-  if (looksBcrypt || algorithm === 'bcrypt') {
-    const valid = await bcrypt.compare(password.normalize('NFKC'), stored)
-    return { valid, needsRehash: valid }
-  }
-
-  return { valid: await verifyScrypt(password, stored), needsRehash: false }
-}
-
-/**
- * Burns comparable time when an email does not exist.
- *
- * Without this, a wrong address answers in a millisecond and a wrong password
- * takes ~100 ms, which turns the login route into an account enumeration oracle.
- */
+/** Takes as long as a real check, so an unknown email answers no faster than a wrong password. */
 export async function fakeVerify(password: string): Promise<void> {
-  await scrypt(password.normalize('NFKC'), randomBytes(SALT_LENGTH), KEY_LENGTH, params(COST, BLOCK_SIZE))
+  await scrypt(password, randomBytes(SALT_LENGTH), KEY_LENGTH, COST, BLOCK_SIZE)
 }

@@ -1,7 +1,7 @@
 /**
  * Input Validation Library
  * Comprehensive server-side validation for all user inputs
- * Following HABITOS_MASTER_ARCHITECTURE.md - Section 11.3 API Contracts
+ * Accounts check their own input in src/app/api/auth and src/app/api/settings
  */
 
 import { z } from 'zod'
@@ -13,78 +13,6 @@ import { z } from 'zod'
 export const uuidSchema = z.string().uuid('Invalid UUID format')
 
 export const emailSchema = z.string().email('Invalid email format').max(255)
-
-export const usernameSchema = z
-  .string()
-  .min(3, 'Username must be at least 3 characters')
-  .max(30, 'Username must be at most 30 characters')
-  .regex(
-    /^[a-zA-Z0-9_-]+$/,
-    'Username can only contain letters, numbers, underscores, and hyphens'
-  )
-
-export const passwordSchema = z
-  .string()
-  .min(6, 'Password must be at least 6 characters')
-  .max(128, 'Password must be at most 128 characters')
-
-export const strongPasswordSchema = z
-  .string()
-  .min(8, 'Password must be at least 8 characters')
-  .max(128, 'Password must be at most 128 characters')
-  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-  .regex(/[0-9]/, 'Password must contain at least one number')
-
-// ============================================
-// AUTH VALIDATORS
-// ============================================
-
-export const loginSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, 'Password is required'),
-})
-
-export const signupSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  fullName: z.string().min(1, 'Name is required').max(100, 'Name too long'),
-})
-
-export const resetPasswordSchema = z.object({
-  email: emailSchema,
-})
-
-export const updatePasswordSchema = z.object({
-  password: passwordSchema,
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-})
-
-// ============================================
-// PROFILE VALIDATORS
-// ============================================
-
-export const updateProfileSchema = z.object({
-  username: usernameSchema.optional().nullable(),
-  display_name: z.string().max(50).optional().nullable(),
-  full_name: z.string().max(100).optional(),
-  bio: z.string().max(500).optional().nullable(),
-  avatar_url: z.string().url().max(500).optional().or(z.literal('')).nullable(),
-  avatar_config: z.object({
-    style: z.string(),
-    seed: z.string(),
-  }).optional().nullable(),
-  timezone: z.string().max(50).optional().nullable(),
-  social_links: z.object({
-    twitter: z.string().max(50).optional(),
-    github: z.string().max(50).optional(),
-    linkedin: z.string().max(100).optional(),
-    instagram: z.string().max(50).optional(),
-  }).optional().nullable(),
-})
 
 // ============================================
 // HABIT VALIDATORS
@@ -254,10 +182,6 @@ export function trimAndNormalize(input: string): string {
 // TYPE EXPORTS
 // ============================================
 
-export type LoginInput = z.infer<typeof loginSchema>
-export type SignupInput = z.infer<typeof signupSchema>
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
-export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 export type CreateHabitInput = z.infer<typeof createHabitSchema>
 export type UpdateHabitInput = z.infer<typeof updateHabitSchema>
 export type HabitLogInput = z.infer<typeof habitLogSchema>

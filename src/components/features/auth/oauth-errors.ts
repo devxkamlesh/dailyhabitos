@@ -1,19 +1,11 @@
-/**
- * Human wording for the `?error=` codes /auth/callback and /api/auth/google
- * redirect back with.
- *
- * The codes are deliberately coarse. `google_denied` covers a banned account, an
- * unverified Google address, and an email already linked to a different Google
- * account, because spelling those apart would tell an attacker which addresses are
- * registered and how.
- */
+/** What the login page says for each `?error=` that Google login can come back with. */
 export const OAUTH_ERRORS: Record<string, string> = {
-  google_cancelled: 'Google sign-in was cancelled.',
-  google_denied: 'That Google account cannot be used to sign in here.',
-  google_expired: 'That sign-in attempt timed out. Please try again.',
-  google_state: 'Sign-in could not be verified. Please try again from this page.',
-  google_unavailable: 'Google sign-in is not configured on this server.',
-  google_failed: 'Google sign-in failed. Please try again or use your password.',
-  rate_limited: 'Too many attempts. Please wait a few minutes and try again.',
-  service_unavailable: 'Sign-in is temporarily unavailable. Please try again shortly.',
+  google_cancelled: 'Google login was cancelled.',
+  google_denied: 'That Google account cannot be used here. Try your password.',
+  google_expired: 'That took too long. Try again.',
+  google_state: 'That login could not be checked. Try again from this page.',
+  google_unavailable: 'Google login is not set up on this server.',
+  google_failed: 'Google login did not work. Try again, or use your password.',
+  rate_limited: 'Too many tries. Wait a few minutes and try again.',
+  service_unavailable: 'Logging in is not possible right now. Try again in a moment.',
 }

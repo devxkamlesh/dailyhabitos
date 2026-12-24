@@ -52,11 +52,10 @@ async function getDashboardData() {
     (todayCompletionsResult.data || []).map((c: any) => [c.habit_id, c])
   )
 
-  const [logsResult, profileResult, focusResult] = await Promise.all([
+  const [logsResult, focusResult] = await Promise.all([
     activeHabitIds.length > 0
       ? supabase.from('habit_completion').select('completion_date, habit_id, value').eq('user_id', user.id).in('habit_id', activeHabitIds).gte('completion_date', startDate30Days).lte('completion_date', today)
       : Promise.resolve({ data: [] }),
-    supabase.from('user_profile').select('display_name, full_name').eq('user_id', user.id).single(),
     // Real focus data for today (canonical focus_session table)
     supabase.from('focus_session').select('duration_minutes').eq('user_id', user.id).eq('status', 'completed').gte('started_at', `${today}T00:00:00`),
   ])
@@ -98,7 +97,7 @@ async function getDashboardData() {
   const { data: streakData } = await supabase.from('habit_streak').select('current_streak').eq('user_id', user.id)
   const currentStreak = Math.max(...(streakData || []).map((s: any) => s.current_streak || 0), 0)
 
-  const userName = profileResult.data?.display_name || profileResult.data?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there'
+  const userName = user.user_metadata.full_name ?? 'there'
 
   // Real focus minutes/sessions today (from focus_session, not approximated from habits)
   const focusSessionsList = (focusResult.data || []) as { duration_minutes: number | null }[]

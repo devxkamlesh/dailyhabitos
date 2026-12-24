@@ -14,19 +14,6 @@ import {
 } from '@/components/features/auth'
 import { api } from '@/lib/api/client'
 
-/**
- * Set a new password using the token from the reset email.
- *
- * Far simpler than the Supabase version, which had to pull `access_token` out of
- * the URL fragment, call `setSession` to adopt a recovery session, then update the
- * user — three steps that could each fail, and which left the browser holding a
- * live session minted from a link in an email.
- *
- * Here the token is submitted to the server, verified, consumed, and thrown away.
- * The browser never gets a session out of it: redeeming a reset deletes every
- * session for that account, including any an attacker had, and the user signs in
- * again with the new password.
- */
 function ResetPasswordForm() {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -63,8 +50,6 @@ function ResetPasswordForm() {
       return
     }
 
-    // Straight to sign-in: the reset deliberately did not create a session, so
-    // there is nothing to land on the dashboard with.
     router.push('/login?reset=1')
   }
 
@@ -79,7 +64,7 @@ function ResetPasswordForm() {
 
         <AuthHeading
           title="This link is incomplete"
-          subtitle="Password reset links contain a one-time token. Open the most recent link from your email, or request a new one."
+          subtitle="Open the newest link from your email again, or ask for a new one."
         />
 
         <div className="flex gap-3">
@@ -87,13 +72,13 @@ function ResetPasswordForm() {
             href="/forgot-password"
             className="flex-1 rounded-xl bg-primary py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
           >
-            Request a new link
+            Ask for a new link
           </Link>
           <Link
             href="/login"
             className="flex-1 rounded-xl border border-border bg-background py-3 text-center text-sm font-medium text-foreground transition-colors hover:bg-surface"
           >
-            Back to sign in
+            Back to login
           </Link>
         </div>
       </div>
@@ -108,7 +93,7 @@ function ResetPasswordForm() {
 
       <AuthHeading
         title="Choose a new password"
-        subtitle="Setting this signs you out on every device, so anyone else with access loses it."
+        subtitle="This logs you out on every device."
       />
 
       {error && (

@@ -1,34 +1,13 @@
 /**
- * API Route Auth Middleware
- *
- * Self-hosted replacement for the Supabase implementation. The exported shape is
- * deliberately unchanged (`validateAuth`, `validateAdminAuth`,
- * `AuthContext`, `AuthResult`), because roughly 35 route handlers call these.
- * Swapping the implementation behind the same signatures is what lets the whole
- * API move off Supabase without touching those files.
- *
- * Two differences worth knowing:
- *   * `isAdmin` is now a real value, resolved in the same query as the
- *     user. The Supabase version hardcoded `isAdmin: false`.
- *   * A banned user now fails authentication outright, so every API route
- *     rejects them. Previously the ban was only enforced on page navigations.
+ * Checks the login of an API request. Newer routes use `accountRoute`, which does this and more.
  */
 
 import { NextRequest } from 'next/server'
 import { validateSession, type SessionUser } from '@/lib/auth/service'
 import { sessionCookieName } from '@/lib/auth/session'
 
-export interface AuthUser {
-  id: string
-  email: string
-  fullName: string | null
-  avatarUrl: string | null
-  isAdmin: boolean
-  createdAt: string
-}
-
 export interface AuthContext {
-  user: AuthUser
+  user: SessionUser
   userId: string
   isAdmin: boolean
 }
@@ -38,17 +17,6 @@ export interface AuthResult {
   context?: AuthContext
   error?: string
   status?: number
-}
-
-function toAuthUser(user: SessionUser): AuthUser {
-  return {
-    id: user.id,
-    email: user.email,
-    fullName: user.fullName,
-    avatarUrl: user.avatarUrl,
-    isAdmin: user.isAdmin,
-    createdAt: user.createdAt,
-  }
 }
 
 const UNAUTHORIZED: AuthResult = { success: false, error: 'Unauthorized', status: 401 }
@@ -70,7 +38,7 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
 
     return {
       success: true,
-      context: { user: toAuthUser(user), userId: user.id, isAdmin: user.isAdmin },
+      context: { user, userId: user.id, isAdmin: user.isAdmin },
     }
   } catch (error) {
     console.error('Auth validation error:', error)

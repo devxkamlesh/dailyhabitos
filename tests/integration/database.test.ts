@@ -2,9 +2,9 @@
  * Builds the real tables in a throwaway Postgres in memory, then checks that the database itself refuses bad
  * data. Never touches DATABASE_URL.
  */
-import { spawn, type ChildProcess } from 'node:child_process'
-import path from 'node:path'
+import type { ChildProcess } from 'node:child_process'
 import { Client } from 'pg'
+import { startDatabase } from './start-database'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { migrate, readMigrations } = require('../../db/migrate.js')
 
@@ -32,24 +32,10 @@ async function newHabit(account: string) {
   return id as string
 }
 
-/** Starts the database as its own program and waits for the address it prints. */
-function start(): Promise<string> {
-  server = spawn(process.execPath, [path.join(__dirname, '../../db/local.js'), '--memory'])
-  return new Promise((resolve, reject) => {
-    let output = ''
-    const read = (chunk: Buffer) => {
-      output += chunk
-      const address = /DATABASE_URL=(\S+)\?/.exec(output)
-      if (address) resolve(address[1])
-    }
-    server.stdout!.on('data', read)
-    server.stderr!.on('data', read)
-    server.on('exit', () => reject(new Error(`The database did not start: ${output}`)))
-  })
-}
-
 beforeAll(async () => {
-  db = new Client({ connectionString: await start(), ssl: false })
+  const started = await startDatabase()
+  server = started.server
+  db = new Client({ connectionString: started.address, ssl: false })
   await db.connect()
 }, 60_000)
 

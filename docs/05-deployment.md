@@ -19,7 +19,9 @@ npm run lint         # eslint-config-next
 Set every variable from `.env.local.example` in your host's environment. Critical
 server-only secrets (never expose to the browser):
 
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `DATABASE_URL`
+- `SESSION_SECRET`
+- `GOOGLE_CLIENT_SECRET`
 - `CRON_SECRET`
 - `TWO_FACTOR_ENCRYPTION_KEY`
 - `VAPID_PRIVATE_KEY`
@@ -32,26 +34,23 @@ emails, and OAuth callbacks).
 
 ## Database
 
-Apply the Supabase migrations. For a clean/permanent reset use the **v4** schema in
-`supabase/migrations-v4/` (run `000 → 021` in order). Deploy the matching app
-changes from [database/v4-migration-checklist.md](./database/v4-migration-checklist.md)
-**at the same time** — the v4 schema drops tables the current code still reads
-(e.g. `rate_limit_bucket`, `system_setting`, `user_purchase`).
+Run `npm run db:setup` with the new database's `DATABASE_URL`. It only applies files that were not applied before, so it
+is safe to run on every release.
 
 ## Cron jobs
 
 Scheduled endpoints live under `src/app/api/cron/*` and are protected by
 `CRON_SECRET`. Trigger them from an external scheduler (e.g. cron service,
-GitHub Actions, or Postgres `pg_cron`) with the secret in the request. The admin
-**Cron Jobs** page (`/admin/cron-jobs`) is the source of truth for schedules.
+GitHub Actions, or Postgres `pg_cron`) with `Authorization: Bearer <CRON_SECRET>`.
 
-Real endpoints:
+`accounts` works on the new database. The others still read the old tables until their phase of the
+[rebuild plan](./06-rebuild-plan.md).
 
 | Endpoint | Purpose |
 | --- | --- |
 | `clean-logs` | Prune old log rows |
 | `habit-reminders` | Send habit reminder notifications |
-| `process-deletions` | Process scheduled account/data deletions |
+| `accounts` | **Every hour.** Deletes accounts whose 7 days are over, and clears expired logins and links |
 | `process-notifications` | Flush queued notifications |
 | `reset-streaks` | Zero streaks with no recent completion (uses `habit_streak`) |
 | `streak-alerts` | Nudge users at risk of losing a streak |
@@ -65,6 +64,6 @@ Bump the service worker / cache version on releases that change cached assets.
 
 ## Post-deploy checks
 
-1. Auth (sign-up, login, 2FA) works against the deployed Supabase project.
-3. One cron endpoint returns 200 with the correct `CRON_SECRET` (401 without).
-4. Push notifications deliver (valid VAPID keys + subject).
+1. Sign up, open the link in the email, reset the password, and turn on two-step login.
+2. `/api/cron/accounts` returns 200 with the correct `CRON_SECRET` (401 without).
+3. Push notifications deliver (valid VAPID keys + subject).

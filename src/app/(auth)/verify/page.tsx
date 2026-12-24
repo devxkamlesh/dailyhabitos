@@ -10,15 +10,6 @@ import { api } from '@/lib/api/client'
 
 type State = 'idle' | 'confirming' | 'confirmed' | 'failed'
 
-/**
- * Email confirmation.
- *
- * Two jobs in one route:
- *   * With `?token=`, redeem it. This is the link from the email, so it must work
- *     in a browser where the user is not signed in.
- *   * Without a token, show the "check your inbox" state, plus a resend button for
- *     users who are signed in but unconfirmed.
- */
 function VerifyContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -31,42 +22,19 @@ function VerifyContent() {
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState<string | null>(null)
 
-  // React 19 in development mounts effects twice. Without this guard the token is
-  // submitted twice, and because it is single-use the second attempt reports
-  // "invalid or expired" over a confirmation that actually succeeded.
+  // React runs effects twice while developing. The link only needs to be sent once.
   const attempted = useRef(false)
 
   useEffect(() => {
     if (!token || attempted.current) return
     attempted.current = true
 
-    let cancelled = false
-
-    api.auth
-      .verifyEmail(token)
-      .then(async (result) => {
-        if (cancelled) return
-
-        if (result.success) {
-          setState('confirmed')
-          // Pull the updated emailVerified flag so any banner elsewhere clears.
-          await refresh()
-          return
-        }
-
-        setState('failed')
-        setMessage(result.error ?? 'That link is invalid or has expired.')
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setState('failed')
-          setMessage('Could not reach the server. Try the link again.')
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
+    void api.auth.verifyEmail(token).then(async (result) => {
+      setState(result.success ? 'confirmed' : 'failed')
+      setMessage(result.error ?? null)
+      // Clears the reminder in the app.
+      if (result.success) await refresh()
+    })
   }, [token, refresh])
 
   const handleResend = async () => {
@@ -98,7 +66,7 @@ function VerifyContent() {
 
         <AuthHeading
           title="Email confirmed"
-          subtitle="Your address is verified. You can carry on where you left off."
+          subtitle="Thank you. You can carry on."
         />
 
         <button
@@ -109,7 +77,7 @@ function VerifyContent() {
           }}
           className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
         >
-          {user ? 'Go to dashboard' : 'Sign in'}
+          {user ? 'Open the app' : 'Log in'}
         </button>
       </div>
     )
@@ -141,7 +109,7 @@ function VerifyContent() {
             href="/login"
             className="block w-full rounded-xl bg-primary py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
           >
-            Sign in to resend it
+            Log in to send a new one
           </Link>
         )}
       </div>
@@ -186,7 +154,7 @@ function VerifyContent() {
 
       <p className="text-center text-sm text-foreground-muted">
         <Link href={user ? '/dashboard' : '/login'} className="font-medium text-primary hover:opacity-80">
-          {user ? 'Skip for now' : 'Back to sign in'}
+          {user ? 'Skip for now' : 'Back to login'}
         </Link>
       </p>
     </div>

@@ -19,9 +19,12 @@ import {
   OAUTH_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_TTL_SECONDS,
+  OAUTH_TIME_ZONE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
 } from '@/lib/auth/google'
+import { safePath } from '@/lib/auth/safe-path'
 import { rateLimit } from '@/lib/middleware/rate-limit'
+import { isTimeZone } from '@/lib/habits/day'
 import { logger } from '@/lib/middleware/logging'
 
 export async function GET(request: NextRequest) {
@@ -52,12 +55,11 @@ export async function GET(request: NextRequest) {
     response.cookies.set(OAUTH_STATE_COOKIE, state, options)
     response.cookies.set(OAUTH_VERIFIER_COOKIE, codeVerifier, options)
 
-    // Where to land afterwards. Only relative paths, so this cannot be turned into
-    // an open redirect by crafting /api/auth/google?redirect=https://evil.example.
-    const requested = request.nextUrl.searchParams.get('redirect')
-    if (requested && requested.startsWith('/') && !requested.startsWith('//')) {
-      response.cookies.set(OAUTH_RETURN_COOKIE, requested, options)
-    }
+    const params = request.nextUrl.searchParams
+    response.cookies.set(OAUTH_RETURN_COOKIE, safePath(params.get('redirect')), options)
+    // Google does not say where someone is, so their browser's time zone waits here for the way back.
+    const timeZone = params.get('timeZone')
+    if (timeZone && isTimeZone(timeZone)) response.cookies.set(OAUTH_TIME_ZONE_COOKIE, timeZone, options)
 
     return response
   } catch (error) {

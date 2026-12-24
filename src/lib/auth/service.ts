@@ -1,777 +1,441 @@
 /**
- * Authentication service
+ * Accounts: signing up, logging in, sessions and the links sent by email. Server only.
  *
- * Replaces Supabase Auth. Owns account creation, credential verification,
- * session lifecycle, and the account bootstrap that Supabase's
- * `on_auth_user_created` trigger used to do.
- *
- * Everything here is server-only and speaks to Postgres directly.
+ * Two-step codes are in ./two-step and deleting an account is in ./deletion.
  */
 
 import type { PoolClient } from 'pg'
 import { isUniqueViolation, query, queryOne, transaction } from '@/lib/db/pg'
-import { fakeVerify, hashPassword, verifyPassword, type PasswordAlgorithm } from './password'
-import {
-  buildSessionCookie,
-  createVerificationToken,
-  hashToken,
-  SESSION_REFRESH_MS,
-  sessionExpiry,
-  verifySessionCookie,
-} from './session'
+import { isTimeZone } from '@/lib/habits/day'
+import { parseAvatar } from '@/lib/avatar'
+import { hit } from '@/lib/middleware/rate-limit'
+import type { AuthUser } from '@/types/api'
+import { fakeVerify, hashPassword, verifyPassword } from './password'
+import { buildCodeCookie, buildSessionCookie, createLinkToken, hashToken, readCodeCookie, SESSION_REFRESH_MS, sessionExpiry, verifySessionCookie } from './session'
+import { checkCode, hasTwoStep } from './two-step'
 
-export interface SessionUser {
-  id: string
-  email: string
-  fullName: string | null
-  avatarUrl: string | null
-  isAdmin: boolean
-  isBanned: boolean
-  emailVerified: boolean
-  createdAt: string
-}
+export type SessionUser = AuthUser
+
+export const MIN_PASSWORD_LENGTH = 10
 
 export type AuthFailure =
-  | 'invalid_credentials'
+  | 'wrong'
   | 'email_taken'
-  | 'account_locked'
+  | 'locked'
   | 'weak_password'
-  | 'not_configured'
+  | 'banned'
+  /** The ten minutes to enter the two-step code are over. */
+  | 'too_late'
+  | 'too_many_tries'
 
-export interface AuthResult<T> {
-  success: boolean
-  data?: T
-  error?: AuthFailure
-  /** Seconds to wait, when the failure is a lockout. */
-  retryAfter?: number
+type Failed = { ok: false; error: AuthFailure }
+interface Cookie { value: string; expiresAt: number }
+
+/** `needsCode` means the password was right, but nobody is logged in until the two-step code is too. */
+export type SignInResult = { ok: true; needsCode: boolean; cookie: Cookie } | Failed
+
+export interface Device {
+  userAgent?: string | null
+  ip?: string | null
 }
 
-/** Five wrong attempts, then a 15 minute lockout on that account. */
-const MAX_FAILED_LOGINS = 5
-const LOCKOUT_MS = 15 * 60_000
+const fail = (error: AuthFailure): Failed => ({ ok: false, error })
+const normalEmail = (email: string) => email.trim().toLowerCase()
 
-/**
- * One query for everything a request needs about the caller.
- *
- * Joins the admin role in, because the alternative is three round trips on
- * every authenticated API call.
- */
-const USER_SELECT = `
-  SELECT
-    u.id,
-    u.email,
-    u.email_confirmed_at,
-    u.created_at,
-    u.encrypted_password,
-    u.password_algorithm,
-    u.failed_login_count,
-    u.locked_until,
-    p.display_name          AS full_name,
-    p.avatar_url            AS avatar_url,
-    COALESCE(pu.is_banned, false) AS is_banned,
-    (ar.user_id IS NOT NULL) AS is_admin
-  FROM auth.users u
-  LEFT JOIN "user" pu               ON pu.id = u.id
-  LEFT JOIN user_profile p          ON p.user_id = u.id
-  LEFT JOIN user_admin_role ar      ON ar.user_id = u.id
-                                    AND (ar.expires_at IS NULL OR ar.expires_at > NOW())
-`
+// ============================================
+// WHO SOMEONE IS
+// ============================================
+
+const USER = `
+  select a.id, a.email, a.email_verified_at, a.created_at, a.delete_at,
+         p.name, p.avatar, p.time_zone, p.theme, ad.account_id is not null as is_admin
+    from account a
+    join profile p on p.account_id = a.id
+    left join admin ad on ad.account_id = a.id`
 
 interface UserRow {
   id: string
   email: string
-  email_confirmed_at: Date | null
+  email_verified_at: Date | null
   created_at: Date
-  encrypted_password: string | null
-  /** NULL on Google-only accounts, which have no password hash to describe. */
-  password_algorithm: PasswordAlgorithm | null
-  failed_login_count: number
-  locked_until: Date | null
-  full_name: string | null
-  avatar_url: string | null
-  is_banned: boolean
+  delete_at: Date | null
+  name: string
+  avatar: string | null
+  time_zone: string
+  theme: AuthUser['theme']
   is_admin: boolean
 }
 
-function toSessionUser(row: UserRow): SessionUser {
+function toUser(row: UserRow): SessionUser {
   return {
     id: row.id,
     email: row.email,
-    fullName: row.full_name,
-    avatarUrl: row.avatar_url,
+    fullName: row.name,
+    avatar: parseAvatar(row.avatar),
+    timeZone: row.time_zone,
+    theme: row.theme,
     isAdmin: row.is_admin,
-    isBanned: row.is_banned,
-    emailVerified: row.email_confirmed_at !== null,
+    emailVerified: row.email_verified_at !== null,
     createdAt: row.created_at.toISOString(),
+    deleteAt: row.delete_at?.toISOString() ?? null,
   }
 }
 
+export async function getUserById(accountId: string): Promise<SessionUser | null> {
+  const row = await queryOne<UserRow>(`${USER} where a.id = $1`, [accountId])
+  return row && toUser(row)
+}
+
 // ============================================
-// ACCOUNT BOOTSTRAP
+// SIGNING UP
 // ============================================
 
-/**
- * Creates the public-schema rows a new account needs.
- *
- * Supabase did this from an `on_auth_user_created` trigger, which the compatibility
- * shim still defines on auth.users. That trigger derives the display name from the
- * email local part and knows nothing about the name the user typed or their Google
- * profile picture.
- *
- * It fires on the INSERT above, before this runs, so `ON CONFLICT DO NOTHING` would
- * silently lose to it and every account would be named after its email address.
- * Hence DO UPDATE on the two columns we genuinely know better. `username` is left
- * alone because the trigger's value is already unique and rewriting it risks a
- * collision for no benefit.
- *
- * Runs inside the caller's transaction: an account with no profile row is
- * worse than a failed signup, because the failure surfaces later and somewhere else.
- */
-async function bootstrapAccount(
+async function createAccount(
   client: PoolClient,
-  userId: string,
-  email: string,
-  displayName: string,
-  avatarUrl: string | null
-): Promise<void> {
-  const username = `${displayName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15)}${Math.floor(Math.random() * 9999)}`
-
-  await client.query(
-    `INSERT INTO "user" (id, email) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`,
-    [userId, email]
+  input: { email: string; name: string; timeZone?: string | null; passwordHash?: string; googleId?: string }
+): Promise<string> {
+  const { rows: [account] } = await client.query<{ id: string }>(
+    `insert into account (email, password_hash, google_id, email_verified_at)
+     values ($1, $2, $3, case when $3::text is null then null else now() end) returning id`,
+    [input.email, input.passwordHash ?? null, input.googleId ?? null]
   )
-
-  await client.query(
-    `INSERT INTO user_profile (user_id, username, display_name, avatar_url, avatar_config)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (user_id) DO UPDATE
-        SET display_name = EXCLUDED.display_name,
-            avatar_url   = COALESCE(EXCLUDED.avatar_url, user_profile.avatar_url),
-            updated_at   = NOW()`,
-    [
-      userId,
-      username,
-      displayName,
-      // Google supplies a profile picture; password signups get a generated avatar.
-      avatarUrl ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${userId}`,
-      JSON.stringify({ style: 'avataaars', seed: userId }),
-    ]
-  )
-
-  await client.query(
-    `INSERT INTO user_setting (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
-    [userId]
-  )
+  const name = input.name.trim().slice(0, 80) || input.email.split('@')[0]
+  const timeZone = input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : 'UTC'
+  await client.query('insert into profile (account_id, name, time_zone) values ($1, $2, $3)', [account.id, name, timeZone])
+  return account.id
 }
 
-// ============================================
-// SIGN UP
-// ============================================
-
-export async function signUp(input: {
-  email: string
-  password: string
-  fullName: string
-  userAgent?: string | null
-  ipAddress?: string | null
-}): Promise<AuthResult<{ user: SessionUser; cookieValue: string; expiresAt: number }>> {
-  if (input.password.length < 10) {
-    return { success: false, error: 'weak_password' }
-  }
-
-  const email = input.email.trim().toLowerCase()
+export async function signUp(
+  input: { email: string; password: string; name: string; timeZone?: string | null },
+  device: Device
+): Promise<{ ok: true; accountId: string; cookie: Cookie } | Failed> {
+  if (input.password.length < MIN_PASSWORD_LENGTH) return fail('weak_password')
   const passwordHash = await hashPassword(input.password)
-
   try {
-    const userId = await transaction(async (client) => {
-      const inserted = await client.query<{ id: string }>(
-        `INSERT INTO auth.users (email, encrypted_password, password_algorithm, raw_user_meta_data)
-         VALUES ($1, $2, 'scrypt', $3)
-         RETURNING id`,
-        [email, passwordHash, JSON.stringify({ full_name: input.fullName })]
-      )
-
-      const id = inserted.rows[0].id
-      const display = input.fullName.trim() || email.split('@')[0]
-
-      await bootstrapAccount(client, id, email, display, null)
-
-      return id
-    })
-
-    const session = await createSession(userId, input.userAgent, input.ipAddress)
-    const user = await getUserById(userId)
-    if (!user) return { success: false, error: 'invalid_credentials' }
-
-    return { success: true, data: { user, ...session } }
+    const accountId = await transaction((client) =>
+      createAccount(client, { email: normalEmail(input.email), name: input.name, timeZone: input.timeZone, passwordHash })
+    )
+    return { ok: true, accountId, cookie: await createSession(accountId, device) }
   } catch (error) {
-    // Uniqueness is enforced by a lower(email) index. Letting the constraint
-    // reject the insert avoids the race a pre-flight SELECT would leave open.
-    if (isUniqueViolation(error)) return { success: false, error: 'email_taken' }
+    // The database decides, so two sign-ups at the same moment cannot both win.
+    if (isUniqueViolation(error)) return fail('email_taken')
     throw error
   }
 }
 
 // ============================================
-// SIGN IN
+// LOGGING IN
 // ============================================
 
-export async function signIn(input: {
-  email: string
-  password: string
-  userAgent?: string | null
-  ipAddress?: string | null
-}): Promise<AuthResult<{ user: SessionUser; cookieValue: string; expiresAt: number }>> {
-  const email = input.email.trim().toLowerCase()
+/** Five wrong passwords lock the account for 15 minutes. */
+const MAX_FAILED_LOGINS = 5
+const LOCK_MINUTES = 15
 
-  const row = await queryOne<UserRow>(`${USER_SELECT} WHERE lower(u.email) = $1 LIMIT 1`, [email])
-
-  if (!row) {
-    // Spend comparable time so a missing address and a wrong password are
-    // indistinguishable from outside.
+export async function signIn(input: { email: string; password: string }, device: Device): Promise<SignInResult> {
+  const account = await queryOne<{ id: string; password_hash: string | null; banned: boolean; locked: boolean }>(
+    `select id, password_hash, banned_at is not null as banned, coalesce(locked_until > now(), false) as locked
+       from account where email = $1`,
+    [normalEmail(input.email)]
+  )
+  if (!account) {
     await fakeVerify(input.password)
-    return { success: false, error: 'invalid_credentials' }
+    return fail('wrong')
   }
+  if (account.locked) return fail('locked')
 
-  if (row.locked_until && row.locked_until.getTime() > Date.now()) {
-    return {
-      success: false,
-      error: 'account_locked',
-      retryAfter: Math.ceil((row.locked_until.getTime() - Date.now()) / 1000),
-    }
-  }
-
-  // A Google-only account has encrypted_password NULL, so this returns invalid and
-  // the request is treated as a wrong password. That is the right answer: there is
-  // no password on the account to get right.
-  const { valid, needsRehash } = await verifyPassword(
-    input.password,
-    row.encrypted_password,
-    row.password_algorithm ?? 'scrypt'
-  )
-
-  if (!valid) {
-    await registerFailedLogin(row.id, row.failed_login_count)
-    return { success: false, error: 'invalid_credentials' }
-  }
-
-  // Upgrade a Supabase-era bcrypt hash to scrypt now that the plaintext is known
-  // and verified. Users migrate silently instead of being forced through a reset.
-  if (needsRehash) {
-    const upgraded = await hashPassword(input.password)
+  if (!(await verifyPassword(input.password, account.password_hash))) {
+    // Counted by the database in one step, so guesses sent at the same moment are all counted.
     await query(
-      `UPDATE auth.users SET encrypted_password = $2, password_algorithm = 'scrypt', updated_at = NOW() WHERE id = $1`,
-      [row.id, upgraded]
+      `update account set
+         locked_until  = case when failed_logins + 1 >= $2 then now() + make_interval(mins => $3) else locked_until end,
+         failed_logins = case when failed_logins + 1 >= $2 then 0 else failed_logins + 1 end
+       where id = $1`,
+      [account.id, MAX_FAILED_LOGINS, LOCK_MINUTES]
     )
+    return fail('wrong')
   }
-
-  await query(
-    `UPDATE auth.users
-        SET failed_login_count = 0, locked_until = NULL, last_sign_in_at = NOW(), updated_at = NOW()
-      WHERE id = $1`,
-    [row.id]
-  )
-
-  const session = await createSession(row.id, input.userAgent, input.ipAddress)
-  return { success: true, data: { user: toSessionUser(row), ...session } }
+  if (account.banned) return fail('banned')
+  return passedFirstStep(account.id, device)
 }
 
-async function registerFailedLogin(userId: string, current: number): Promise<void> {
-  const next = current + 1
-  const lock = next >= MAX_FAILED_LOGINS
-
-  await query(
-    `UPDATE auth.users
-        SET failed_login_count = $2,
-            locked_until = CASE WHEN $3 THEN NOW() + make_interval(secs => $4) ELSE locked_until END,
-            updated_at = NOW()
-      WHERE id = $1`,
-    [userId, lock ? 0 : next, lock, LOCKOUT_MS / 1000]
-  )
+/** The password or Google was right. Logs in, or asks for the two-step code when the account has one. */
+async function passedFirstStep(accountId: string, device: Device): Promise<SignInResult> {
+  if (await hasTwoStep(accountId)) return { ok: true, needsCode: true, cookie: buildCodeCookie(accountId) }
+  return logIn(accountId, device)
 }
 
-// ============================================
-// GOOGLE SIGN-IN
-// ============================================
+async function logIn(accountId: string, device: Device): Promise<SignInResult> {
+  // Checks the lock again: another request may have set it while this one was checking the password.
+  const account = await queryOne(
+    `update account set failed_logins = 0, locked_until = null, last_login_at = now()
+      where id = $1 and banned_at is null and (locked_until is null or locked_until <= now()) returning id`,
+    [accountId]
+  )
+  if (!account) return fail('locked')
+  return { ok: true, needsCode: false, cookie: await createSession(accountId, device) }
+}
+
+export async function signInWithCode(codeCookie: string | undefined, code: string, device: Device): Promise<SignInResult> {
+  const accountId = readCodeCookie(codeCookie)
+  if (!accountId) return fail('too_late')
+  // Counted for the account and not the address, so changing address does not give more guesses.
+  if (!(await hit(`code:${accountId}`, 10, 15 * 60)).allowed) return fail('too_many_tries')
+  if (!(await checkCode(accountId, code))) return fail('wrong')
+  return logIn(accountId, device)
+}
 
 /**
- * Signs in with a verified Google identity, creating or linking the account.
+ * Logs in with an identity that Google has confirmed, making or connecting the account.
  *
- * Three cases, in this order:
- *
- *   1. `google_sub` already known -> that is the account. Matching on the subject
- *      claim rather than the email is what makes this safe: a Workspace admin can
- *      reassign an email address, and keying on email would eventually hand one
- *      person's account to another.
- *   2. Email matches an existing password account -> link it, so someone who signed
- *      up with a password can also use the Google button without ending up with two
- *      accounts. Only done when Google says the address is verified; otherwise
- *      anyone could create an unverified Google account for someone else's address
- *      and take over their account.
- *   3. Neither -> create a new account with no password, and the same profile
- *      bootstrap that signUp does.
+ * Google's own id for the person decides, not the email: a company can give an address to somebody else.
  */
-export async function signInWithGoogle(input: {
-  sub: string
-  email: string
-  emailVerified: boolean
-  name: string | null
-  picture: string | null
-  userAgent?: string | null
-  ipAddress?: string | null
-}): Promise<AuthResult<{ user: SessionUser; cookieValue: string; expiresAt: number; isNew: boolean }>> {
-  const email = input.email.trim().toLowerCase()
-
-  const bySub = await queryOne<{ id: string }>(
-    `SELECT id FROM auth.users WHERE google_sub = $1 LIMIT 1`,
-    [input.sub]
+export async function signInWithGoogle(
+  input: { googleId: string; email: string; emailVerified: boolean; name: string | null; timeZone?: string | null },
+  device: Device
+): Promise<SignInResult> {
+  const find = () => queryOne<{ id: string; banned: boolean }>(
+    'select id, banned_at is not null as banned from account where google_id = $1', [input.googleId]
   )
-
-  let userId = bySub?.id ?? null
-  let isNew = false
-
-  if (!userId) {
-    const byEmail = await queryOne<{ id: string; google_sub: string | null }>(
-      `SELECT id, google_sub FROM auth.users WHERE lower(email) = $1 LIMIT 1`,
-      [email]
-    )
-
-    if (byEmail) {
-      // An unverified Google address must never be allowed to claim an existing
-      // account: that is account takeover with extra steps.
-      if (!input.emailVerified) {
-        return { success: false, error: 'invalid_credentials' }
-      }
-
-      // Already linked to a different Google account: refuse rather than silently
-      // repointing the login.
-      if (byEmail.google_sub && byEmail.google_sub !== input.sub) {
-        return { success: false, error: 'invalid_credentials' }
-      }
-
-      await query(
-        `UPDATE auth.users
-            SET google_sub = $2,
-                email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
-                updated_at = NOW()
-          WHERE id = $1`,
-        [byEmail.id, input.sub]
-      )
-      userId = byEmail.id
-    }
-  }
-
-  if (!userId) {
-    // Brand new account. No password is set, so signIn() will always reject a
-    // password attempt for it until the user sets one from settings.
-    if (!input.emailVerified) {
-      return { success: false, error: 'invalid_credentials' }
-    }
-
-    const display = input.name?.trim() || email.split('@')[0]
-
+  let account = await find()
+  if (!account) {
+    // Without this check, anyone could make a Google account in someone else's name and walk in.
+    if (!input.emailVerified) return fail('wrong')
     try {
-      userId = await transaction(async (client) => {
-        const inserted = await client.query<{ id: string }>(
-          `INSERT INTO auth.users (email, google_sub, email_confirmed_at, password_algorithm, raw_user_meta_data)
-           VALUES ($1, $2, NOW(), NULL, $3)
-           RETURNING id`,
-          [email, input.sub, JSON.stringify({ full_name: display, avatar_url: input.picture })]
-        )
-
-        const id = inserted.rows[0].id
-        await bootstrapAccount(client, id, email, display, input.picture)
-        return id
-      })
-      isNew = true
+      const connected = await transaction((client) => connectOrCreate(client, input))
+      if (!connected) return fail('wrong')
     } catch (error) {
-      // Two concurrent first-time sign-ins for the same account: the loser reads the
-      // row the winner just created instead of failing.
-      if (isUniqueViolation(error)) {
-        const existing = await queryOne<{ id: string }>(
-          `SELECT id FROM auth.users WHERE google_sub = $1 OR lower(email) = $2 LIMIT 1`,
-          [input.sub, email]
-        )
-        if (!existing) throw error
-        userId = existing.id
-      } else {
-        throw error
-      }
+      // Two first logins at the same moment: the other one made the account, so use that.
+      if (!isUniqueViolation(error)) throw error
     }
+    account = await find()
   }
+  if (!account) return fail('wrong')
+  if (account.banned) return fail('banned')
+  return passedFirstStep(account.id, device)
+}
 
-  const user = await getUserById(userId)
-  if (!user) return { success: false, error: 'invalid_credentials' }
-  if (user.isBanned) return { success: false, error: 'invalid_credentials' }
-
-  await query(
-    `UPDATE auth.users
-        SET failed_login_count = 0, locked_until = NULL, last_sign_in_at = NOW(), updated_at = NOW()
-      WHERE id = $1`,
-    [userId]
+async function connectOrCreate(client: PoolClient, input: Parameters<typeof signInWithGoogle>[0]): Promise<boolean> {
+  const email = normalEmail(input.email)
+  const { rows: [existing] } = await client.query<{ id: string; google_id: string | null; verified: boolean }>(
+    'select id, google_id, email_verified_at is not null as verified from account where email = $1 for update', [email]
   )
+  if (!existing) {
+    await createAccount(client, { email, name: input.name ?? '', timeZone: input.timeZone, googleId: input.googleId })
+    return true
+  }
+  // The same person when two first logins arrive together. Anybody else is refused.
+  if (existing.google_id) return existing.google_id === input.googleId
+  await client.query('update account set google_id = $2 where id = $1', [existing.id, input.googleId])
+  if (!existing.verified) await claimUnverified(client, existing.id, true)
+  return true
+}
 
-  const session = await createSession(userId, input.userAgent, input.ipAddress)
-  return { success: true, data: { user, ...session, isNew } }
+/**
+ * The first proof of who owns an email address. Until now, anyone could have signed up with it and waited for
+ * the owner to arrive, so whatever they set up to get back in is removed.
+ */
+async function claimUnverified(client: PoolClient, accountId: string, removePassword: boolean): Promise<void> {
+  await client.query(
+    'update account set email_verified_at = now(), password_hash = case when $2 then null else password_hash end where id = $1',
+    [accountId, removePassword]
+  )
+  await client.query('delete from session where account_id = $1', [accountId])
+  await client.query('delete from two_step_login where account_id = $1', [accountId])
 }
 
 // ============================================
 // SESSIONS
 // ============================================
 
-async function createSession(
-  userId: string,
-  userAgent?: string | null,
-  ipAddress?: string | null
-): Promise<{ cookieValue: string; expiresAt: number }> {
+async function createSession(accountId: string, device: Device): Promise<Cookie> {
   const expiresAt = sessionExpiry()
-  const { value, token } = buildSessionCookie(userId, expiresAt)
-
+  const { value, token } = buildSessionCookie(accountId, expiresAt)
   await query(
-    `INSERT INTO auth.session (id, user_id, expires_at, user_agent, ip_address)
-     VALUES ($1, $2, to_timestamp($3 / 1000.0), $4, $5)`,
-    [hashToken(token), userId, expiresAt, userAgent?.slice(0, 300) ?? null, ipAddress?.slice(0, 60) ?? null]
+    `insert into session (id, account_id, expires_at, user_agent, ip) values ($1, $2, to_timestamp($3 / 1000.0), $4, $5)`,
+    [hashToken(token), accountId, expiresAt, device.userAgent?.slice(0, 300) ?? null, device.ip?.slice(0, 60) ?? null]
   )
-
-  return { cookieValue: value, expiresAt }
+  return { value, expiresAt }
 }
 
-/**
- * Full validation: signature, expiry, and the session row.
- *
- * The database lookup is what makes sign-out and "revoke all sessions" real. A
- * signature check alone would keep honouring a cookie whose session was deleted.
- */
-export async function validateSession(cookieValue: string | undefined): Promise<SessionUser | null> {
-  const parsed = verifySessionCookie(cookieValue)
-  if (!parsed) return null
+const sessionIdOf = (cookie: string | undefined) => {
+  const parsed = verifySessionCookie(cookie)
+  return parsed ? hashToken(parsed.token) : null
+}
 
-  const sessionId = hashToken(parsed.token)
-
-  const row = await queryOne<UserRow & { session_expires: Date; last_seen_at: Date }>(
-    `${USER_SELECT}
-     INNER JOIN auth.session sess ON sess.user_id = u.id
-     WHERE sess.id = $1 AND sess.expires_at > NOW()
-     LIMIT 1`,
-    [sessionId]
+/** Reads the session from the database, so logging out on another device works at once. Banned accounts get null. */
+export async function validateSession(cookie: string | undefined): Promise<SessionUser | null> {
+  const id = sessionIdOf(cookie)
+  if (!id) return null
+  const row = await queryOne<UserRow & { seen: Date }>(
+    `select u.*, s.last_seen_at as seen from session s join lateral (${USER} where a.id = s.account_id and a.banned_at is null) u on true
+      where s.id = $1 and s.expires_at > now()`,
+    [id]
   )
-
   if (!row) return null
-
-  // A banned user's session is not merely denied at the page level: it stops
-  // authenticating at all, so every API route rejects it too.
-  if (row.is_banned) return null
-
-  // Sliding expiry, throttled so an active user does not cause a write per request.
-  if (Date.now() - new Date(row.last_seen_at).getTime() > SESSION_REFRESH_MS) {
-    await query(
-      `UPDATE auth.session
-          SET last_seen_at = NOW(), expires_at = NOW() + make_interval(days => $2)
-        WHERE id = $1`,
-      [sessionId, 30]
-    )
+  // At most one write an hour, however often the app is used.
+  if (Date.now() - row.seen.getTime() > SESSION_REFRESH_MS) {
+    await query('update session set last_seen_at = now(), expires_at = to_timestamp($2 / 1000.0) where id = $1', [id, sessionExpiry()])
   }
-
-  return toSessionUser(row)
+  return toUser(row)
 }
 
-export async function signOut(cookieValue: string | undefined): Promise<void> {
-  const parsed = verifySessionCookie(cookieValue)
-  if (!parsed) return
-  await query(`DELETE FROM auth.session WHERE id = $1`, [hashToken(parsed.token)])
+export async function signOut(cookie: string | undefined): Promise<void> {
+  await query('delete from session where id = $1', [sessionIdOf(cookie)])
 }
 
-/** Used after a password change: every other device is logged out. */
-export async function signOutEverywhereElse(userId: string, keepCookie: string | undefined): Promise<void> {
-  const parsed = verifySessionCookie(keepCookie)
-  if (parsed) {
-    await query(`DELETE FROM auth.session WHERE user_id = $1 AND id <> $2`, [userId, hashToken(parsed.token)])
-  } else {
-    await query(`DELETE FROM auth.session WHERE user_id = $1`, [userId])
-  }
+export async function signOutEverywhereElse(accountId: string, keep: string | undefined): Promise<void> {
+  await query('delete from session where account_id = $1 and id is distinct from $2', [accountId, sessionIdOf(keep)])
+}
+
+/** For an admin who bans someone or signs them out. */
+export async function revokeAllSessions(accountId: string): Promise<void> {
+  await query('delete from session where account_id = $1', [accountId])
 }
 
 export interface ActiveSession {
+  /** Safe to show: it is a hash, and cannot be turned back into a login. */
   id: string
   createdAt: string
   lastSeenAt: string
-  expiresAt: string
   userAgent: string | null
-  ipAddress: string | null
+  ip: string | null
   isCurrent: boolean
 }
 
-/**
- * Every live session for one user.
- *
- * Supabase Auth had no API for this, so the old settings page could only ever
- * show "current device" as a single hardcoded row. Server-side sessions make the
- * real list available, and make revoking one of them a DELETE.
- *
- * The id is safe to send to the client: it is sha256(token + SESSION_SECRET), so
- * it identifies a session without being usable as one.
- */
-export async function listSessions(
-  userId: string,
-  currentCookie: string | undefined
-): Promise<ActiveSession[]> {
-  const parsed = verifySessionCookie(currentCookie)
-  const currentId = parsed ? hashToken(parsed.token) : null
-
-  const rows = await query<{
-    id: string
-    created_at: Date
-    last_seen_at: Date
-    expires_at: Date
-    user_agent: string | null
-    ip_address: string | null
-  }>(
-    `SELECT id, created_at, last_seen_at, expires_at, user_agent, ip_address
-       FROM auth.session
-      WHERE user_id = $1 AND expires_at > NOW()
-      ORDER BY last_seen_at DESC`,
-    [userId]
+export async function listSessions(accountId: string, cookie: string | undefined): Promise<ActiveSession[]> {
+  const current = sessionIdOf(cookie)
+  const rows = await query<{ id: string; created_at: Date; last_seen_at: Date; user_agent: string | null; ip: string | null }>(
+    `select id, created_at, last_seen_at, user_agent, ip from session
+      where account_id = $1 and expires_at > now() order by id = $2 desc nulls last, last_seen_at desc`,
+    [accountId, current]
   )
-
   return rows.map((row) => ({
     id: row.id,
     createdAt: row.created_at.toISOString(),
     lastSeenAt: row.last_seen_at.toISOString(),
-    expiresAt: row.expires_at.toISOString(),
     userAgent: row.user_agent,
-    ipAddress: row.ip_address,
-    isCurrent: row.id === currentId,
+    ip: row.ip,
+    isCurrent: row.id === current,
   }))
 }
 
-/**
- * Revokes one session.
- *
- * Scoped by user_id in the WHERE clause rather than checked beforehand, so a
- * guessed or stolen session id cannot be used to sign somebody else out.
- */
-export async function revokeSession(userId: string, sessionId: string): Promise<boolean> {
-  const rows = await query<{ id: string }>(
-    `DELETE FROM auth.session WHERE id = $1 AND user_id = $2 RETURNING id`,
-    [sessionId, userId]
-  )
-  return rows.length > 0
-}
-
-/** Used when an admin bans or deletes an account. */
-export async function revokeAllSessions(userId: string): Promise<void> {
-  await query(`DELETE FROM auth.session WHERE user_id = $1`, [userId])
-}
-
-/**
- * Permanently removes the auth record. Irreversible.
- *
- * auth.session and auth.verification_token reference auth.users ON DELETE
- * CASCADE, so sessions and unredeemed reset links cannot outlive the account.
- */
-export async function deleteAuthUser(userId: string): Promise<void> {
-  await query(`DELETE FROM auth.users WHERE id = $1`, [userId])
-}
-
-export async function getUserById(userId: string): Promise<SessionUser | null> {
-  const row = await queryOne<UserRow>(`${USER_SELECT} WHERE u.id = $1 LIMIT 1`, [userId])
-  return row ? toSessionUser(row) : null
-}
-
-/** Opportunistic housekeeping. Expired rows are already rejected on read. */
-export async function pruneExpired(): Promise<void> {
-  await query('SELECT auth.prune_expired()')
+export async function revokeSession(accountId: string, sessionId: string): Promise<boolean> {
+  return (await queryOne('delete from session where id = $1 and account_id = $2 returning id', [sessionId, accountId])) !== null
 }
 
 // ============================================
-// VERIFICATION TOKENS
+// LINKS SENT BY EMAIL
 // ============================================
 
-/** Reset links are short-lived; email confirmation can afford to be patient. */
-const RESET_TTL_MINUTES = 30
-const VERIFY_TTL_HOURS = 24
+const LINK_MINUTES = { reset_password: 30, verify_email: 24 * 60 }
+type Purpose = keyof typeof LINK_MINUTES
 
-type TokenPurpose = 'password_reset' | 'email_verify'
-
-async function issueToken(
-  userId: string,
-  purpose: TokenPurpose,
-  expiresAt: Date
-): Promise<string> {
-  const { token, hash } = createVerificationToken()
-
-  // Invalidate outstanding tokens of the same purpose. Without this, requesting a
-  // second reset link leaves the first one live, so an attacker who saw the older
-  // email keeps a working key.
-  await query(
-    `UPDATE auth.verification_token
-        SET consumed_at = NOW()
-      WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL`,
-    [userId, purpose]
-  )
-
-  await query(
-    `INSERT INTO auth.verification_token (id, user_id, purpose, expires_at)
-     VALUES ($1, $2, $3, $4)`,
-    [hash, userId, purpose, expiresAt]
-  )
-
+/** Asking for a new link makes the older ones stop working. */
+async function createLink(accountId: string, purpose: Purpose): Promise<string> {
+  const { token, hash } = createLinkToken()
+  await transaction(async (client) => {
+    await client.query('delete from email_link where account_id = $1 and purpose = $2', [accountId, purpose])
+    await client.query(
+      'insert into email_link (id, account_id, purpose, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4))',
+      [hash, accountId, purpose, LINK_MINUTES[purpose]]
+    )
+  })
   return token
 }
 
-/**
- * Redeems a token, atomically.
- *
- * The UPDATE ... WHERE consumed_at IS NULL RETURNING pattern is what makes it
- * single-use: two simultaneous requests race on the same row and only one comes
- * back with a result.
- */
-async function consumeToken(token: string, purpose: TokenPurpose): Promise<string | null> {
-  const row = await queryOne<{ user_id: string }>(
-    `UPDATE auth.verification_token
-        SET consumed_at = NOW()
-      WHERE id = $1
-        AND purpose = $2
-        AND consumed_at IS NULL
-        AND expires_at > NOW()
-      RETURNING user_id`,
+/** Works once, even when the same link is opened twice at the same moment. */
+async function redeemLink(client: PoolClient, token: string, purpose: Purpose): Promise<string | null> {
+  const { rows: [link] } = await client.query<{ account_id: string }>(
+    `update email_link set used_at = now()
+      where id = $1 and purpose = $2 and used_at is null and expires_at > now() returning account_id`,
     [hashToken(token), purpose]
   )
-
-  return row?.user_id ?? null
+  return link?.account_id ?? null
 }
 
-/**
- * Starts a password reset.
- *
- * Returns null when the address has no account, and the caller must still answer
- * "check your email" in that case: any difference in the response turns this into
- * a way to enumerate registered addresses.
- */
-export async function issuePasswordReset(
-  email: string
-): Promise<{ token: string; email: string; fullName: string | null } | null> {
-  const row = await queryOne<{ id: string; email: string; full_name: string | null }>(
-    `SELECT u.id, u.email, p.display_name AS full_name
-       FROM auth.users u
-       LEFT JOIN user_profile p ON p.user_id = u.id
-      WHERE lower(u.email) = $1
-      LIMIT 1`,
-    [email.trim().toLowerCase()]
+/** Null when no account has this email. The caller must give the same answer either way. */
+export async function issuePasswordReset(email: string): Promise<{ token: string; email: string } | null> {
+  const account = await queryOne<{ id: string; email: string }>(
+    'select id, email from account where email = $1 and banned_at is null', [normalEmail(email)]
   )
-
-  if (!row) return null
-
-  const expiresAt = new Date(Date.now() + RESET_TTL_MINUTES * 60_000)
-  const token = await issueToken(row.id, 'password_reset', expiresAt)
-
-  return { token, email: row.email, fullName: row.full_name }
+  // Stops somebody from filling a stranger's inbox.
+  if (!account || !(await hit(`reset:${account.id}`, 3, 60 * 60)).allowed) return null
+  return { token: await createLink(account.id, 'reset_password'), email: account.email }
 }
 
-/**
- * Completes a password reset.
- *
- * Every existing session is destroyed, including the attacker's if the reset was
- * triggered because the account was already compromised. That is the entire point
- * of a reset, and it is the step Supabase's flow left to configuration.
- */
-export async function completePasswordReset(
-  token: string,
-  newPassword: string
-): Promise<AuthResult<{ userId: string }>> {
-  if (newPassword.length < 10) return { success: false, error: 'weak_password' }
-
-  const userId = await consumeToken(token, 'password_reset')
-  if (!userId) return { success: false, error: 'invalid_credentials' }
-
-  const hash = await hashPassword(newPassword)
-
-  await query(
-    `UPDATE auth.users
-        SET encrypted_password = $2,
-            password_algorithm = 'scrypt',
-            failed_login_count = 0,
-            locked_until = NULL,
-            updated_at = NOW()
-      WHERE id = $1`,
-    [userId, hash]
-  )
-
-  await query(`DELETE FROM auth.session WHERE user_id = $1`, [userId])
-
-  return { success: true, data: { userId } }
-}
-
-/**
- * Changes the password of a signed-in user.
- *
- * The current password is required even though the session already proves who
- * this is. Session-only authorisation would let anyone who finds an unlocked
- * browser change the password and lock the owner out permanently.
- */
-export async function changePassword(
-  userId: string,
-  currentPassword: string,
-  newPassword: string
-): Promise<AuthResult<null>> {
-  if (newPassword.length < 10) return { success: false, error: 'weak_password' }
-
-  const row = await queryOne<{ encrypted_password: string | null; password_algorithm: PasswordAlgorithm | null }>(
-    `SELECT encrypted_password, password_algorithm FROM auth.users WHERE id = $1`,
-    [userId]
-  )
-  if (!row) return { success: false, error: 'invalid_credentials' }
-
-  // A Google-only account has no password to verify. Requiring one would make it
-  // impossible to ever add a password, so the session alone authorises the first
-  // one. Every subsequent change goes down the verification path below.
-  if (row.encrypted_password !== null) {
-    const { valid } = await verifyPassword(
-      currentPassword,
-      row.encrypted_password,
-      row.password_algorithm ?? 'scrypt'
+/** Sets the new password and logs out every device, including one that someone else may be using. */
+export async function completePasswordReset(token: string, password: string): Promise<{ ok: true; email: string } | Failed> {
+  if (password.length < MIN_PASSWORD_LENGTH) return fail('weak_password')
+  const passwordHash = await hashPassword(password)
+  return transaction(async (client) => {
+    const accountId = await redeemLink(client, token, 'reset_password')
+    if (!accountId) return fail('wrong')
+    const { rows: [before] } = await client.query<{ email: string; verified: boolean }>(
+      'select email, email_verified_at is not null as verified from account where id = $1 for update', [accountId]
     )
-    if (!valid) return { success: false, error: 'invalid_credentials' }
-  }
-
-  const hash = await hashPassword(newPassword)
-  await query(
-    `UPDATE auth.users
-        SET encrypted_password = $2, password_algorithm = 'scrypt', updated_at = NOW()
-      WHERE id = $1`,
-    [userId, hash]
-  )
-
-  return { success: true, data: null }
+    // Opening the link proves the address is theirs.
+    if (!before.verified) await claimUnverified(client, accountId, false)
+    await client.query('update account set password_hash = $2, failed_logins = 0, locked_until = null where id = $1', [accountId, passwordHash])
+    await client.query('delete from session where account_id = $1', [accountId])
+    return { ok: true, email: before.email }
+  })
 }
 
-export async function issueEmailVerification(
-  userId: string
-): Promise<{ token: string; email: string } | null> {
-  const row = await queryOne<{ email: string; email_confirmed_at: Date | null }>(
-    `SELECT email, email_confirmed_at FROM auth.users WHERE id = $1`,
-    [userId]
-  )
-
-  // Already confirmed: nothing to send, and re-issuing would be a free way to
-  // have this server mail an arbitrary address on request.
-  if (!row || row.email_confirmed_at) return null
-
-  const expiresAt = new Date(Date.now() + VERIFY_TTL_HOURS * 3_600_000)
-  const token = await issueToken(userId, 'email_verify', expiresAt)
-
-  return { token, email: row.email }
+/** Null when the address is already confirmed. */
+export async function issueEmailVerification(accountId: string): Promise<{ token: string; email: string } | null> {
+  const account = await queryOne<{ email: string }>('select email from account where id = $1 and email_verified_at is null', [accountId])
+  return account && { token: await createLink(accountId, 'verify_email'), email: account.email }
 }
 
 export async function completeEmailVerification(token: string): Promise<boolean> {
-  const userId = await consumeToken(token, 'email_verify')
-  if (!userId) return false
+  return transaction(async (client) => {
+    const accountId = await redeemLink(client, token, 'verify_email')
+    if (accountId) {
+      await client.query('update account set email_verified_at = coalesce(email_verified_at, now()) where id = $1', [accountId])
+      return true
+    }
+    // Opening the same link again is not a problem worth an error message.
+    const { rows } = await client.query(
+      `select 1 from email_link l join account a on a.id = l.account_id
+        where l.id = $1 and l.purpose = 'verify_email' and l.used_at is not null and a.email_verified_at is not null`,
+      [hashToken(token)]
+    )
+    return rows.length > 0
+  })
+}
 
-  await query(
-    `UPDATE auth.users SET email_confirmed_at = NOW(), updated_at = NOW()
-      WHERE id = $1 AND email_confirmed_at IS NULL`,
-    [userId]
+// ============================================
+// CHANGING THE PASSWORD, AND PROVING WHO YOU ARE
+// ============================================
+
+export async function loginMethods(accountId: string): Promise<{ password: boolean; google: boolean }> {
+  const row = await queryOne<{ password: boolean; google: boolean }>(
+    'select password_hash is not null as password, google_id is not null as google from account where id = $1', [accountId]
   )
+  return row ?? { password: false, google: false }
+}
 
-  return true
+/**
+ * Asked before anything that could lock the owner out, because a session alone may just be an unlocked laptop.
+ * An account that only uses Google has no password, so it types its own email address instead.
+ */
+export async function confirmIdentity(accountId: string, answer: string): Promise<boolean> {
+  const row = await queryOne<{ email: string; password_hash: string | null }>(
+    'select email, password_hash from account where id = $1', [accountId]
+  )
+  if (!row) return false
+  return row.password_hash ? verifyPassword(answer, row.password_hash) : normalEmail(answer) === row.email
+}
+
+/** Also sets the first password of an account that only uses Google. Every other device is logged out. */
+export async function changePassword(
+  accountId: string, current: string, next: string, keepCookie: string | undefined
+): Promise<{ ok: true } | Failed> {
+  if (next.length < MIN_PASSWORD_LENGTH) return fail('weak_password')
+  const { password } = await loginMethods(accountId)
+  if (password && !(await confirmIdentity(accountId, current))) return fail('wrong')
+  await query('update account set password_hash = $2 where id = $1', [accountId, await hashPassword(next)])
+  await query(`delete from email_link where account_id = $1 and purpose = 'reset_password'`, [accountId])
+  await signOutEverywhereElse(accountId, keepCookie)
+  return { ok: true }
 }

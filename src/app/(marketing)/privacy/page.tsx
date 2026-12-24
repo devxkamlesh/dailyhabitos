@@ -13,8 +13,8 @@ export const metadata = pageMeta({
 const SHORT = [
   { icon: Ban, tone: 'pink', text: 'We do not sell your data, and we show no adverts.' },
   { icon: Lock, tone: 'blue', text: 'Journal entries and habits are not public.' },
-  { icon: Download, tone: 'green', text: 'You can export everything as CSV or JSON.' },
-  { icon: UserCheck, tone: 'purple', text: 'You can ask us to correct or delete your data.' },
+  { icon: Download, tone: 'green', text: 'You can download everything in one click.' },
+  { icon: UserCheck, tone: 'purple', text: 'You can delete your account and everything in it yourself.' },
 ] as const
 
 const SECTIONS: LegalSection[] = [
@@ -43,8 +43,8 @@ const SECTIONS: LegalSection[] = [
         <h3>Personal information</h3>
         <ul>
           <li>Email address, for your account and to contact you</li>
-          <li>Name, if you add one</li>
-          <li>Profile picture, if you add one</li>
+          <li>The name you give us, and the avatar you pick</li>
+          <li>Your time zone, so your day ends at your midnight</li>
         </ul>
         <h3>What you put into the app</h3>
         <ul>
@@ -84,7 +84,7 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Data is encrypted on its way between your device and our server</li>
           <li>Passwords are stored only as a scrypt hash, so we cannot read them</li>
-          <li>Sign-ins are kept on the server and can be ended from your settings</li>
+          <li>You can see where you are logged in, and log those devices out</li>
           <li>You can turn on two-step login</li>
         </ul>
       </>
@@ -99,7 +99,6 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Service providers we need to run Habitos, such as hosting, email and analytics</li>
           <li>Legal authorities, when the law requires it</li>
-          <li>Other users, but only what you choose to make public</li>
         </ul>
       </>
     ),
@@ -127,7 +126,7 @@ const SECTIONS: LegalSection[] = [
     title: '7. Cookies',
     body: (
       <p>
-        We use cookies and similar technologies to keep you signed in and to understand how the app is used. The{' '}
+        We use cookies and similar technologies to keep you logged in and to understand how the app is used. The{' '}
         <Link href="/cookies">cookie policy</Link> lists them.
       </p>
     ),

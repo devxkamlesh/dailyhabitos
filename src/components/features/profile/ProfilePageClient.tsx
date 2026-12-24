@@ -1,59 +1,41 @@
 'use client'
 
 import { useState } from 'react'
+import { useAuth } from '@/components/providers/AuthProvider'
 import { api } from '@/lib/api/client'
-import { ProfileHeader } from '@/components/features/profile/ProfileHeader'
-import { ProfileStats } from '@/components/features/profile/ProfileStats'
-import { ActivityHeatmap } from '@/components/features/profile/ActivityHeatmap'
-import { ProfileEditModal } from '@/components/features/profile/ProfileEditModal'
-import type { ActivityHeatmapResponse } from '@/types/api'
-
+import type { Avatar } from '@/lib/avatar'
+import type { ActivityHeatmapResponse, AuthUser } from '@/types/api'
+import { ActivityHeatmap } from './ActivityHeatmap'
+import { ProfileEditModal } from './ProfileEditModal'
+import { ProfileHeader, type ProfileNumbers } from './ProfileHeader'
+import { ProfileStats } from './ProfileStats'
 
 interface ProfilePageClientProps {
-  initialProfile: any
-  initialStats: any
-  initialHeatmap: ActivityHeatmapResponse | null
+  /** Shown until the browser has asked for the account itself. */
+  user: AuthUser
+  stats: ProfileNumbers
+  heatmap: ActivityHeatmapResponse
 }
 
-export function ProfilePageClient({ initialProfile, initialStats, initialHeatmap }: ProfilePageClientProps) {
-  const [profile, setProfile] = useState(initialProfile)
-  const [stats] = useState(initialStats)
-  const [heatmap] = useState(initialHeatmap)
-  const [showEditModal, setShowEditModal] = useState(false)
+export function ProfilePageClient({ user: initialUser, stats, heatmap }: ProfilePageClientProps) {
+  const { user: liveUser, refresh } = useAuth()
+  const user = liveUser ?? initialUser
+  const [editing, setEditing] = useState(false)
 
-  const updateProfile = async (data: any) => {
-    const response = await api.profile.update(data)
-    if (response.success && response.data) {
-      setProfile(response.data)
-      return true
-    }
-    return false
+  /** Returns what went wrong, or nothing when it was saved. */
+  const save = async (changes: { name: string; avatar: Avatar }) => {
+    const { success, error } = await api.settings.update(changes)
+    if (!success) return error ?? 'That could not be saved. Try again.'
+    await refresh()
+    setEditing(false)
   }
 
   return (
     <div className="animate-fade-in space-y-6">
-      {/* Header */}
-      <ProfileHeader
-        profile={profile}
-        stats={stats}
-        onEdit={() => setShowEditModal(true)}
-      />
-
+      <ProfileHeader user={user} stats={stats} onEdit={() => setEditing(true)} />
       <ProfileStats stats={stats} />
       <ActivityHeatmap data={heatmap} />
-
-      {/* Edit Modal */}
-      {showEditModal && (
-        <ProfileEditModal
-          profile={profile}
-          onSave={async (data) => {
-            const success = await updateProfile(data)
-            if (success) setShowEditModal(false)
-            return success
-          }}
-          onClose={() => setShowEditModal(false)}
-        />
-      )}
+      {editing && <ProfileEditModal user={user} onSave={save} onClose={() => setEditing(false)} />}
     </div>
   )
 }

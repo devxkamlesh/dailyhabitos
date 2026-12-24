@@ -10,8 +10,8 @@ test.describe('Public Pages', () => {
     await page.goto('/')
     
     // Check for login/signup links
-    const loginLink = page.getByRole('link', { name: /login|sign in/i })
-    const signupLink = page.getByRole('link', { name: /signup|sign up|get started/i })
+    const loginLink = page.getByRole('link', { name: /log ?in/i }).first()
+    const signupLink = page.getByRole('link', { name: /sign ?up|start free/i }).first()
     
     // At least one should be visible
     const hasAuth = await loginLink.isVisible() || await signupLink.isVisible()

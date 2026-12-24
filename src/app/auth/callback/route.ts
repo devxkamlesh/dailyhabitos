@@ -21,17 +21,19 @@ import {
   googleConfig,
   OAUTH_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
+  OAUTH_TIME_ZONE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   statesMatch,
 } from '@/lib/auth/google'
 import { signInWithGoogle } from '@/lib/auth/service'
-import { sessionCookieName, sessionCookieOptions } from '@/lib/auth/session'
-import { clientIp } from '@/lib/auth/request'
+import { safePath } from '@/lib/auth/safe-path'
+import { setCodeCookie, setSessionCookie } from '@/lib/auth/session'
+import { deviceOf } from '@/lib/auth/request'
 import { logger } from '@/lib/middleware/logging'
 
 /** Clears the three flow cookies. They are single-use whatever the outcome. */
 function clearFlowCookies(response: NextResponse): NextResponse {
-  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, OAUTH_RETURN_COOKIE]) {
+  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, OAUTH_RETURN_COOKIE, OAUTH_TIME_ZONE_COOKIE]) {
     response.cookies.set(name, '', { path: '/', maxAge: 0 })
   }
   return response
@@ -74,35 +76,25 @@ export async function GET(request: NextRequest) {
     const identity = await exchangeCode(config, code, codeVerifier)
     if (!identity) return fail(request, 'google_failed')
 
-    const result = await signInWithGoogle({
-      sub: identity.sub,
-      email: identity.email,
-      emailVerified: identity.emailVerified,
-      name: identity.name,
-      picture: identity.picture,
-      userAgent: request.headers.get('user-agent'),
-      ipAddress: clientIp(request),
-    })
-
-    if (!result.success || !result.data) {
-      // Covers a banned account, an unverified Google address, and an email already
-      // linked to a different Google account. Reported as one generic failure: the
-      // distinctions would tell an attacker which addresses are registered.
-      return fail(request, 'google_denied')
-    }
-
-    const returnTo = request.cookies.get(OAUTH_RETURN_COOKIE)?.value
-    const destination =
-      returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/dashboard'
-
-    const response = NextResponse.redirect(new URL(destination, request.url))
-
-    response.cookies.set(
-      sessionCookieName(),
-      result.data.cookieValue,
-      sessionCookieOptions(new Date(result.data.expiresAt))
+    const result = await signInWithGoogle(
+      {
+        googleId: identity.sub,
+        email: identity.email,
+        emailVerified: identity.emailVerified,
+        name: identity.name,
+        timeZone: request.cookies.get(OAUTH_TIME_ZONE_COOKIE)?.value,
+      },
+      deviceOf(request)
     )
+    // One answer for every reason. The details would tell a stranger which addresses have an account.
+    if (!result.ok) return fail(request, 'google_denied')
 
+    const next = safePath(request.cookies.get(OAUTH_RETURN_COOKIE)?.value)
+    const codePage = new URL('/login/code', request.url)
+    codePage.searchParams.set('redirect', next)
+    const response = NextResponse.redirect(result.needsCode ? codePage : new URL(next, request.url))
+    if (result.needsCode) setCodeCookie(response, result.cookie)
+    else setSessionCookie(response, result.cookie)
     return clearFlowCookies(response)
   } catch (error) {
     logger.error('Google callback failed', error)

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { SessionManagementCard } from '@/components/features/settings/SessionManagementCard'
+import type { ActiveSession } from '@/lib/auth/service'
+import { describeBrowser } from '@/lib/describe-browser'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -9,11 +10,15 @@ import { Search } from 'lucide-react'
 
 export default function AdminSessionsPage() {
   const [userId, setUserId] = useState('')
-  const [searchedUserId, setSearchedUserId] = useState('')
+  const [sessions, setSessions] = useState<ActiveSession[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSearchedUserId(userId)
+  const load = async (method: 'GET' | 'DELETE') => {
+    const result = await fetch(`/api/admin/sessions?userId=${encodeURIComponent(userId.trim())}`, { method })
+      .then((response) => response.json())
+      .catch(() => ({ success: false, error: 'Could not reach the server' }))
+    setSessions(result.success ? result.data.sessions : null)
+    setError(result.success ? null : result.error)
   }
 
   return (
@@ -21,7 +26,7 @@ export default function AdminSessionsPage() {
       <div>
         <h1 className="text-3xl font-bold text-foreground mb-2">Session Management</h1>
         <p className="text-foreground-muted">
-          View and manage user sessions (Super Admin only)
+          See where somebody is logged in, and log them out. Owners only.
         </p>
       </div>
 
@@ -31,11 +36,11 @@ export default function AdminSessionsPage() {
           <CardTitle>Search User Sessions</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSearch} className="flex gap-3">
+          <form onSubmit={(event) => { event.preventDefault(); void load('GET') }} className="flex gap-3">
             <Input
               placeholder="Enter User ID (UUID)"
               value={userId}
-              onChange={(e) => setUserId(e.target.value)}
+              onChange={(e) => { setUserId(e.target.value); setSessions(null) }}
               className="flex-1"
             />
             <Button type="submit" disabled={!userId}>
@@ -44,23 +49,23 @@ export default function AdminSessionsPage() {
             </Button>
           </form>
           <p className="text-xs text-foreground-muted mt-2">
-            💡 Tip: You can find user IDs in the Users admin panel
+            User IDs are on the Users page.
           </p>
         </CardContent>
       </Card>
 
-      {/* Sessions Display */}
-      {searchedUserId && (
-        <SessionManagementCard userId={searchedUserId} showUserInfo />
-      )}
-
-      {!searchedUserId && (
+      {error && <p role="alert" className="text-sm text-accent-error">{error}</p>}
+      {sessions && (
         <Card>
-          <CardContent className="text-center py-12">
-            <Search className="mx-auto h-12 w-12 text-foreground-muted mb-3" />
-            <p className="text-foreground-muted">
-              Enter a user ID above to view their active sessions
-            </p>
+          <CardContent className="space-y-4 py-6">
+            {sessions.length === 0 && <p className="text-foreground-muted">Not logged in anywhere.</p>}
+            {sessions.map((session) => (
+              <div key={session.id} className="border-b border-border pb-3 text-sm last:border-0">
+                <p className="font-medium text-foreground">{describeBrowser(session.userAgent).name}</p>
+                <p className="text-foreground-muted">{session.ip ?? 'No address'}, last used {new Date(session.lastSeenAt).toLocaleString('en-GB')}</p>
+              </div>
+            ))}
+            {sessions.length > 0 && <Button onClick={() => load('DELETE')}>Log out everywhere</Button>}
           </CardContent>
         </Card>
       )}

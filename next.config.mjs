@@ -166,6 +166,7 @@ const nextConfig = {
         destination: '/analytics',
         permanent: false,
       },
+      { source: '/settings/security', destination: '/settings?section=security', permanent: false },
       {
         // Not permanent: the page comes back if paid plans do.
         source: '/pricing',

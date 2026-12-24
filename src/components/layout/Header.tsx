@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { Logo } from '@/components/shared/Logo'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
@@ -28,9 +27,8 @@ const mobileNavItems = [
 
 export function Header() {
   const [showMobileNav, setShowMobileNav] = useState(false)
-  const { enabledRoutes, managedRoutes } = useSidebarFeatures()
   const router = useRouter()
-    const { signOut } = useAuth()
+  const { signOut } = useAuth()
 
   const handleLogout = async () => {
     // Goes through the provider rather than the raw API call, so the shared auth
@@ -45,11 +43,6 @@ export function Header() {
     const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true })
     document.dispatchEvent(event)
   }
-
-  const visibleNavItems = mobileNavItems.filter((item) => {
-    if (!managedRoutes.has(item.href)) return true
-    return enabledRoutes.has(item.href)
-  })
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background/80 backdrop-blur-xl px-4 md:px-6">
@@ -95,7 +88,7 @@ export function Header() {
               </button>
             </div>
             <div className="scrollbar-slim max-h-[calc(100vh-56px)] overflow-y-auto p-3 space-y-0.5 bg-background">
-              {visibleNavItems.map((item) => {
+              {mobileNavItems.map((item) => {
                 const Icon = item.icon
                 return (
                   <Link key={item.href} href={item.href} onClick={() => setShowMobileNav(false)}

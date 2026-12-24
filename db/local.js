@@ -17,8 +17,8 @@ async function startLocalDatabase({ dataDir, port = 0 }) {
   const db = await PGlite.create(dataDir)
   const server = new PGLiteSocketServer({ db, port, host: '127.0.0.1', maxConnections: 20 })
   await server.start()
-  const url = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`
-  const client = new Client({ connectionString: url.replace('?sslmode=disable', ''), ssl: false })
+  const url = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable&pool_max=1`
+  const client = new Client({ connectionString: url.split('?')[0], ssl: false })
   await client.connect()
   const applied = await migrate(client)
   await client.end()

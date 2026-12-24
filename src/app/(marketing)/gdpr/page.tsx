@@ -18,8 +18,8 @@ const RIGHTS = [
 ]
 
 const DATA = [
-  ['Account', 'Email, username, password (hashed)', 'Signing in'],
-  ['Profile', 'Display name, avatar, bio', 'Personalization'],
+  ['Account', 'Email, name, time zone, password (hashed)', 'Logging in, and knowing when your day ends'],
+  ['Profile', 'Avatar, theme and other settings', 'Showing the app the way you like it'],
   ['App', 'Habits, completions, streaks, journal entries, moods, focus sessions', 'Providing the service'],
   ['Technical', 'IP address, device info, logs', 'Security and analytics'],
 ]
@@ -56,11 +56,11 @@ const SECTIONS: LegalSection[] = [
       <>
         <h3>Export your data</h3>
         <p>
-          Open <Link href="/settings">Settings</Link>, choose Data &amp; Privacy, then Export Data. You get a JSON or CSV file.
+          Open <Link href="/settings">Settings</Link>, choose Data &amp; Privacy, then the file you want. JSON has everything, and CSV opens in a spreadsheet.
         </p>
         <h3>Delete your account</h3>
         <p>
-          Open <Link href="/settings">Settings</Link>, choose Data &amp; Privacy, then Delete Account. This cannot be undone.
+          Open <Link href="/settings">Settings</Link>, choose Data &amp; Privacy, then Delete my account. You have 7 days to change your mind. After that it cannot be undone.
         </p>
         <h3>Anything else</h3>
         <p>Write to <MailTo address="privacy@dailyhabitos.online" /> and tell us what you need.</p>
@@ -101,8 +101,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         We keep your personal data only for as long as we need it to provide the service and for the purposes in our{' '}
-        <Link href="/privacy">privacy policy</Link>. When you delete your account, we permanently delete your data within 30
-        days, except where the law requires us to keep certain information.
+        <Link href="/privacy">privacy policy</Link>. When you delete your account, you have 7 days to change your mind. Then we
+        delete your data, and it is gone from our backups within 30 days, except where the law requires us to keep certain information.
       </p>
     ),
   },

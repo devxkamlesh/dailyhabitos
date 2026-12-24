@@ -6,14 +6,6 @@ import { Mail, MailCheck } from 'lucide-react'
 import { AuthAlert, AuthField, AuthHeading, AuthSubmit } from '@/components/features/auth'
 import { api } from '@/lib/api/client'
 
-/**
- * Request a password reset link.
- *
- * The confirmation screen is shown whether or not the address has an account,
- * because the endpoint answers identically in both cases. Reporting "no such
- * account" here would be friendlier and would also hand anyone a way to test which
- * email addresses are registered.
- */
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
@@ -27,7 +19,6 @@ export default function ForgotPasswordPage() {
 
     const result = await api.auth.resetPassword(email)
 
-    // Only transport failures and rate limiting surface as errors here.
     if (!result.success) {
       setError(result.error ?? 'Could not send the reset link. Try again shortly.')
       setPending(false)
@@ -49,8 +40,8 @@ export default function ForgotPasswordPage() {
           title="Check your inbox"
           subtitle={
             <>
-              If an account exists for <span className="font-medium text-foreground">{email}</span>, a
-              reset link is on its way.
+              If <span className="font-medium text-foreground">{email}</span> has an account, a link is on
+              its way.
             </>
           }
         />
@@ -60,7 +51,7 @@ export default function ForgotPasswordPage() {
           <ol className="list-inside list-decimal space-y-1.5 text-sm text-foreground-muted">
             <li>Open the email and follow the link.</li>
             <li>Choose a new password.</li>
-            <li>Sign in again.</li>
+            <li>Log in with it.</li>
           </ol>
           <p className="text-xs text-foreground-muted">
             The link expires in 30 minutes and works once. Nothing yet? Check your spam folder.
@@ -82,7 +73,7 @@ export default function ForgotPasswordPage() {
             href="/login"
             className="flex-1 rounded-xl bg-primary py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
           >
-            Back to sign in
+            Back to login
           </Link>
         </div>
       </div>
@@ -95,7 +86,7 @@ export default function ForgotPasswordPage() {
         title="Reset your password"
         subtitle="Enter the email on your account and we'll send you a link."
         backTo="/login"
-        backLabel="Back to sign in"
+        backLabel="Back to login"
       />
 
       {error && <AuthAlert tone="error">{error}</AuthAlert>}

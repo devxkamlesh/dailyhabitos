@@ -1,36 +1,18 @@
-/**
- * GET /api/auth/me - the current user, or null
- *
- * Answers 200 with `data: null` when signed out rather than 401: the client uses
- * this to decide what to render, and "not signed in" is a normal state, not an
- * error worth logging.
- */
+/** GET /api/auth/me: the logged-in person, or null. Being logged out is not an error. */
+
+import { validateSession } from '@/lib/auth/service'
+import { renewSessionCookie, setSessionCookie } from '@/lib/auth/session'
+import { isDatabaseConfigured } from '@/lib/db/pg'
+import { ok, problem, publicRoute } from '@/lib/middleware/account-route'
 
 export const dynamic = 'force-dynamic'
 
-import { NextRequest, NextResponse } from 'next/server'
-import { validateSession } from '@/lib/auth/service'
-import { sessionCookieName } from '@/lib/auth/session'
-import { isDatabaseConfigured } from '@/lib/db/pg'
-import { logger } from '@/lib/middleware/logging'
-
-export async function GET(request: NextRequest) {
-  if (!isDatabaseConfigured()) {
-    return NextResponse.json(
-      { success: false, error: 'Database not configured' },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } }
-    )
-  }
-
-  try {
-    const user = await validateSession(request.cookies.get(sessionCookieName())?.value)
-
-    return NextResponse.json(
-      { success: true, data: user },
-      { headers: { 'Cache-Control': 'no-store' } }
-    )
-  } catch (error) {
-    logger.error('Session lookup error', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
-  }
-}
+export const GET = publicRoute({ limit: 'api' }, async ({ cookie }) => {
+  if (!isDatabaseConfigured()) return problem('Accounts are not set up on this server yet.', 503)
+  const user = await validateSession(cookie)
+  const response = ok(user)
+  // Every page load asks this, so it is where a session in daily use gets its 30 days back.
+  const renewed = user && cookie ? renewSessionCookie(cookie) : null
+  if (renewed) setSessionCookie(response, renewed)
+  return response
+})

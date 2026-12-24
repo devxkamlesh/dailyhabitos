@@ -1,29 +1,16 @@
-import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/db/server'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { getCurrentUser } from '@/lib/auth/server'
 import { ProfilePageClient } from '@/components/features/profile'
 import { badgesFor } from '@/lib/badges'
-import { User } from 'lucide-react'
 
-// Server-side data fetching
-async function getProfileData() {
+export const metadata = { title: 'Profile' }
+
+/** The numbers and the year. They still read the old habit tables, so they stay empty until habits move (phase 4). */
+async function habitNumbers(user: { id: string }) {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  // V2: Fetch all profile data in parallel
-  const [userResult, profileResult, completionsResult, habitsResult] = await Promise.all([
-    supabase
-      .from('user')
-      .select('id, email, created_at')
-      .eq('id', user.id)
-      .single(),
-    supabase
-      .from('user_profile')
-      .select('*')
-      .eq('user_id', user.id)
-      .single(),
+  const [completionsResult, habitsResult] = await Promise.all([
     supabase
       .from('habit_completion')
       .select('id', { count: 'exact', head: true })
@@ -143,41 +130,11 @@ async function getProfileData() {
     current_streak: stats.current_streak,
   }
 
-  // V2: Merge user and profile data
-  const profile = {
-    id: userResult.data?.id,
-    email: userResult.data?.email,
-    created_at: userResult.data?.created_at,
-    ...profileResult.data,
-  }
-
-  return {
-    profile,
-    stats,
-    heatmap: heatmapResponse,
-  }
+  return { stats, heatmap: heatmapResponse }
 }
 
 export default async function ProfilePage() {
-  const data = await getProfileData()
-
-  if (!data || !data.profile) {
-    return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <User size={48} className="mx-auto mb-4 text-foreground-muted" />
-        <h2 className="text-xl font-semibold">Profile not found</h2>
-        <p className="text-foreground-muted">Please log in to view your profile</p>
-      </div>
-    )
-  }
-
-  return (
-    <Suspense fallback={<div className="flex h-64 items-center justify-center"><LoadingSpinner /></div>}>
-      <ProfilePageClient 
-        initialProfile={data.profile} 
-        initialStats={data.stats} 
-        initialHeatmap={data.heatmap} 
-      />
-    </Suspense>
-  )
+  const user = await getCurrentUser()
+  if (!user) redirect('/auth/expired?next=/profile')
+  return <ProfilePageClient user={user} {...await habitNumbers(user)} />
 }

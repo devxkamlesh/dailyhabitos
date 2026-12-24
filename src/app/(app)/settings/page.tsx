@@ -1,78 +1,22 @@
-import { Suspense } from 'react'
-import { createClient } from '@/lib/db/server'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { redirect } from 'next/navigation'
 import { SettingsPageClient } from '@/components/features/settings'
+import { getCurrentUser } from '@/lib/auth/server'
+import { loginMethods } from '@/lib/auth/service'
+import { twoStepStatus } from '@/lib/auth/two-step'
+import { queryOne } from '@/lib/db/pg'
 
-// Server-side data fetching
-async function getSettingsData() {
-  const supabase = await createClient()
+export const metadata = { title: 'Settings' }
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
+  const user = await getCurrentUser()
+  if (!user) redirect('/auth/expired?next=/settings')
 
-  // V2: Fetch settings, profile, and deletion request in parallel
-  const [settingsResult, userResult, profileResult, deletionResult] = await Promise.all([
-    supabase
-      .from('user_setting')
-      .select('*')
-      .eq('user_id', user.id)
-      .single(),
-    supabase
-      .from('user')
-      .select('id, email, created_at')
-      .eq('id', user.id)
-      .single(),
-    supabase
-      .from('user_profile')
-      .select('full_name, username, avatar_url, avatar_config')
-      .eq('user_id', user.id)
-      .single(),
-    supabase
-      .from('account_deletion_requests')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('status', 'pending')
-      .maybeSingle(),
+  const [{ section }, methods, twoStep, profile] = await Promise.all([
+    searchParams,
+    loginMethods(user.id),
+    twoStepStatus(user.id),
+    queryOne<{ sound: boolean }>('select sound from profile where account_id = $1', [user.id]),
   ])
 
-  return {
-    settings: settingsResult.data || {
-      theme: 'system',
-      timezone: 'UTC',
-      sound_effects: true,
-      notification_settings: {},
-    },
-    accountInfo: {
-      id: userResult.data?.id,
-      email: user.email,
-      name: profileResult.data?.full_name,
-      display_name: profileResult.data?.full_name,
-      avatar_url: profileResult.data?.avatar_url,
-      avatar_config: profileResult.data?.avatar_config,
-      created_at: userResult.data?.created_at,
-    },
-    deletionRequest: deletionResult.data,
-  }
-}
-
-export default async function SettingsPage() {
-  const data = await getSettingsData()
-
-  if (!data) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <p className="text-foreground-muted">Please log in to access settings</p>
-      </div>
-    )
-  }
-
-  return (
-    <Suspense fallback={<div className="flex h-64 items-center justify-center"><LoadingSpinner /></div>}>
-      <SettingsPageClient 
-        initialSettings={data.settings}
-        initialAccountInfo={data.accountInfo}
-        initialDeletionRequest={data.deletionRequest}
-      />
-    </Suspense>
-  )
+  return <SettingsPageClient user={user} section={section} sound={profile?.sound ?? true} methods={methods} twoStep={twoStep} />
 }

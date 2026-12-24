@@ -72,7 +72,7 @@ const REST = [
   ['Light and dark', 'Or let it follow your phone.'],
   ['Export', 'All your data as CSV or JSON.'],
   ['Two-step login', 'With any authenticator app.'],
-  ['Google sign-in', 'If you would rather not have another password.'],
+  ['Google login', 'If you would rather not have another password.'],
   ['Every screen size', 'Phone, tablet and computer, in the browser.'],
   ['Printable tracker', 'An A4 PDF for the fridge, no account needed.'],
 ]

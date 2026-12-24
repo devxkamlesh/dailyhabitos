@@ -1,5 +1,5 @@
 import webpush from 'web-push'
-import { Resend } from 'resend'
+import { sendEmail } from '@/lib/email'
 import { createServiceClient } from '@/lib/db/server'
 
 // Initialize VAPID
@@ -10,8 +10,6 @@ if (process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
     process.env.VAPID_PRIVATE_KEY
   )
 }
-
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 export interface NotificationPayload {
   title: string
@@ -51,45 +49,7 @@ export async function sendPushNotification(
   }
 }
 
-// Send email notification
-export async function sendEmailNotification(
-  to: string,
-  subject: string,
-  html: string
-): Promise<{ success: boolean; error?: string }> {
-  if (!resend) {
-    console.warn('Resend not configured, skipping email')
-    return { success: false, error: 'Email not configured' }
-  }
-  
-  try {
-    // Use onboarding@resend.dev for testing, or your verified domain
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Habitos <onboarding@resend.dev>'
-    
-    console.log('[Email] Sending email:', { to, subject, from: fromEmail })
-    
-    const result = await resend.emails.send({
-      from: fromEmail,
-      to,
-      subject,
-      html
-    })
-    
-    console.log('[Email] Send result:', result)
-    
-    if (result.error) {
-      console.error('[Email] Resend error:', result.error)
-      return { success: false, error: result.error.message || 'Failed to send email' }
-    }
-    
-    console.log('[Email] Email sent successfully, ID:', result.data?.id)
-    return { success: true }
-  } catch (error: any) {
-    console.error('[Email] Exception:', error.message)
-    return { success: false, error: error.message }
-  }
-}
-
+export const sendEmailNotification = (to: string, subject: string, html: string) => sendEmail({ to, subject, html })
 
 // Send notification to a user (handles both push and email)
 export async function sendNotificationToUser(

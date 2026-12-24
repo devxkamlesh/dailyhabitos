@@ -3,6 +3,8 @@
  * Following HABITOS_MASTER_ARCHITECTURE.md - Section 11.3 API Contracts
  */
 
+import type { Avatar } from '@/lib/avatar'
+
 // ============================================
 // COMMON RESPONSE TYPES
 // ============================================
@@ -27,12 +29,16 @@ export interface ApiResponse<T> {
 export interface AuthUser {
   id: string
   email: string
-  fullName: string | null
-  avatarUrl: string | null
+  fullName: string
+  /** Null until they choose one. */
+  avatar: Avatar | null
+  timeZone: string
+  theme: 'light' | 'dark' | 'system'
   isAdmin: boolean
-  isBanned: boolean
   emailVerified: boolean
   createdAt: string
+  /** When the account will be deleted, if they asked for that. */
+  deleteAt: string | null
 }
 
 // ============================================
@@ -147,50 +153,6 @@ export interface HabitLogResponse {
 // ============================================
 // PROFILE TYPES
 // ============================================
-
-export interface UpdateProfileRequest {
-  username?: string
-  display_name?: string
-  fullName?: string
-  bio?: string
-  avatarUrl?: string
-  timezone?: string
-  social_links?: {
-    twitter?: string
-    instagram?: string
-    linkedin?: string
-    github?: string
-  }
-  profile_theme?: string
-  pinned_habits?: string[]
-}
-
-export interface ProfileResponse {
-  id: string
-  email: string
-  username: string | null
-  display_name: string | null
-  fullName: string | null
-  bio: string | null
-  avatarUrl: string | null
-  avatar_url: string | null
-  timezone: string | null
-  social_links: {
-    twitter?: string
-    instagram?: string
-    linkedin?: string
-    github?: string
-  } | null
-  avatar_config?: {
-    style: string
-    seed: string
-  } | null
-  profile_theme: string | null
-  pinned_habits: string[] | null
-  createdAt: string
-  created_at: string
-  updatedAt: string
-}
 
 export interface ActivityHeatmapResponse {
   data: Array<{

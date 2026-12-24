@@ -32,6 +32,12 @@ export default [
   },
 
   {
+    // Started by Node as they are, without a build step.
+    files: ['tests/e2e/*.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+
+  {
     // Carried over from .eslintrc.json unchanged. These are warnings rather than
     // errors on purpose: the codebase predates the config, and turning them into
     // errors would make CI red on ~200 files that have nothing to do with the

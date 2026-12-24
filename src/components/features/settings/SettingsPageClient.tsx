@@ -1,311 +1,169 @@
 'use client'
 
-import { useState } from 'react'
-import { api } from '@/lib/api/client'
-import { 
-  Settings, 
-  User, 
-  Bell, 
-  Shield, 
-  Database, 
-  Palette,
-  Globe,
-  Volume2,
-  ChevronRight,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ChevronRight, Database, Mail, Palette, Settings, Shield, User, UserRound } from 'lucide-react'
+import { useAuth } from '@/components/providers/AuthProvider'
+import { useTheme } from '@/components/providers/ThemeProvider'
 import { UserAvatar } from '@/components/shared/UserAvatar'
-import {
-  ThemeSettings,
-  NotificationSettings,
-  TimezoneSettings,
-  SoundSettings,
-  PasswordChange,
-  DataExport,
-  SessionManagement,
-  AccountDeletion,
-} from '@/components/features/settings'
+import { api } from '@/lib/api/client'
+import type { AuthUser } from '@/types/api'
+import { AccountDeletion } from './AccountDeletion'
+import { DataExport } from './DataExport'
+import { DeviceSettings } from './DeviceSettings'
+import { PasswordSettings } from './PasswordSettings'
+import { PLAIN_BUTTON, Result, SettingBlock } from './SettingBlock'
+import { SoundSettings } from './SoundSettings'
+import { ThemeSettings } from './ThemeSettings'
+import { TimeZoneSettings } from './TimeZoneSettings'
+import { TwoStepSettings } from './TwoStepSettings'
 
-type SettingsSection = 'profile' | 'appearance' | 'notifications' | 'security' | 'data'
+const SECTIONS = [
+  { id: 'profile', label: 'Profile & account', icon: User, text: 'Name, email and time zone' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, text: 'Theme and sounds' },
+  { id: 'security', label: 'Security', icon: Shield, text: 'Password, two-step login and devices' },
+  { id: 'data', label: 'Data & privacy', icon: Database, text: 'Download or delete everything' },
+] as const
+type Section = (typeof SECTIONS)[number]['id']
+const find = (section: string | undefined) => SECTIONS.find(({ id }) => id === section)
 
 interface SettingsPageClientProps {
-  initialSettings: any
-  initialAccountInfo: any
-  initialDeletionRequest: any
+  /** Shown until the browser has asked for the account itself. */
+  user: AuthUser
+  section: string | undefined
+  sound: boolean
+  methods: { password: boolean; google: boolean }
+  twoStep: { on: boolean; backupCodesLeft: number }
 }
 
-export function SettingsPageClient({
-  initialSettings,
-  initialAccountInfo,
-  initialDeletionRequest,
-}: SettingsPageClientProps) {
-  const [settings, setSettings] = useState(initialSettings)
-  const [accountInfo] = useState(initialAccountInfo)
-  const [deletionRequest, setDeletionRequest] = useState(initialDeletionRequest)
-  const [sessions, setSessions] = useState<any[]>([])
-  const [activeSection, setActiveSection] = useState<SettingsSection>('profile')
+export function SettingsPageClient({ user: initialUser, section, ...initial }: SettingsPageClientProps) {
+  const { user: liveUser, refresh } = useAuth()
+  const user = liveUser ?? initialUser
+  const { theme, setTheme } = useTheme()
+  const [active, setActive] = useState<Section>(find(section)?.id ?? 'profile')
+  const [sound, setSound] = useState(initial.sound)
+  const [methods, setMethods] = useState(initial.methods)
+  const [twoStep, setTwoStep] = useState(initial.twoStep)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const updateSettings = async (updates: any) => {
+  // For a link such as /settings?section=data that is followed while this page is already open.
+  useEffect(() => {
+    const next = find(section)
+    if (next) setActive(next.id)
+  }, [section])
+
+  const update = async (changes: Parameters<typeof api.settings.update>[0]) => {
     setSaving(true)
-    const response = await api.settings.update(updates)
+    const result = await api.settings.update(changes)
+    if (result.success) {
+      if (changes.sound !== undefined) setSound(changes.sound)
+      await refresh()
+    }
+    setError(result.success ? null : result.error ?? 'That could not be saved. Try again.')
     setSaving(false)
-    if (response.success) {
-      setSettings((prev: any) => ({ ...prev, ...updates }))
-      return true
-    }
-    return false
   }
 
-  const fetchSessions = async () => {
-    const response = await api.settings.getSessions()
-    if (response.success && response.data) {
-      const data = response.data as { sessions?: any[] }
-      setSessions(data.sessions || [])
-    }
-  }
-
-  const revokeSession = async (sessionId: string) => {
-    const response = await api.settings.revokeSession(sessionId)
-    if (response.success) {
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId))
-      return true
-    }
-    return false
-  }
-
-  const revokeAllSessions = async () => {
-    const response = await api.settings.revokeAllSessions()
-    if (response.success) {
-      setSessions([])
-      return true
-    }
-    return false
-  }
-
-  const changePassword = async (currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> => {
-    // currentPassword was previously accepted and thrown away, which is why the
-    // endpoint never verified it. It is now sent and checked server-side.
-    const response = await api.settings.changePassword(currentPassword, newPassword, newPassword)
-    if (response.success) {
-      return { success: true }
-    }
-    return { success: false, error: response.error || 'Failed to change password' }
-  }
-
-  const exportData = async (exportType: 'habits' | 'journal' | 'all', format: 'json' | 'csv'): Promise<object | null> => {
-    const response = await api.settings.exportData(exportType, format)
-    return response.success && response.data ? response.data : null
-  }
-
-  const requestDeletion = async (reason?: string) => {
-    const response = await api.settings.requestDeletion(reason)
-    if (response.success && response.data) {
-      setDeletionRequest(response.data)
-      return true
-    }
-    return false
-  }
-
-  const cancelDeletion = async () => {
-    const response = await api.settings.cancelDeletion()
-    if (response.success) {
-      setDeletionRequest(null)
-      return true
-    }
-    return false
-  }
-
-  const menuItems = [
-    { id: 'profile' as const, label: 'Profile & Account', icon: User, description: 'Your personal information' },
-    { id: 'appearance' as const, label: 'Appearance', icon: Palette, description: 'Theme, sounds & display' },
-    { id: 'notifications' as const, label: 'Notifications', icon: Bell, description: 'Push, email & alerts' },
-    { id: 'security' as const, label: 'Security', icon: Shield, description: 'Password & sessions', link: '/settings/security' },
-    { id: 'data' as const, label: 'Data & Privacy', icon: Database, description: 'Export & delete account' },
-  ]
-
-  const memberSince = accountInfo?.created_at 
-    ? new Date(accountInfo.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-    : ''
+  const current = find(active)!
 
   return (
-    <div className="animate-fade-in min-h-screen">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
-            <Settings size={24} className="text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-            <p className="text-sm text-foreground-muted">Manage your account preferences</p>
-          </div>
+    <div className="animate-fade-in">
+      <div className="mb-8 flex items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
+          <Settings size={24} className="text-primary" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Settings</h1>
+          <p className="text-sm text-foreground-muted">Manage your account</p>
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Sidebar Navigation */}
-        <div className="lg:w-72 flex-shrink-0">
-          {/* User Card */}
-          <div className="rounded-2xl border border-border bg-gradient-to-br from-card to-card/50 p-5 mb-4">
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <UserAvatar
-                  userId={accountInfo?.id}
-                  email={accountInfo?.email}
-                  displayName={accountInfo?.name}
-                  avatarConfig={accountInfo?.avatar_config}
-                  size={56}
-                  showOnline
-                  isOnline
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="font-semibold text-foreground truncate">{accountInfo?.name || 'User'}</h2>
-                <p className="text-xs text-foreground-muted truncate">{accountInfo?.email}</p>
-              </div>
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="shrink-0 lg:w-72">
+          <div className="mb-4 flex items-center gap-4 rounded-2xl border border-border bg-gradient-to-br from-card to-card/50 p-5">
+            <UserAvatar userId={user.id} avatar={user.avatar} size={56} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-foreground">{user.fullName}</p>
+              <p className="truncate text-sm text-foreground-muted">{user.email}</p>
             </div>
-            
-            {memberSince && (
-              <p className="mt-4 border-t border-border/50 pt-4 text-xs text-foreground-muted">Joined {memberSince}</p>
-            )}
           </div>
 
-          {/* Navigation Menu */}
-          <nav className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon
-              const isActive = activeSection === item.id
-              
-              // If item has a link, render as Link component
-              if (item.link) {
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.link}
-                    className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all ${
-                      isActive
-                        ? 'bg-primary/10 border border-primary/20'
-                        : 'hover:bg-surface border border-transparent'
-                    }`}
-                  >
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                      isActive ? 'bg-primary text-white' : 'bg-surface text-foreground-muted'
-                    }`}>
-                      <Icon size={18} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-foreground-muted truncate">{item.description}</p>
-                    </div>
-                    <ChevronRight size={16} className={`${isActive ? 'text-primary' : 'text-foreground-muted/50'}`} />
-                  </Link>
-                )
-              }
-              
-              // Otherwise render as button
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-all ${
-                    isActive
-                      ? 'bg-primary/10 border border-primary/20'
-                      : 'hover:bg-surface border border-transparent'
-                  }`}
-                >
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                    isActive ? 'bg-primary text-white' : 'bg-surface text-foreground-muted'
-                  }`}>
-                    <Icon size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                      {item.label}
-                    </p>
-                    <p className="text-xs text-foreground-muted truncate">{item.description}</p>
-                  </div>
-                  <ChevronRight size={16} className={`${isActive ? 'text-primary' : 'text-foreground-muted/50'}`} />
-                </button>
-              )
-            })}
+          <nav aria-label="Settings" className="space-y-1">
+            {SECTIONS.map(({ id, label, icon: Icon, text }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActive(id)
+                  setError(null)
+                  // Keeps the address right for the back button and for sharing, without loading the page again.
+                  window.history.replaceState(null, '', `/settings?section=${id}`)
+                }}
+                aria-current={active === id ? 'page' : undefined}
+                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  active === id ? 'border-primary/20 bg-primary/10' : 'border-transparent hover:bg-surface'
+                }`}
+              >
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${active === id ? 'bg-primary text-white' : 'bg-surface text-foreground-muted'}`}>
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm font-medium ${active === id ? 'text-primary' : 'text-foreground'}`}>{label}</span>
+                  <span className="block truncate text-xs text-foreground-muted">{text}</span>
+                </span>
+                <ChevronRight size={16} className={active === id ? 'text-primary' : 'text-foreground-muted/50'} aria-hidden="true" />
+              </button>
+            ))}
           </nav>
         </div>
 
-        {/* Main Content */}
-        <div className="flex-1 min-w-0">
-          <div className="rounded-2xl border border-border bg-card p-6">
-            {/* Section Header */}
-            <div className="mb-6 pb-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">
-                {menuItems.find(m => m.id === activeSection)?.label}
-              </h2>
-              <p className="text-sm text-foreground-muted">
-                {menuItems.find(m => m.id === activeSection)?.description}
-              </p>
-            </div>
+        <div className="min-w-0 flex-1 rounded-2xl border border-border bg-card p-6">
+          <div className="mb-6 border-b border-border pb-4">
+            <h2 className="text-lg font-semibold text-foreground">{current.label}</h2>
+            <p className="text-sm text-foreground-muted">{current.text}</p>
+          </div>
 
-            {/* Content */}
-            <div className="space-y-6">
-              {activeSection === 'profile' && (
-                <ProfileSection accountInfo={accountInfo} />
-              )}
+          <div className="space-y-6">
+            <Result error={error} />
 
-              {activeSection === 'appearance' && (
-                <>
-                  <ThemeSettings
-                    theme={settings?.theme || 'system'}
-                    onUpdate={(theme: string) => updateSettings({ theme })}
-                    saving={saving}
-                  />
-                  <TimezoneSettings
-                    timezone={settings?.timezone || 'UTC'}
-                    onUpdate={(timezone: string) => updateSettings({ timezone })}
-                    saving={saving}
-                  />
-                  <SoundSettings
-                    enabled={settings?.sound_effects ?? true}
-                    onUpdate={(sound_effects: boolean) => updateSettings({ sound_effects })}
-                    saving={saving}
-                  />
-                </>
-              )}
+            {active === 'profile' && (
+              <>
+                <SettingBlock icon={UserRound} tone="blue" title={user.fullName} text="Your name and picture. Only you can see them.">
+                  <Link href="/profile" className={PLAIN_BUTTON}>Edit profile</Link>
+                </SettingBlock>
+                <EmailSettings user={user} google={methods.google} />
+                <TimeZoneSettings timeZone={user.timeZone} saving={saving} onChange={(timeZone) => update({ timeZone })} />
+              </>
+            )}
 
-              {activeSection === 'notifications' && (
-                <NotificationSettings
-                  settings={settings?.notification_settings}
-                  onUpdate={(notification_settings) => updateSettings({ notification_settings: notification_settings as any })}
+            {active === 'appearance' && (
+              <>
+                <ThemeSettings
+                  theme={theme}
                   saving={saving}
+                  onUpdate={(next) => {
+                    setTheme(next)
+                    void update({ theme: next })
+                  }}
                 />
-              )}
+                <SoundSettings enabled={sound} saving={saving} onUpdate={(next) => update({ sound: next })} />
+              </>
+            )}
 
-              {activeSection === 'security' && (
-                <>
-                  <PasswordChange onChangePassword={changePassword} saving={saving} />
-                  <SessionManagement
-                    sessions={sessions}
-                    onFetchSessions={fetchSessions}
-                    onRevokeSession={revokeSession}
-                    onRevokeAll={revokeAllSessions}
-                  />
-                </>
-              )}
+            {active === 'security' && (
+              <>
+                <PasswordSettings hasPassword={methods.password} onChanged={() => setMethods({ ...methods, password: true })} />
+                <TwoStepSettings {...twoStep} hasPassword={methods.password} onChanged={setTwoStep} />
+                <DeviceSettings />
+              </>
+            )}
 
-              {activeSection === 'data' && (
-                <>
-                  <DataExport
-                    onExport={exportData}
-                  />
-                  <AccountDeletion
-                    deletionRequest={deletionRequest}
-                    onRequestDeletion={requestDeletion}
-                    onCancelDeletion={cancelDeletion}
-                  />
-                </>
-              )}
-            </div>
+            {active === 'data' && (
+              <>
+                <DataExport />
+                <AccountDeletion user={user} hasPassword={methods.password} onChanged={refresh} />
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -313,54 +171,28 @@ export function SettingsPageClient({
   )
 }
 
-// Profile Section Component
-function ProfileSection({ accountInfo }: { accountInfo: any }) {
+function EmailSettings({ user, google }: { user: AuthUser; google: boolean }) {
+  const [sending, setSending] = useState(false)
+  const [result, setResult] = useState<{ error?: string; done?: string }>({})
+
+  const send = async () => {
+    setSending(true)
+    const { success, data, error } = await api.auth.resendVerification()
+    setSending(false)
+    setResult(success ? { done: data?.message } : { error })
+  }
+
   return (
-    <div className="space-y-4">
-      {/* Edit Profile Link */}
-      <Link
-        href="/profile"
-        className="flex items-center justify-between rounded-xl border border-border bg-surface/50 p-4 transition-all hover:bg-surface hover:border-primary/30 group"
-      >
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
-            <User className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-medium text-foreground group-hover:text-primary transition-colors">Edit Profile</h3>
-            <p className="text-sm text-foreground-muted">Update your avatar, name, and bio</p>
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 text-foreground-muted group-hover:text-primary transition-colors" />
-      </Link>
-
-      {/* Account Details */}
-      <div className="rounded-xl border border-border bg-surface/50 p-4">
-        <h3 className="font-medium text-foreground mb-4">Account Details</h3>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between py-2 border-b border-border/50">
-            <span className="text-sm text-foreground-muted">Email</span>
-            <span className="text-sm font-medium text-foreground">{accountInfo?.email || '-'}</span>
-          </div>
-          <div className="flex items-center justify-between py-2 border-b border-border/50">
-            <span className="text-sm text-foreground-muted">Display Name</span>
-            <span className="text-sm font-medium text-foreground">{accountInfo?.name || 'Not set'}</span>
-          </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-sm text-foreground-muted">Member Since</span>
-            <span className="text-sm font-medium text-foreground">
-              {accountInfo?.created_at 
-                ? new Date(accountInfo.created_at).toLocaleDateString('en-US', { 
-                    month: 'long', 
-                    day: 'numeric',
-                    year: 'numeric' 
-                  })
-                : '-'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-    </div>
+    <SettingBlock
+      icon={Mail}
+      tone="cyan"
+      title={user.email}
+      text={`${user.emailVerified ? 'Confirmed.' : 'Not confirmed yet. Confirm it so you can always get back into your account.'}${google ? ' You can log in with Google.' : ''}`}
+    >
+      <Result {...result} />
+      {!user.emailVerified && !result.done && (
+        <button type="button" onClick={send} disabled={sending} className={PLAIN_BUTTON}>{sending ? 'Sending...' : 'Send the link again'}</button>
+      )}
+    </SettingBlock>
   )
 }

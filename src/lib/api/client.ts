@@ -12,12 +12,13 @@ import type {
   HabitResponse,
   CreateHabitRequest,
   UpdateHabitRequest,
-  ProfileResponse,
-  UpdateProfileRequest,
   JournalResponse,
   CreateJournalRequest,
   JournalStatsResponse,
 } from '@/types/api'
+import type { ActiveSession } from '@/lib/auth/service'
+import type { Avatar } from '@/lib/avatar'
+
 const API_BASE = '/api'
 
 /**
@@ -60,116 +61,22 @@ async function fetchApi<T>(
   }
 }
 
+const send = <T>(method: string, endpoint: string, body?: unknown) =>
+  fetchApi<T>(endpoint, { method, ...(body !== undefined && { body: JSON.stringify(body) }) })
+
 /**
  * API Client
  */
 export const api = {
   // ============================================
-  // AUTH
+  // AUTH: logging in and signing up are in AuthProvider
   // ============================================
   auth: {
-    /**
-     * Login with email/password.
-     *
-     * Returns only the user. The session is an httpOnly cookie set by the
-     * response, so there is deliberately no token here for JavaScript to read,
-     * store, or leak.
-     */
-    async login(
-      email: string,
-      password: string
-    ): Promise<ApiResponse<{ user: AuthUser }>> {
-      return fetchApi('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      })
-    },
-
-    /**
-     * Create new account. Signs the user in on success.
-     */
-    async signup(
-      email: string,
-      password: string,
-      fullName: string
-    ): Promise<ApiResponse<{ user: AuthUser }>> {
-      return fetchApi('/auth/signup', {
-        method: 'POST',
-        body: JSON.stringify({ email, password, fullName }),
-      })
-    },
-
-    /**
-     * Logout
-     */
-    async logout(): Promise<ApiResponse<void>> {
-      return fetchApi('/auth/logout', { method: 'POST' })
-    },
-
-    /**
-     * Request password reset
-     */
-    async resetPassword(email: string): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/auth/reset-password', {
-        method: 'POST',
-        body: JSON.stringify({ email }),
-      })
-    },
-
-    /**
-     * Complete a password reset using the token from the emailed link.
-     * Unauthenticated by design: the token is the credential.
-     */
-    async confirmPasswordReset(
-      token: string,
-      password: string
-    ): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/auth/reset-password/confirm', {
-        method: 'POST',
-        body: JSON.stringify({ token, password }),
-      })
-    },
-
-    /**
-     * Change password while signed in.
-     *
-     * The current password is required even though the session already proves
-     * identity: it stops someone with a borrowed logged-in browser from locking
-     * the real owner out of their account.
-     */
-    async updatePassword(
-      currentPassword: string,
-      password: string
-    ): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/auth/update-password', {
-        method: 'POST',
-        body: JSON.stringify({ currentPassword, password }),
-      })
-    },
-
-    /**
-     * Get current user. Resolves to `data: null` when signed out.
-     */
-    async me(): Promise<ApiResponse<AuthUser | null>> {
-      return fetchApi('/auth/me')
-    },
-
-    /**
-     * Confirm an email address from the emailed link.
-     */
-    async verifyEmail(token: string): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/auth/verify', {
-        method: 'POST',
-        body: JSON.stringify({ token }),
-      })
-    },
-
-    /**
-     * Re-send the confirmation email for the signed-in user.
-     */
-    async resendVerification(): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/auth/verify/resend', { method: 'POST' })
-    },
+    resetPassword: (email: string) => send<{ message: string }>('POST', '/auth/reset-password', { email }),
+    confirmPasswordReset: (token: string, password: string) =>
+      send<{ message: string }>('POST', '/auth/reset-password/confirm', { token, password }),
+    verifyEmail: (token: string) => send<{ message: string }>('POST', '/auth/verify', { token }),
+    resendVerification: () => send<{ message: string }>('POST', '/auth/verify/resend'),
   },
 
   // ============================================
@@ -336,24 +243,6 @@ export const api = {
   // PROFILE
   // ============================================
   profile: {
-    /**
-     * Get current user's profile
-     */
-    async get(): Promise<ApiResponse<ProfileResponse>> {
-      return fetchApi<ProfileResponse>('/profile')
-    },
-
-    /**
-     * Update profile
-     */
-    async update(data: UpdateProfileRequest): Promise<ApiResponse<ProfileResponse>> {
-      return fetchApi<ProfileResponse>('/profile', {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      })
-    },
-
-
     /**
      * Get profile statistics
      */
@@ -690,164 +579,24 @@ export const api = {
   // SETTINGS
   // ============================================
   settings: {
-    /**
-     * Get user settings and account info
-     */
-    async get(): Promise<ApiResponse<{
-      settings: {
-        theme: string
-        timezone: string
-        sound_effects: boolean
-        language: string
-        notifications_enabled: boolean
-        notification_settings: Record<string, boolean>
-      } | null
-      accountInfo: {
-        email: string
-        name: string | null
-        plan: string
-        created_at: string
-        level: number
-      }
-    }>> {
-      return fetchApi('/settings')
-    },
+    update: (changes: Partial<{ name: string; avatar: Avatar; timeZone: string; theme: AuthUser['theme']; sound: boolean }>) =>
+      send<AuthUser>('PATCH', '/settings', changes),
 
-    /**
-     * Update settings
-     */
-    async update(settings: Partial<{
-      theme: string
-      timezone: string
-      sound_effects: boolean
-      language: string
-      notifications_enabled: boolean
-      notification_settings: Record<string, boolean>
-    }>): Promise<ApiResponse<{ settings: object; message: string }>> {
-      return fetchApi('/settings', {
-        method: 'PUT',
-        body: JSON.stringify(settings),
-      })
-    },
+    /** `current` is ignored for an account that has no password yet. */
+    changePassword: (current: string, next: string) => send<{ message: string }>('POST', '/settings/password', { current, next }),
 
-    /**
-     * Get active sessions
-     */
-    async getSessions(): Promise<ApiResponse<{
-      sessions: Array<{
-        id: string
-        device_name: string | null
-        device_type: string | null
-        browser: string | null
-        location: string | null
-        last_active: string
-        is_current: boolean
-      }>
-    }>> {
-      return fetchApi('/settings/sessions')
-    },
+    getSessions: () => send<{ sessions: ActiveSession[] }>('GET', '/settings/sessions'),
+    revokeSession: (id: string) => send<{ sessions: ActiveSession[] }>('DELETE', `/settings/sessions/${id}`),
+    revokeOtherSessions: () => send<{ sessions: ActiveSession[] }>('DELETE', '/settings/sessions'),
 
-    /**
-     * Revoke a session
-     */
-    async revokeSession(sessionId: string): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi(`/settings/sessions/${sessionId}`, { method: 'DELETE' })
-    },
+    /** `confirm` is the password, or the email address of an account that only uses Google. */
+    startTwoStep: (confirm: string) => send<{ secret: string; qrCode: string }>('POST', '/settings/two-step', { confirm }),
+    turnOnTwoStep: (code: string) => send<{ backupCodes: string[] }>('PUT', '/settings/two-step', { code }),
+    turnOffTwoStep: (code: string) => send<null>('DELETE', '/settings/two-step', { code }),
+    newBackupCodes: (code: string) => send<{ backupCodes: string[] }>('POST', '/settings/two-step/codes', { code }),
 
-    /**
-     * Revoke all sessions
-     */
-    async revokeAllSessions(): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/settings/sessions', { method: 'DELETE' })
-    },
-
-    /**
-     * Change password
-     */
-    async changePassword(
-      currentPassword: string,
-      newPassword: string,
-      confirmPassword: string
-    ): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/settings/password', {
-        method: 'POST',
-        body: JSON.stringify({
-          current_password: currentPassword,
-          new_password: newPassword,
-          confirm_password: confirmPassword,
-        }),
-      })
-    },
-
-    /**
-     * Export data as CSV or JSON
-     */
-    async exportData(exportType: 'habits' | 'journal' | 'all', format: 'csv' | 'json'): Promise<ApiResponse<{
-      data: { habits?: object[]; journal?: object[]; profile?: object }
-      format: string
-      export_type: string
-    }>> {
-      return fetchApi('/settings/export', {
-        method: 'POST',
-        body: JSON.stringify({ export_type: exportType, format }),
-      })
-    },
-
-    /**
-     * Request account deletion
-     */
-    async requestDeletion(reason?: string): Promise<ApiResponse<{ message: string; scheduled_at: string }>> {
-      return fetchApi('/settings/account', {
-        method: 'POST',
-        body: JSON.stringify({ reason }),
-      })
-    },
-
-    /**
-     * Cancel account deletion
-     */
-    async cancelDeletion(): Promise<ApiResponse<{ message: string }>> {
-      return fetchApi('/settings/account', { method: 'DELETE' })
-    },
-
-    /**
-     * Get deletion request status
-     */
-    async getDeletionStatus(): Promise<ApiResponse<{
-      deletionRequest: { scheduled_at: string; status: string } | null
-    }>> {
-      return fetchApi('/settings/account')
-    },
-  },
-
-  // ============================================
-  // FEATURES
-  // ============================================
-  features: {
-    /**
-     * Check if a feature is accessible for the current user
-     */
-    async check(featureKey: string): Promise<ApiResponse<{
-      accessible: boolean
-      reason?: string
-      required_plan?: string
-    }>> {
-      return fetchApi(`/features/check?key=${encodeURIComponent(featureKey)}`)
-    },
-
-    /**
-     * Get all sidebar features with access status
-     */
-    async getSidebar(): Promise<ApiResponse<Array<{
-      key: string
-      name: string
-      icon: string
-      path: string
-      accessible: boolean
-      required_plan?: string
-    }>>> {
-      return fetchApi('/features/sidebar')
-    },
+    deleteAccount: (confirm: string) => send<{ deleteAt: string }>('DELETE', '/settings/account', { confirm }),
+    keepAccount: () => send<{ deleteAt: null }>('POST', '/settings/account'),
   },
 
 }

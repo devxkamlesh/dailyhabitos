@@ -9,12 +9,9 @@ import {
   LogOut, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useSidebarFeatures } from '@/lib/hooks/use-sidebar-features'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { api } from '@/lib/api/client'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Logo } from '@/components/shared/Logo'
-import type { AvatarStyle } from '@/components/shared/DiceBearAvatars'
 
 /**
  * The icon slot accepts the svg props lucide actually takes, so decorative icons can
@@ -50,30 +47,22 @@ const navSections: NavSection[] = [
 ]
 
 const NavSectionComponent = memo(function NavSectionComponent({
-  section, enabledRoutes, managedRoutes, isOpen, onToggle, pathname, index, isCollapsed
+  section, isOpen, onToggle, pathname, index, isCollapsed
 }: {
   section: NavSection
-  enabledRoutes: Set<string>
-  managedRoutes: Set<string>
   isOpen: boolean
   onToggle: () => void
   pathname: string
   index: number
   isCollapsed: boolean
 }) {
-  const visibleItems = section.items.filter((item) => {
-    if (managedRoutes.has(item.href)) return enabledRoutes.has(item.href)
-    return true
-  })
-
-  if (visibleItems.length === 0) return null
-  const hasActiveItem = visibleItems.some((item) => pathname === item.href)
+  const hasActiveItem = section.items.some((item) => pathname === item.href)
 
   // Collapsed view - show only icons
   if (isCollapsed) {
     return (
       <div className="mb-2 space-y-1">
-        {visibleItems.map((item) => {
+        {section.items.map((item) => {
           const Icon = item.icon
           const isActive = pathname === item.href
 
@@ -137,7 +126,7 @@ const NavSectionComponent = memo(function NavSectionComponent({
             className="overflow-hidden"
           >
             <div className="mt-0.5 space-y-0.5">
-              {visibleItems.map((item) => {
+              {section.items.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href
 
@@ -167,13 +156,10 @@ const NavSectionComponent = memo(function NavSectionComponent({
 
 
 export function Sidebar() {
-  const { enabledRoutes, managedRoutes } = useSidebarFeatures()
   const { user, signOut } = useAuth()
   const [openSections, setOpenSections] = useState<string[]>(['Overview', 'Habits'])
   const [mounted, setMounted] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
-  const [avatarConfig, setAvatarConfig] = useState<{ style: AvatarStyle; seed: string } | null>(null)
-  const [displayName, setDisplayName] = useState<string | null>(null)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -214,35 +200,6 @@ export function Sidebar() {
     localStorage.setItem('sidebar_collapsed', String(newCollapsed))
   }
 
-  // Avatar config and display name live on user_profile, which the browser cannot
-  // read directly any more. GET /api/profile returns both, resolved from the session
-  // cookie server-side, so there is no user id to pass.
-  useEffect(() => {
-    if (!user?.id) return
-
-    let cancelled = false
-
-    const fetchProfileData = async () => {
-      const response = await api.profile.get()
-      if (cancelled || !response.success || !response.data) return
-
-      const profile = response.data
-      if (profile.avatar_config) {
-        setAvatarConfig(profile.avatar_config as { style: AvatarStyle; seed: string })
-      }
-      // Priority: display_name → username → fullName from auth → email
-      setDisplayName(
-        profile.display_name || profile.username || user.fullName || user.email?.split('@')[0] || 'User'
-      )
-    }
-
-    void fetchProfileData()
-
-    return () => {
-      cancelled = true
-    }
-  }, [user?.id, user?.fullName, user?.email])
-
   useEffect(() => {
     if (!mounted) return
     const activeSection = navSections.find(s => s.items.some(i => pathname === i.href))
@@ -263,24 +220,7 @@ export function Sidebar() {
     router.refresh()
   }
 
-  // Get user initials for avatar
-  const getInitials = () => {
-    if (user?.fullName) {
-      return user.fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
-    }
-    if (user?.email) {
-      return user.email[0].toUpperCase()
-    }
-    return 'U'
-  }
-
-  // Get display name - use fetched displayName from user_profile, fallback to auth data
-  const getDisplayName = () => {
-    if (displayName) return displayName
-    if (user?.fullName) return user.fullName
-    if (user?.email) return user.email.split('@')[0]
-    return 'User'
-  }
+  const displayName = user?.fullName ?? ''
 
   // Prevent hydration mismatch by not rendering until mounted
   if (!mounted) {
@@ -360,8 +300,6 @@ export function Sidebar() {
             <NavSectionComponent 
               key={section.title} 
               section={section}
-              enabledRoutes={enabledRoutes}
-              managedRoutes={managedRoutes}
               isOpen={openSections.includes(section.title)}
               onToggle={() => toggleSection(section.title)}
               pathname={pathname}
@@ -379,15 +317,13 @@ export function Sidebar() {
               <div className="flex items-center justify-center p-2 rounded-xl hover:bg-surface transition-colors cursor-pointer">
                 <UserAvatar
                   userId={user?.id}
-                  email={user?.email}
-                  displayName={user?.fullName}
-                  avatarConfig={avatarConfig}
+                  avatar={user?.avatar}
                   size={44}
                 />
               </div>
               {/* Tooltip */}
               <div className="absolute left-full ml-2 bottom-0 px-2 py-1.5 bg-card border border-border rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
-                <p className="text-xs font-medium text-foreground">{getDisplayName()}</p>
+                <p className="text-xs font-medium text-foreground">{displayName}</p>
               </div>
             </div>
           ) : (
@@ -395,13 +331,11 @@ export function Sidebar() {
             <div className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-surface transition-colors cursor-pointer">
               <UserAvatar
                 userId={user?.id}
-                email={user?.email}
-                displayName={user?.fullName}
-                avatarConfig={avatarConfig}
+                avatar={user?.avatar}
                 size={36}
               />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{getDisplayName()}</p>
+                <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
               </div>
             </div>
           )}

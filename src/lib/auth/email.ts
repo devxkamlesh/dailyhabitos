@@ -1,79 +1,83 @@
-/**
- * Transactional auth emails
- *
- * Supabase used to send these. Now the app owns them, which also means the app
- * owns the failure mode: if RESEND_API_KEY is unset, `sendEmailNotification`
- * warns and returns unsuccessfully rather than throwing.
- *
- * The callers deliberately ignore that result. A reset endpoint that reported
- * "email failed" would confirm the address exists, and one that returned 500
- * would do the same by omission. So delivery problems are logged server-side and
- * the user always sees the same neutral message.
- *
- * In development, with no API key configured, the link is printed to the server
- * console so the flow is still testable end to end.
- */
+/** The emails about an account. */
 
-import { sendEmailNotification } from '@/lib/notifications/service'
+import { sendEmail } from '@/lib/email'
 
-function appUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000'
+interface Letter {
+  subject: string
+  title: string
+  /** One string for each paragraph. Nothing a person typed goes in here, so nothing needs escaping. */
+  body: string[]
+  button?: { label: string; path: string }
 }
 
-/** Minimal inline-styled shell. Email clients ignore <style> blocks and classes. */
-function layout(heading: string, body: string, cta: { href: string; label: string }): string {
-  return `
-<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1115;padding:32px 16px;">
-  <div style="max-width:520px;margin:0 auto;background:#171a21;border:1px solid #262a33;border-radius:16px;padding:32px;">
-    <p style="margin:0 0 24px;font-size:18px;font-weight:600;color:#f4f5f7;">Habitos</p>
-    <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;color:#f4f5f7;">${heading}</h1>
-    <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#a1a7b3;">${body}</p>
-    <a href="${cta.href}"
-       style="display:inline-block;padding:12px 20px;border-radius:10px;background:#6366f1;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
-      ${cta.label}
-    </a>
-    <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#6b7280;">
-      If the button does not work, paste this link into your browser:<br>
-      <span style="color:#8b93a1;word-break:break-all;">${cta.href}</span>
-    </p>
-  </div>
-</div>`.trim()
+const appUrl = () => process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000'
+
+/** Styles are on the elements because many email apps drop style sheets. */
+export function render({ title, body, button }: Letter): { html: string; text: string } {
+  const link = button && appUrl() + button.path
+  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#3f4654;${style}">${text}</p>`
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title></head>
+<body style="margin:0;background:#f4f6f9;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e6ec;border-radius:16px;padding:32px">
+<p style="margin:0 0 24px;font-size:16px;font-weight:700;color:#2563eb">Habitos</p>
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#111827">${title}</h1>
+${body.map((text) => p(text)).join('\n')}
+${link ? `<p style="margin:24px 0"><a href="${link}" style="display:inline-block;background:#2563eb;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:12px">${button.label}</a></p>
+${p(`If the button does not work, open this link:<br><a href="${link}" style="color:#2563eb;word-break:break-all">${link}</a>`, 'font-size:13px;margin:0;color:#6b7280')}` : ''}
+</div></body></html>`
+  return { html, text: [title, ...body, ...(link ? [`${button.label}: ${link}`] : [])].join('\n\n') }
 }
 
-function logFallback(kind: string, link: string): void {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn(`[auth-email] RESEND_API_KEY not set. ${kind} link for manual use:\n${link}`)
-  }
-}
+const send = (to: string, letter: Letter) => sendEmail({ to, subject: letter.subject, ...render(letter) })
 
-export async function sendPasswordResetEmail(to: string, token: string): Promise<void> {
-  // encodeURIComponent because the token is base64url and could otherwise be
-  // mangled by a query-string parser.
-  const link = `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`
-  logFallback('Password reset', link)
+/** Dates in emails are in UTC and say so, because an email is read anywhere. */
+const longDate = (date: Date) =>
+  `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} (UTC)`
 
-  await sendEmailNotification(
-    to,
-    'Reset your Habitos password',
-    layout(
-      'Reset your password',
-      'Use the link below to choose a new password. It expires in 30 minutes, and works only once. If you did not ask for this, you can ignore this email and nothing will change.',
-      { href: link, label: 'Choose a new password' }
-    )
-  )
-}
+export const sendVerificationEmail = (to: string, token: string) => send(to, {
+  subject: 'Confirm your email for Habitos',
+  title: 'Confirm your email',
+  body: ['This shows us that the address is yours, so you can always get back into your account.', 'The link works for 24 hours. If you did not sign up, ignore this email.'],
+  button: { label: 'Confirm email', path: `/verify?token=${encodeURIComponent(token)}` },
+})
 
-export async function sendVerificationEmail(to: string, token: string): Promise<void> {
-  const link = `${appUrl()}/verify?token=${encodeURIComponent(token)}`
-  logFallback('Email verification', link)
+export const sendPasswordResetEmail = (to: string, token: string) => send(to, {
+  subject: 'Reset your Habitos password',
+  title: 'Choose a new password',
+  body: ['The link works once, for 30 minutes.', 'If you did not ask for this, ignore this email. Your password stays the same.'],
+  button: { label: 'Choose a new password', path: `/reset-password?token=${encodeURIComponent(token)}` },
+})
 
-  await sendEmailNotification(
-    to,
-    'Confirm your email for Habitos',
-    layout(
-      'Confirm your email',
-      'Confirming your address secures your account and lets us send you password resets. The link expires in 24 hours.',
-      { href: link, label: 'Confirm email address' }
-    )
-  )
-}
+export const sendPasswordChangedEmail = (to: string) => send(to, {
+  subject: 'Your Habitos password was changed',
+  title: 'Your password was changed',
+  body: ['Your other devices have been logged out.', 'If this was not you, reset your password now.'],
+  button: { label: 'Reset password', path: '/forgot-password' },
+})
+
+export const sendTwoStepEmail = (to: string, on: boolean) => send(to, {
+  subject: `Two-step login is ${on ? 'on' : 'off'} for Habitos`,
+  title: `Two-step login is ${on ? 'on' : 'off'}`,
+  body: [
+    on ? 'From now on, logging in also needs a code from your authenticator app.' : 'Logging in no longer needs a code from your authenticator app.',
+    'If this was not you, change your password now.',
+  ],
+  button: { label: 'Open security settings', path: '/settings?section=security' },
+})
+
+export const sendDeletionScheduledEmail = (to: string, when: Date) => send(to, {
+  subject: 'Your Habitos account will be deleted',
+  title: 'Your account will be deleted',
+  body: [
+    `Everything in your account will be deleted on ${longDate(when)}. After that it cannot be brought back.`,
+    'Changed your mind? Log in before then and choose “Keep my account”. If you did not ask for this, do that and change your password.',
+  ],
+  button: { label: 'Keep my account', path: '/settings?section=data' },
+})
+
+export const sendDeletedEmail = (to: string) => send(to, {
+  subject: 'Your Habitos account has been deleted',
+  title: 'Your account has been deleted',
+  body: ['Your habits, journal and settings are gone, as you asked. This is the last email we will send you.'],
+})

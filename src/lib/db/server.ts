@@ -23,10 +23,8 @@
  * other people's rows.
  */
 
-import { cookies } from 'next/headers'
 import { createPostgresClient, type PostgresClient } from './postgrest'
-import { validateSession, type SessionUser } from '@/lib/auth/service'
-import { sessionCookieName } from '@/lib/auth/session'
+import { getCurrentUser, type SessionUser } from '@/lib/auth/server'
 
 /** The shape of the Supabase user object that existing call sites destructure. */
 export interface BridgedUser {
@@ -43,7 +41,7 @@ function toBridgedUser(user: SessionUser): BridgedUser {
     id: user.id,
     email: user.email,
     created_at: user.createdAt,
-    user_metadata: { full_name: user.fullName, avatar_url: user.avatarUrl },
+    user_metadata: { full_name: user.fullName, avatar_url: null },
     app_metadata: { provider: 'email', providers: ['email'] },
     identities: [{ id: user.id, provider: 'email' }],
   }
@@ -89,10 +87,7 @@ function authSurface(user: SessionUser | null): AuthSurface {
  * writes `await createClient()`.
  */
 export async function createClient(): Promise<ServerClient> {
-  const cookieStore = await cookies()
-  const user = await validateSession(cookieStore.get(sessionCookieName())?.value)
-
-  return Object.assign(createPostgresClient(), { auth: authSurface(user) })
+  return Object.assign(createPostgresClient(), { auth: authSurface(await getCurrentUser()) })
 }
 
 /**

@@ -1,11 +1,6 @@
 /**
  * Google sign-in, first-party.
  *
- * This used to be Supabase's `signInWithOAuth`, which meant the browser bounced
- * through zkkvrlelruhxvzluduhk.supabase.co and came back with a Supabase PKCE code.
- * Supabase Auth is gone, so this talks to Google directly and ends with our own
- * session cookie.
- *
  * Authorization Code flow with PKCE. PKCE is not strictly required for a
  * confidential client that keeps a secret server-side, but it costs one hash and it
  * closes the window where a leaked authorization code (browser history, a proxy
@@ -21,6 +16,7 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 export const OAUTH_STATE_COOKIE = 'dhos_oauth_state'
 export const OAUTH_VERIFIER_COOKIE = 'dhos_oauth_verifier'
 export const OAUTH_RETURN_COOKIE = 'dhos_oauth_return'
+export const OAUTH_TIME_ZONE_COOKIE = 'dhos_oauth_time_zone'
 
 /** Ten minutes is plenty for a consent screen and limits replay if one leaks. */
 export const OAUTH_TTL_SECONDS = 600

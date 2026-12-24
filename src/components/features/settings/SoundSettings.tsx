@@ -28,6 +28,10 @@ export function SoundSettings({ enabled, onUpdate, saving }: SoundSettingsProps)
       </div>
 
       <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Sound effects"
         onClick={() => onUpdate(!enabled)}
         disabled={saving}
         className={`relative h-7 w-12 rounded-full transition-all disabled:opacity-50 ${

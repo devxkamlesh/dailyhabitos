@@ -29,10 +29,13 @@ function createPool(): Pool {
   const url = new URL(raw)
   const sslmode = url.searchParams.get('sslmode')
   url.searchParams.delete('sslmode')
+  // The local database (db/local.js) asks for one connection: it mixes up questions that arrive together.
+  const max = Number(url.searchParams.get('pool_max')) || 10
+  url.searchParams.delete('pool_max')
 
   return new Pool({
     connectionString: url.toString(),
-    max: 10,
+    max,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
     ssl:

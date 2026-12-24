@@ -7,24 +7,14 @@ import { Lock, Mail, User } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import {
   AuthAlert,
-  AuthDivider,
   AuthField,
   AuthHeading,
   AuthSubmit,
-  GoogleButton,
+  GoogleLogin,
   MIN_PASSWORD_LENGTH,
   PasswordStrength,
 } from '@/components/features/auth'
 
-/**
- * Create an account.
- *
- * One request now. The old flow POSTed to /api/auth/signup and then made a second
- * Supabase `signInWithPassword` call to get a session, which had a failure mode
- * where the account existed but the sign-in leg failed and the user was left
- * stranded on a "created but..." error. Signup returns the session cookie itself,
- * so there is no second step to go wrong.
- */
 export default function SignupPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -40,8 +30,6 @@ export default function SignupPage() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
 
-    // Checked client-side purely to save a round trip; the endpoint enforces the
-    // same floor and is the check that matters.
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`Choose a password of at least ${MIN_PASSWORD_LENGTH} characters.`)
       return
@@ -66,7 +54,7 @@ export default function SignupPage() {
     <div className="space-y-7">
       <AuthHeading
         title="Create your account"
-        subtitle="Free to start. No card, no trial timer."
+        subtitle="Free, with no adverts."
       />
 
       {error && (
@@ -75,20 +63,16 @@ export default function SignupPage() {
         </AuthAlert>
       )}
 
-      {/* Same endpoint as sign-in: Google tells us whether the account is new, so
-          there is no separate "sign up with Google" path to keep in step. */}
-      <GoogleButton label="Sign up with Google" disabled={pending} />
-
-      <AuthDivider label="or" />
+      <GoogleLogin label="Sign up with Google" disabled={pending} />
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <AuthField
-          label="Full name"
+          label="Your name"
           type="text"
           value={fullName}
           onChange={setFullName}
           icon={User}
-          placeholder="Your name"
+          placeholder="What should we call you?"
           autoComplete="name"
           required
           autoFocus
@@ -146,7 +130,7 @@ export default function SignupPage() {
       <p className="text-center text-sm text-foreground-muted">
         Already have an account?{' '}
         <Link href="/login" className="font-medium text-primary transition-opacity hover:opacity-80">
-          Sign in
+          Log in
         </Link>
       </p>
     </div>
