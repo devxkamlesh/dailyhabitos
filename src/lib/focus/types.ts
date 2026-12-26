@@ -32,6 +32,8 @@ export interface FocusAnswer {
   today: { minutes: number; sessions: number }
   /** Minutes in the last seven days, today included. */
   week: number
+  /** The same week by day. Days without a session are left out. */
+  days: { day: Day; minutes: number }[]
   /** The length that was chosen last. */
   usual: number
   /** Whether to play a sound at the end. */

@@ -64,6 +64,12 @@ test('the timer ends on the screen, pauses, and gives minutes to a habit in minu
   await expect(timer(page)).toHaveText(stands!)
   await page.keyboard.press('Escape')
   await main(page).getByRole('button', { name: 'Go on' }).click()
+  await expect(main(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+  // The space bar does the same, also after a click on another button.
+  await main(page).getByRole('switch', { name: 'Sound at the end' }).click()
+  await page.keyboard.press(' ')
+  await expect(main(page)).toContainText('Paused')
+  await page.keyboard.press(' ')
 
   await expect(main(page).getByRole('button', { name: 'Pause' })).toBeVisible()
   await pass(page, 24.93)

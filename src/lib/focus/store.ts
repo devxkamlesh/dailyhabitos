@@ -56,11 +56,13 @@ export async function loadFocus(accountId: string, today: Day): Promise<FocusAns
        from focus_session s where s.account_id = $1 and s.status <> 'running' and s.day between $3 and $2`,
     [accountId, today, addDays(today, -6)]
   )
+  const days = await loadFocusDays(accountId, addDays(today, -6))
   return {
     timer: timer ?? null,
     sessions: sessions.map((s) => ({ ...s, endedAt: s.endedAt.toISOString() })),
     today: { minutes: sums.minutes, sessions: sums.sessions },
     week: sums.week,
+    days: days.map(({ day, minutes }) => ({ day, minutes })),
     usual: sums.usual,
     sound: sums.sound,
     ended: ended.length > 0,

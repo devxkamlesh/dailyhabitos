@@ -59,3 +59,6 @@ export const targetOn = (habit: Habit, day: Day) => rulesOn(habit, day)?.target 
 /** How much one press of plus adds: 1 for 8 glasses, 5 for 30 minutes, 1,000 for 10,000 steps. */
 export const stepFor = (target: number): number =>
   [100_000, 50_000, 10_000, 5_000, 1_000, 500, 100, 50, 10, 5].find((step) => step * 6 <= target) ?? 1
+
+/** 45 min, 2 h, 2 h 5 min */
+export const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`)

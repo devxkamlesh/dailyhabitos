@@ -185,5 +185,5 @@ it('adds up days', async () => {
     await query(`insert into focus_session (account_id, day, planned_minutes, focused_seconds, status, ended_at) values ($1, $2, 25, $3, 'done', now())`, [me.id, day, seconds])
   }
   expect(await focus.loadFocusDays(me.id, '2026-12-01')).toEqual([{ day: '2026-12-24', minutes: 3, sessions: 2 }, { day: '2026-12-25', minutes: 25, sessions: 1 }])
-  expect(await load(me.id)).toMatchObject({ week: 28, today: { minutes: 25 } })
+  expect(await load(me.id)).toMatchObject({ week: 28, today: { minutes: 25 }, days: [{ day: '2026-12-24', minutes: 3 }, { day: '2026-12-25', minutes: 25 }] })
 })

@@ -12,13 +12,12 @@ import { STREAK_BADGES } from '@/lib/badges'
 import { addDays } from '@/lib/habits/day'
 import { extremes, insights, PERIODS, type FocusDay, type MoodDay, type PeriodId } from '@/lib/habits/insights'
 import { dayResult, daySummary, fullDays, streaks, type Consistency, type DayResult } from '@/lib/habits/rules'
-import { isPaused, longDay, plural, shortDay, WEEKDAY_NAMES, weekdayName } from '@/lib/habits/words'
+import { hours, isPaused, longDay, plural, shortDay, WEEKDAY_NAMES, weekdayName } from '@/lib/habits/words'
 import { Columns, Rows } from './bars'
 
 const CARD = 'rounded-2xl border border-border bg-card p-5 sm:p-6'
 const percent = ({ percent }: Consistency) => (percent === null ? '–' : `${percent}%`)
 const inWords = ({ done, due, percent }: Consistency) => (due ? `${percent}%, ${done} of ${due} done` : 'nothing due')
-const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`)
 /** The top of the scale: a round number that the highest bar fits under, and that halves well. */
 const roundUp = (value: number) => [10, 20, 30, 60, 120, 240, 480, 600, 1200, 2400, 4800, 9600].find((top) => top >= value) ?? Math.ceil(value / 6000) * 6000
 
