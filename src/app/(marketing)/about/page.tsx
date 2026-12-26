@@ -56,7 +56,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <aside className={`${CARD} self-start p-6`}>
+        <section aria-label="Who makes it" className={`${CARD} self-start p-6`}>
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent-purple text-2xl font-bold text-white" aria-hidden>KC</span>
           <h2 className="mt-4 text-xl font-bold">Kamlesh Choudhary</h2>
           <p className="text-foreground/70">Founder and developer</p>
@@ -74,7 +74,7 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
-        </aside>
+        </section>
       </section>
 
       <section aria-labelledby="rules">

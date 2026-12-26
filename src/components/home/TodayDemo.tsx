@@ -82,7 +82,7 @@ function HabitDemoCard({ habit, onChange, onRemove }: { habit: DemoHabit; onChan
             {done && <CheckCircle2 size={14} aria-hidden />}
           </button>
           <div className="min-w-0 flex-1">
-            <h3 className={`break-words font-medium leading-tight ${done ? 'text-foreground/60 line-through' : ''}`}>{name}</h3>
+            <h3 className={`break-words font-medium leading-tight ${done ? 'text-foreground/70 line-through' : ''}`}>{name}</h3>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
               <span className="flex items-center gap-1 rounded-md px-2 py-0.5 font-medium" style={{ backgroundColor: `${color}20` }}>
                 <Icon size={11} style={{ color }} aria-hidden />

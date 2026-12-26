@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Settings, LogOut, TrendingUp, Search, Command, Shield,
 } from 'lucide-react'
+import { Drawer } from '@/components/ui/Drawer'
 
 const mobileNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -47,10 +48,11 @@ export function Header() {
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background/80 backdrop-blur-xl px-4 md:px-6">
       {/* Mobile Menu */}
       <button
+        type="button" aria-label="Open the menu" aria-expanded={showMobileNav}
         onClick={() => setShowMobileNav(!showMobileNav)}
         className="w-10 h-10 rounded-xl flex items-center justify-center text-foreground hover:bg-surface transition-colors lg:hidden"
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-5 w-5" aria-hidden />
       </button>
 
       {/* Mobile Logo */}
@@ -78,36 +80,28 @@ export function Header() {
 
       {/* Mobile Nav */}
       {showMobileNav && (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/60 dark:bg-black/60" onClick={() => setShowMobileNav(false)} />
-          <nav className="fixed inset-y-0 left-0 z-50 w-72 border-r border-border shadow-2xl bg-background">
-            <div className="flex h-14 items-center justify-between border-b border-border px-4 bg-surface">
-              <span className="text-lg font-semibold text-foreground">Menu</span>
-              <button onClick={() => setShowMobileNav(false)} className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground-muted hover:bg-card transition-colors">
-                <X className="h-5 w-5" />
+        <Drawer onClose={() => setShowMobileNav(false)}>
+          <div className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
+            <span className="text-lg font-semibold text-foreground">Menu</span>
+            <button type="button" aria-label="Close the menu" onClick={() => setShowMobileNav(false)} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-card">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          <nav aria-label="Main" className="scrollbar-slim max-h-[calc(100dvh-56px)] space-y-0.5 overflow-y-auto p-3">
+            {[...mobileNavItems, ...(user?.isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])].map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} onClick={() => setShowMobileNav(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-foreground hover:bg-surface">
+                <Icon className="h-[18px] w-[18px] text-foreground-muted" aria-hidden />
+                <span className="flex-1 text-sm font-medium">{label}</span>
+              </Link>
+            ))}
+            <div className="mt-2 border-t border-border pt-2">
+              <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-accent-error hover:bg-red-500/10">
+                <LogOut className="h-[18px] w-[18px]" aria-hidden />
+                <span className="text-sm font-medium">Logout</span>
               </button>
             </div>
-            <div className="scrollbar-slim max-h-[calc(100vh-56px)] overflow-y-auto p-3 space-y-0.5 bg-background">
-              {[...mobileNavItems, ...(user?.isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])].map((item) => {
-                const Icon = item.icon
-                return (
-                  <Link key={item.href} href={item.href} onClick={() => setShowMobileNav(false)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-foreground hover:bg-surface">
-                    <Icon className="h-[18px] w-[18px] text-foreground-muted" />
-                    <span className="flex-1 text-sm font-medium">{item.label}</span>
-                  </Link>
-                )
-              })}
-              {/* Logout in mobile nav */}
-              <div className="border-t border-border mt-2 pt-2">
-                <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-red-500 hover:bg-red-500/10">
-                  <LogOut className="h-[18px] w-[18px]" />
-                  <span className="text-sm font-medium">Logout</span>
-                </button>
-              </div>
-            </div>
           </nav>
-        </>
+        </Drawer>
       )}
     </header>
   )

@@ -4,9 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowLeft, HeartPulse, LayoutDashboard, Mail, Menu, MessageSquare, Newspaper, Shield, Users, type LucideIcon } from 'lucide-react'
+import { Drawer } from '@/components/ui/Drawer'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { may, ROLE_WORDS, type Area, type Role } from '@/lib/admin/roles'
-import { useDialog } from '@/lib/hooks/use-dialog'
 
 const PAGES: { href: string; label: string; icon: LucideIcon; area: Area }[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, area: 'overview' },
@@ -41,20 +41,6 @@ export function AdminShell({ role, name, open, children }: Props) {
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <div className="mx-auto max-w-6xl space-y-6 pb-8">{children}</div>
         </main>
-      </div>
-    </div>
-  )
-}
-
-function Drawer({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  const ref = useDialog(onClose)
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={onClose}>
-      <div
-        ref={ref} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1} onClick={(event) => event.stopPropagation()}
-        className="h-full w-72 border-r border-border bg-background shadow-2xl focus:outline-none"
-      >
-        {children}
       </div>
     </div>
   )

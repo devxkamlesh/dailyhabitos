@@ -74,7 +74,7 @@ function TodayPeek() {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${h.color}20`, color: h.color }}>
                   <h.icon className="h-[18px] w-[18px]" aria-hidden />
                 </span>
-                <span className={`min-w-0 flex-1 truncate text-sm font-medium ${done ? 'text-foreground/60 line-through' : ''}`}>{h.name}</span>
+                <span className={`min-w-0 flex-1 truncate text-sm font-medium ${done ? 'text-foreground/70 line-through' : ''}`}>{h.name}</span>
                 {rest && <span className="text-xs text-foreground/65">Rest day</span>}
                 {counts && <span className="text-sm tabular-nums text-foreground/65">{h.value}/{h.target}</span>}
                 {!rest && (

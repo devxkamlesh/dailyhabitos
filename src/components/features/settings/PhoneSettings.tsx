@@ -8,7 +8,7 @@ import { ReminderSwitch } from '@/components/features/phone/ReminderSwitch'
 import { useHabits } from '@/components/providers/HabitsProvider'
 import { usePhone } from '@/lib/phone'
 import type { QuietHours } from '@/lib/reminders/times'
-import { INPUT, MAIN_BUTTON, PLAIN_BUTTON, SettingBlock } from './SettingBlock'
+import { INPUT, MAIN_BUTTON, PLAIN_BUTTON, SettingBlock, Status } from './SettingBlock'
 
 export interface ReminderSettings { reminders: boolean; quiet: QuietHours | null }
 
@@ -39,12 +39,12 @@ export function PhoneSettings({ reminders, quiet, saving, onUpdate }: PhoneSetti
         <ReminderSwitch />
         <p className="text-sm text-foreground-muted">
           {withTimes.length
-            ? <>Set for {withTimes.map((habit) => `${habit.name} (${habit.reminders.join(', ')})`).join(', ')}. Change the times in <Link href="/habits" className="text-primary hover:underline">your habits</Link>.</>
-            : <>No habit has a time yet. Open <Link href="/habits" className="text-primary hover:underline">your habits</Link>, edit one and add a time.</>}
+            ? <>Set for {withTimes.map((habit) => `${habit.name} (${habit.reminders.join(', ')})`).join(', ')}. Change the times in <Link href="/habits" className="text-primary underline underline-offset-4">your habits</Link>.</>
+            : <>No habit has a time yet. Open <Link href="/habits" className="text-primary underline underline-offset-4">your habits</Link>, edit one and add a time.</>}
         </p>
       </SettingBlock>
 
-      <SettingBlock icon={Moon} tone="cyan" title="Quiet hours" text="No reminders between these times, on any device.">
+      <SettingBlock icon={Moon} tone="cyan" title={<>Quiet hours {quiet && <Status good>{quiet.from} to {quiet.until}</Status>}</>} text="No reminders between these times, on any device.">
         <form
           className="flex flex-wrap items-end gap-3"
           onSubmit={(event) => {
@@ -66,13 +66,14 @@ export function PhoneSettings({ reminders, quiet, saving, onUpdate }: PhoneSetti
       </SettingBlock>
 
       <SettingBlock
-        icon={BellOff} tone="amber" title="All reminders"
-        text={reminders ? 'Reminders are sent. Stop them all for a while, for example on holiday, and keep the times.' : 'Stopped on every device. The times are kept.'}
-      >
-        <button type="button" className={PLAIN_BUTTON} disabled={saving} onClick={() => onUpdate({ reminders: !reminders })}>
-          {reminders ? 'Stop all reminders' : 'Start them again'}
-        </button>
-      </SettingBlock>
+        icon={BellOff} tone="amber" title={<>All reminders {!reminders && <Status good={false}>Stopped</Status>}</>}
+        text={reminders ? 'Stop them all for a while, for example on holiday. The times are kept.' : 'Stopped on every device. The times are kept.'}
+        action={
+          <button type="button" className={PLAIN_BUTTON} disabled={saving} onClick={() => onUpdate({ reminders: !reminders })}>
+            {reminders ? 'Stop all reminders' : 'Start them again'}
+          </button>
+        }
+      />
     </>
   )
 }

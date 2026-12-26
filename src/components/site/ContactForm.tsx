@@ -14,7 +14,7 @@ const REASONS: { value: string; label: string; icon: LucideIcon; hint: string }[
 ]
 
 const FIELD =
-  'mt-2 w-full rounded-xl border border-border-hover bg-background px-4 py-3 placeholder:text-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30'
+  'mt-2 w-full rounded-xl border border-border-hover bg-background px-4 py-3 placeholder:text-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30'
 
 export function ContactForm({ initialReason }: { initialReason?: string }) {
   const [reason, setReason] = useState(REASONS.find((r) => r.value === initialReason)?.value ?? 'general')

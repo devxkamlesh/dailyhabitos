@@ -1,212 +1,80 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Calendar } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHabits } from '@/components/providers/HabitsProvider'
-import { isDone } from '@/lib/habits/rules'
-import { longDay } from '@/lib/habits/words'
+import { addDays, weekdayOf, type Day } from '@/lib/habits/day'
+import { dayCount } from '@/lib/habits/rules'
+import { firstDayOfAll, longDay, plural } from '@/lib/habits/words'
 
-// Theme-aware level colors
-const levelColors = [
-  'bg-border/30',         // 0 - no activity
-  'bg-primary/30',        // 1 - low
-  'bg-primary/50',        // 2 - medium-low
-  'bg-primary/75',        // 3 - medium-high
-  'bg-primary',           // 4 - high (perfect)
-]
-
+const WEEKS = 53
+const LEVELS = ['bg-foreground/[0.07]', 'bg-primary/30', 'bg-primary/50', 'bg-primary/75', 'bg-primary']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-function formatLocalDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
+/** The last 12 months, a square for each day: the more of that day's habits were done, the stronger the colour. */
 export function ActivityHeatmap() {
   const { habits, today } = useHabits()
-  const currentYear = Number(today.slice(0, 4))
-  const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number; x: number; y: number; isBottom: boolean } | null>(null)
+  const [shown, setShown] = useState<Day | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
 
-  const { weeks, monthLabels } = useMemo(() => {
-    // How many habits were done on each day.
-    const counts = new Map<string, number>()
-    for (const habit of habits) {
-      for (const day of habit.amounts.keys()) if (isDone(habit, day)) counts.set(day, (counts.get(day) ?? 0) + 1)
-    }
-    const most = Math.max(1, ...counts.values())
-    
-    // Start from Jan 1 of current year, adjusted to start of week (Sunday)
-    const startDate = new Date(currentYear, 0, 1)
-    const startDay = startDate.getDay()
-    const adjustedStart = new Date(startDate)
-    adjustedStart.setDate(adjustedStart.getDate() - startDay)
-    
-    const endDate = new Date(currentYear, 11, 31)
-    const weeks: Array<Array<{ level: number; isCurrentYear: boolean; date: string; count: number }>> = []
-    const monthLabels: Array<{ month: string; weekIndex: number }> = []
-    const currentDate = new Date(adjustedStart)
-    
-    let lastMonth = -1
-    
-    while (currentDate <= endDate || weeks.length < 53) {
-      const week: typeof weeks[0] = []
-      
-      // Check first day of this week for month label
-      const weekStart = new Date(currentDate)
-      if (weekStart.getFullYear() === currentYear && weekStart.getMonth() !== lastMonth) {
-        if (weekStart.getDate() <= 7) {
-          monthLabels.push({ month: MONTHS[weekStart.getMonth()], weekIndex: weeks.length })
-          lastMonth = weekStart.getMonth()
-        }
-      }
-      
-      for (let d = 0; d < 7; d++) {
-        const cellDate = new Date(currentDate)
-        const dateStr = formatLocalDate(cellDate)
-        const isCurrentYear = cellDate.getFullYear() === currentYear
-        const isFuture = dateStr > today
-        
-        if (isCurrentYear && !isFuture) {
-          const count = counts.get(dateStr) ?? 0
-          const level = Math.ceil((count / most) * 4)
-          week.push({ level, isCurrentYear: true, date: dateStr, count })
-        } else {
-          week.push({ level: 0, isCurrentYear, date: dateStr, count: 0 })
-        }
-        
-        currentDate.setDate(currentDate.getDate() + 1)
-      }
-      
-      weeks.push(week)
-      if (currentDate.getFullYear() > currentYear && weeks.length >= 52) break
-    }
-    
-    return { weeks, monthLabels }
-  }, [habits, currentYear, today])
+  const { days, months, active } = useMemo(() => {
+    // Weeks start on Monday, and the last one is this week.
+    const monday = addDays(today, -weekdayOf(today) - (WEEKS - 1) * 7)
+    const begun = firstDayOfAll(habits, today)
+    const days = Array.from({ length: (WEEKS - 1) * 7 + weekdayOf(today) + 1 }, (_, i) => {
+      const day = addDays(monday, i)
+      return { day, begun: habits.length > 0 && day >= begun, ...(day >= begun ? dayCount(habits, day) : { done: 0, due: 0 }) }
+    })
+    // A month is named above the week that has its first day.
+    const months = days.flatMap(({ day }, i) => (day.endsWith('-01') && i < (WEEKS - 2) * 7 ? [{ week: Math.floor(i / 7), name: MONTHS[Number(day.slice(5, 7)) - 1] }] : []))
+    return { days, months, active: days.filter((d) => d.done > 0).length }
+  }, [habits, today])
 
-  const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  
-  // Larger cell size for better visibility
-  const cellSize = 15
-  const gap = 4
+  // A phone shows a part of it. That part should be now, not a year ago.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
+  }, [])
 
-  const handleMouseEnter = (day: { date: string; count: number; isCurrentYear: boolean }, dayIndex: number, e: React.MouseEvent) => {
-    if (!day.isCurrentYear) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const containerRect = e.currentTarget.closest('.heatmap-container')?.getBoundingClientRect()
-    if (containerRect) {
-      // Position tooltip above for bottom rows (Thu, Fri, Sat - indices 4, 5, 6), below for top rows
-      const isBottomRow = dayIndex >= 4
-      setHoveredDay({
-        date: day.date,
-        count: day.count,
-        x: rect.left - containerRect.left + cellSize / 2,
-        y: isBottomRow 
-          ? rect.top - containerRect.top - 8  // Above the cell
-          : rect.bottom - containerRect.top + 8,  // Below the cell
-        isBottom: isBottomRow,
-      })
-    }
-  }
+  const chosen = days.find((d) => d.day === shown)
+  const inWords = (d: (typeof days)[number]) => (!d.begun ? 'before your first habit' : d.due ? `${d.done} of ${d.due} done` : 'rest day')
+  const columns = { gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }
 
   return (
-    <div className="rounded-2xl border-2 border-border bg-card p-6">
-      {/* Header */}
-      <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-          <Calendar size={20} className="text-primary" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">{currentYear} Activity</h2>
-          <p className="text-sm text-foreground-muted">How much you did each day</p>
-        </div>
-      </div>
+    <section aria-label="Activity" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <h2 className="font-semibold text-foreground">Activity</h2>
+      <p className="text-sm text-foreground-muted">{active ? `You did something on ${plural(active, 'day')} in the last 12 months.` : 'Your first tick lights up the first square.'}</p>
 
-      {/* Heatmap Container */}
-      <div className="overflow-x-auto overflow-y-visible">
-        <div className="heatmap-container relative" style={{ minWidth: `${weeks.length * (cellSize + gap) + 40}px` }}>
-          {/* Month Labels */}
-          <div className="relative h-6 mb-2 ml-10">
-            {monthLabels.map((item, i) => (
-              <span 
-                key={i} 
-                className="absolute text-xs text-foreground-muted font-medium"
-                style={{ left: `${item.weekIndex * (cellSize + gap)}px` }}
-              >
-                {item.month}
-              </span>
-            ))}
+      <div
+        ref={scroller} role="region" aria-label="Your days in the last 12 months" tabIndex={0}
+        className="mt-5 overflow-x-auto rounded-lg pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <div className="flex min-w-[54rem] gap-2 pr-1 text-xs text-foreground-muted" aria-hidden>
+          <div className="grid shrink-0 grid-rows-7 gap-1 pt-6">
+            {['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((name, i) => <span key={i} className="flex items-center text-[11px] leading-none">{name}</span>)}
           </div>
-          
-          {/* Grid with Day Labels */}
-          <div className="flex" style={{ marginTop: '15px', marginBottom: '15px' }}>
-            {/* Day labels */}
-            <div className="flex flex-col mr-2" style={{ gap: `${gap}px` }}>
-              {dayLabels.map((day, i) => (
-                <div 
-                  key={i} 
-                  className="text-[10px] text-foreground-muted text-right pr-1"
-                  style={{ 
-                    height: `${cellSize}px`, 
-                    lineHeight: `${cellSize}px`,
-                    visibility: i % 2 === 1 ? 'visible' : 'hidden' 
-                  }}
-                >
-                  {day}
-                </div>
-              ))}
+          <div className="min-w-0 flex-1">
+            <div className="grid h-6 gap-1" style={columns}>
+              {months.map(({ week, name }) => <span key={`${name}${week}`} className="whitespace-nowrap" style={{ gridColumnStart: week + 1, gridRow: 1 }}>{name}</span>)}
             </div>
-            
-            {/* Heatmap grid */}
-            <div className="flex" style={{ gap: `${gap}px` }}>
-              {weeks.map((week, wi) => (
-                <div key={wi} className="flex flex-col" style={{ gap: `${gap}px` }}>
-                  {week.map((day, di) => (
-                    <div
-                      key={di}
-                      onMouseEnter={(e) => handleMouseEnter(day, di, e)}
-                      onMouseLeave={() => setHoveredDay(null)}
-                      className={`rounded-sm transition-all cursor-pointer ${
-                        day.isCurrentYear 
-                          ? `${levelColors[day.level]} hover:ring-2 hover:ring-primary hover:ring-offset-1 hover:ring-offset-background` 
-                          : 'bg-transparent'
-                      }`}
-                      style={{ width: `${cellSize}px`, height: `${cellSize}px` }}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Tooltip - positioned below for top rows, above for bottom rows */}
-          {hoveredDay && (
-            <div 
-              className={`absolute z-50 px-3 py-2 text-xs bg-surface border border-border rounded-lg shadow-xl pointer-events-none transform -translate-x-1/2 ${
-                hoveredDay.isBottom ? '-translate-y-full' : ''
-              }`}
-              style={{ left: hoveredDay.x, top: hoveredDay.y }}
+            <div
+              className="grid grid-flow-col grid-rows-7 gap-1" style={columns}
+              onPointerOver={(event) => setShown((event.target as HTMLElement).dataset.day ?? null)}
+              onPointerLeave={() => setShown(null)}
             >
-              <div className="font-medium text-foreground">{longDay(hoveredDay.date)}</div>
-              <div className="text-foreground-muted">
-                {hoveredDay.count > 0 ? `${hoveredDay.count} habit${hoveredDay.count > 1 ? 's' : ''} done` : 'Nothing done'}
-              </div>
+              {days.map((d) => (
+                <span
+                  key={d.day} data-day={d.day}
+                  className={`aspect-square rounded-[4px] hover:ring-2 hover:ring-foreground/60 ${d.begun ? LEVELS[d.due ? Math.ceil((d.done / d.due) * 4) : 0] : 'border border-foreground/10'} ${d.day === today ? 'ring-2 ring-primary/60' : ''}`}
+                />
+              ))}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="mt-4 flex items-center justify-end gap-2 text-xs text-foreground-muted">
-        <span>Less</span>
-        {levelColors.map((color, i) => (
-          <div 
-            key={i} 
-            className={`rounded-sm ${color}`}
-            style={{ width: `${cellSize}px`, height: `${cellSize}px` }}
-          />
-        ))}
-        <span>More</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-foreground-muted">
+        <p>{chosen ? <><span className="font-medium text-foreground">{longDay(chosen.day)}</span>: {inWords(chosen)}</> : 'Point at a day, or tap it, to see it.'}</p>
+        <p className="flex items-center gap-1.5 text-xs" aria-hidden>Nothing {LEVELS.map((level) => <i key={level} className={`h-3.5 w-3.5 rounded-[4px] ${level}`} />)} Everything</p>
       </div>
-    </div>
+    </section>
   )
 }

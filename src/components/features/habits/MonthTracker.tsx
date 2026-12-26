@@ -60,12 +60,12 @@ export function MonthTracker() {
         <MonthNav month={month} first={monthOf(firstDayOfAll(habits, today))} last={monthOf(today)} onChange={setMonth} />
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Fact icon={TrendingUp} tone="bg-primary/10 text-primary" label="done this month" value={`${percent}%`} />
         <Fact icon={CheckCircle} tone="bg-accent-success/10 text-accent-success" label={done === 1 ? 'tick' : 'ticks'} value={done} />
         <Fact icon={Flame} tone="bg-accent-warning/10 text-accent-warning" label={full === 1 ? 'full day' : 'full days'} value={full} />
         <Fact icon={Star} tone="bg-accent-purple/10 text-accent-purple" label="best day" value={`${best}%`} />
-      </dl>
+      </ul>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-foreground-muted">Nothing was due in this month.</p>
@@ -160,12 +160,11 @@ function Row({ habit, days, today, onOpen }: { habit: Habit; days: Day[]; today:
 
 function Fact({ icon: Icon, tone, label, value }: { icon: typeof Star; tone: string; label: string; value: number | string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl border border-border p-3">
-      <span className={`rounded-lg p-1.5 ${tone}`}><Icon size={16} aria-hidden /></span>
-      <div className="flex min-w-0 flex-col-reverse">
-        <dt className="text-xs text-foreground-muted">{label}</dt>
-        <dd className="text-lg font-bold leading-tight text-foreground">{value}</dd>
-      </div>
-    </div>
+    <li className="flex items-center gap-2.5 rounded-2xl border border-border p-3">
+      <span className={`shrink-0 rounded-lg p-1.5 ${tone}`}><Icon size={16} aria-hidden /></span>
+      <p className="min-w-0 text-xs text-foreground-muted">
+        <span className="block text-lg font-bold leading-tight text-foreground">{value}</span> {label}
+      </p>
+    </li>
   )
 }

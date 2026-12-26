@@ -26,6 +26,28 @@ interface Options<B> {
   bodyError?: string
 }
 
+const LARGEST_BODY = 1_000_000
+
+/** The body, or null when it is not JSON. Stops reading when it gets too large, whatever size the request said it was. */
+async function readJson(request: NextRequest): Promise<unknown> {
+  const parts: Uint8Array[] = []
+  let size = 0
+  const reader = request.body?.getReader()
+  for (let next = await reader?.read(); next && !next.done; next = await reader?.read()) {
+    size += next.value.length
+    if (size > LARGEST_BODY) {
+      void reader?.cancel()
+      return null
+    }
+    parts.push(next.value)
+  }
+  try {
+    return JSON.parse(Buffer.concat(parts).toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
 /** For anyone, logged in or not. Checks the address limit, that the request came from our site, and the body. */
 export function publicRoute<B = undefined>(options: Options<B>, handler: (input: Common<B>) => Promise<NextResponse>) {
   return async (request: NextRequest, context: { params: Promise<Record<string, string>> }): Promise<NextResponse> => {
@@ -41,7 +63,7 @@ export function publicRoute<B = undefined>(options: Options<B>, handler: (input:
 
       let body = undefined as B
       if (options.body) {
-        const parsed = options.body.safeParse(await request.json().catch(() => null))
+        const parsed = options.body.safeParse(await readJson(request))
         if (!parsed.success) return problem(options.bodyError ?? 'Something in that form is not right.')
         body = parsed.data
       }

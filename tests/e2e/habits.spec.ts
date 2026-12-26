@@ -123,7 +123,7 @@ test('add, edit, move, pause and delete a habit', async ({ page }) => {
   await page.getByLabel('Name of the group').fill('Family')
   await page.getByRole('button', { name: 'Add habit' }).click()
   await expect(page).toHaveURL(/\/habits$/)
-  const cards = main(page).getByRole('listitem')
+  const cards = main(page).getByRole('listitem').filter({ has: page.getByRole('button') })
   await expect(cards).toHaveCount(3)
   await expect(cards.last()).toContainText('Family · Weekends')
 

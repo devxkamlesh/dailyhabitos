@@ -152,11 +152,6 @@ export function PersonalizedGreeting({ userName, currentStreak, completedToday, 
 
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${gradient} border border-border p-4`}>
-      {/* Background decoration */}
-      <div className="absolute top-0 right-0 w-24 h-24 opacity-10">
-        <TimeIcon className="w-full h-full" />
-      </div>
-      
       {/* Main content */}
       <div className="relative z-10">
         <div className="flex items-center justify-between gap-4">
@@ -179,7 +174,7 @@ export function PersonalizedGreeting({ userName, currentStreak, completedToday, 
               <div className="flex items-center gap-2 text-sm">
                 <Sparkles className="h-3.5 w-3.5 text-primary flex-shrink-0" />
                 <p className="text-foreground-muted italic truncate">
-                  "{quote.text}" <span className="text-foreground-muted/70">— {quote.author}</span>
+                  "{quote.text}"{quote.author !== 'Unknown' && <> — {quote.author}</>}
                 </p>
               </div>
             )}

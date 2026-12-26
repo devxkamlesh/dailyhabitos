@@ -132,7 +132,7 @@ test('answer a message, from the app and from the contact page', async ({ page, 
 
   await page.goto('/admin/health')
   await expect(main(page).getByText('Answered a message').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Send it' }).click()
+  await page.getByRole('button', { name: 'Send a test email' }).click()
   await expect(page.getByRole('status')).toContainText('Sent.')
 })
 

@@ -16,8 +16,8 @@ const roundUp = (value: number) => [2, 4, 10, 20, 50, 100, 200, 500, 1000, 2000,
 export default async function OverviewPage() {
   const { admin, user } = await adminPage('overview')
   const mayOpen = (area: Area) => may(admin.role, area)
-  const [numbers, checks] = await Promise.all([loadOverview(user.timeZone), mayOpen('health') ? checkHealth() : []])
-  const bad = checks.filter((check) => check.state === 'bad')
+  const [numbers, health] = await Promise.all([loadOverview(user.timeZone), mayOpen('health') ? checkHealth() : null])
+  const bad = (health?.checks ?? []).filter((check) => check.state === 'bad')
   const top = roundUp(Math.max(...numbers.days.map((day) => day.count)))
   const joined = numbers.days.reduce((sum, day) => sum + day.count, 0)
 

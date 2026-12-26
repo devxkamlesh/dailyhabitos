@@ -1,30 +1,25 @@
 /** @type {import('next').NextConfig} */
 
-// SECURITY FIX: Validate and restrict allowed origins for CORS
-const ALLOWED_ORIGINS = [
-  'https://dailyhabitos.online',
-  'https://www.dailyhabitos.online',
-  // Add staging/dev origins only if explicitly configured
-  ...(process.env.ALLOWED_CORS_ORIGINS?.split(',').filter(Boolean) || []),
-]
-
-// Validate origin against allowed list
-function isAllowedOrigin(origin) {
-  if (!origin) return false
-  // Exact match only - no wildcards
-  return ALLOWED_ORIGINS.includes(origin)
-}
-
-// Get the appropriate origin for CORS header
-function getCorsOrigin() {
-  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL
-  // Validate configured origin is in allowed list
-  if (configuredOrigin && isAllowedOrigin(configuredOrigin)) {
-    return configuredOrigin
-  }
-  // Default to production origin
-  return 'https://dailyhabitos.online'
-}
+// What a page may load, and from where. If somebody ever gets their own text onto a page, this keeps it from loading
+// a script from elsewhere or posting anything to another website. Pictures may come from anywhere, because blog posts
+// can show some from other sites. Next writes small scripts into its pages, so
+// 'unsafe-inline' has to stay for those.
+const developing = process.env.NODE_ENV === 'development'
+const GOOGLE_ANALYTICS = 'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com'
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  // The PDF maker runs WebAssembly. React needs eval only while developing.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com${developing ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' data: blob: ${GOOGLE_ANALYTICS}${developing ? ' ws:' : ''}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ')
 
 // One name for each build, so that the background script (public/sw.js) knows when to fetch the app again. Kept in
 // the environment because Next reads this file in several processes, which must agree.
@@ -64,8 +59,6 @@ const nextConfig = {
   
   // SECURITY: Configure security headers
   async headers() {
-    const corsOrigin = getCorsOrigin()
-    
     return [
       {
         // Apply to all routes
@@ -88,8 +81,8 @@ const nextConfig = {
             value: 'SAMEORIGIN'
           },
           {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block'
+            key: 'Content-Security-Policy',
+            value: CONTENT_SECURITY_POLICY
           },
           {
             key: 'Referrer-Policy',
@@ -100,6 +93,11 @@ const nextConfig = {
             value: 'camera=(), microphone=(), geolocation=()'
           },
         ],
+      },
+      {
+        // Answers and drawn avatars. Opened by themselves, they may show and do nothing else.
+        source: '/api/:path*',
+        headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" }],
       },
       {
         // Cache static assets
@@ -127,32 +125,6 @@ const nextConfig = {
           {
             key: 'Content-Type',
             value: 'application/xml',
-          },
-        ],
-      },
-      {
-        // CORS for API routes - SECURITY FIX: Use validated origin
-        source: '/api/:path*',
-        headers: [
-          {
-            key: 'Access-Control-Allow-Origin',
-            value: corsOrigin
-          },
-          {
-            key: 'Access-Control-Allow-Methods',
-            value: 'GET, POST, PUT, DELETE, OPTIONS'
-          },
-          {
-            key: 'Access-Control-Allow-Headers',
-            value: 'Content-Type, Authorization, X-Requested-With'
-          },
-          {
-            key: 'Access-Control-Allow-Credentials',
-            value: 'true'
-          },
-          {
-            key: 'Access-Control-Max-Age',
-            value: '86400'
           },
         ],
       },

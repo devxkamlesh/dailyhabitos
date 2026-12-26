@@ -82,6 +82,13 @@ async function postJson<T>(url: string, body?: unknown): Promise<Envelope<T>> {
   }
 }
 
+/** Inside the app the server already knows who it is, so nothing has to wait for the question above, or jump when the answer comes. */
+export function KnownUser({ user, children }: { user: AuthUser; children: ReactNode }) {
+  const auth = useAuth()
+  const value = useMemo(() => (auth.loading ? { ...auth, user, loading: false, isAuthenticated: true } : auth), [auth, user])
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)

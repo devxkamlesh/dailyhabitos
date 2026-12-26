@@ -1,110 +1,46 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Calendar, Edit2, Flame, MapPin, Target, Trophy } from 'lucide-react'
+import { CalendarCheck, CheckCheck, Flame, Pencil, Trophy, type LucideIcon } from 'lucide-react'
 import { UserAvatar } from '@/components/shared/UserAvatar'
+import { MAIN_BUTTON } from '@/components/features/settings/SettingBlock'
+import { useHabits } from '@/components/providers/HabitsProvider'
+import { fullDays, isDone } from '@/lib/habits/rules'
 import { cityOf } from '@/lib/time-zones'
 import type { AuthUser } from '@/types/api'
 
-export interface ProfileNumbers {
-  current_streak: number
-  longest_streak: number
-  perfect_days: number
-  total_completions: number
-  total_habits: number
-  badges_earned: number
-}
-
-export function ProfileHeader({ user, stats, onEdit }: { user: AuthUser; stats: ProfileNumbers; onEdit: () => void }) {
+/** Who this is, and the four numbers that say how it is going. */
+export function ProfileHeader({ user, onEdit }: { user: AuthUser; onEdit: () => void }) {
+  const { habits, today, streak } = useHabits()
   // In the person's own zone, so the server and the browser write the same month.
   const joined = new Date(user.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: user.timeZone })
+  const ticks = habits.reduce((sum, habit) => sum + [...habit.amounts.keys()].filter((day) => isDone(habit, day)).length, 0)
+  const days = (count: number) => (count === 1 ? 'day' : 'days')
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-3xl border border-border bg-card"
-    >
-      {/* Gradient Header Banner */}
-      <div className={`h-32 bg-gradient-to-r from-primary to-accent-purple relative overflow-hidden`}>
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
-        {/* Floating particles */}
-        <div className="absolute top-4 left-8 h-2 w-2 rounded-full bg-white/30 animate-pulse" />
-        <div className="absolute top-12 left-24 h-1.5 w-1.5 rounded-full bg-white/20 animate-pulse delay-100" />
-        <div className="absolute top-6 right-16 h-2.5 w-2.5 rounded-full bg-white/25 animate-pulse delay-200" />
-        <div className="absolute bottom-8 right-32 h-1.5 w-1.5 rounded-full bg-white/30 animate-pulse delay-300" />
+    <section aria-label="You" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex flex-col items-center gap-5 bg-gradient-to-br from-primary/10 via-transparent to-accent-purple/10 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
+        <UserAvatar userId={user.id} avatar={user.avatar} size={104} className="shrink-0 ring-4 ring-card" />
+        <div className="min-w-0 max-w-full flex-1">
+          <h1 className="text-2xl font-bold text-foreground [overflow-wrap:anywhere] sm:text-3xl">{user.fullName}</h1>
+          <p className="mt-1 text-sm text-foreground-muted">{cityOf(user.timeZone)} time. With Habitos since {joined}.</p>
+        </div>
+        <button type="button" onClick={onEdit} className={`${MAIN_BUTTON} shrink-0`}><Pencil size={16} aria-hidden /> Edit profile</button>
       </div>
-
-      <div className="relative px-6 pb-6 md:px-8 md:pb-8">
-        {/* Avatar - Positioned to overlap banner */}
-        <div className="flex flex-col items-center lg:flex-row lg:items-end lg:gap-6">
-          <motion.div
-            whileHover={{ scale: 1.02 }}
-            className="relative -mt-16 lg:-mt-12"
-          >
-            {/* Avatar Ring */}
-            <div className={`absolute -inset-1.5 rounded-full bg-gradient-to-r from-primary to-accent-purple opacity-75 blur-sm`} />
-            <div className="relative h-32 w-32 overflow-hidden rounded-full border-4 border-card bg-surface shadow-2xl">
-              <UserAvatar userId={user.id} avatar={user.avatar} size={120} />
-            </div>
-          </motion.div>
-
-          {/* Name & Info */}
-          <div className="mt-4 flex-1 text-center lg:mt-0 lg:pb-2 lg:text-left">
-            <h1 className="text-2xl font-bold md:text-3xl">{user.fullName}</h1>
-          </div>
-
-          {/* Edit Button */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={onEdit}
-            className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-primary/25 transition hover:bg-primary-hover lg:mt-0"
-          >
-            <Edit2 size={16} />
-            Edit profile
-          </motion.button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm text-foreground-muted lg:justify-start">
-          <span className="flex items-center gap-1.5">
-            <MapPin size={14} className="text-primary" aria-hidden="true" />
-            {cityOf(user.timeZone)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Calendar size={14} className="text-primary" aria-hidden="true" />
-            Joined {joined}
-          </span>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard icon={<Flame size={18} />} label="Streak" value={stats.current_streak} color="text-orange-500" bg="bg-orange-500/10" suffix=" days" />
-          <StatCard icon={<Trophy size={18} />} label="Best Streak" value={stats.longest_streak} color="text-yellow-500" bg="bg-yellow-500/10" suffix=" days" />
-          <StatCard icon={<Target size={18} />} label="Completions" value={stats.total_completions} color="text-green-500" bg="bg-green-500/10" />
-        </div>
-      </div>
-    </motion.div>
+      <ul className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
+        <Fact icon={Flame} color="text-accent-warning" label="Streak" value={streak.current} unit={days(streak.current)} />
+        <Fact icon={Trophy} color="text-accent-purple" label="Longest streak" value={streak.longest} unit={days(streak.longest)} />
+        <Fact icon={CalendarCheck} color="text-accent-success" label="Full days" value={fullDays(habits, today)} unit="in all" />
+        <Fact icon={CheckCheck} color="text-primary" label="Ticks" value={ticks} unit="in all" />
+      </ul>
+    </section>
   )
 }
 
-function StatCard({ icon, label, value, color, bg, suffix = '' }: { 
-  icon: React.ReactNode
-  label: string
-  value: number
-  color: string
-  bg: string
-  suffix?: string
-}) {
+function Fact({ icon: Icon, color, label, value, unit }: { icon: LucideIcon; color: string; label: string; value: number; unit: string }) {
   return (
-    <motion.div
-      whileHover={{ scale: 1.02, y: -2 }}
-      className={`flex flex-col items-center rounded-2xl ${bg} p-4 transition-shadow hover:shadow-lg`}
-    >
-      <span className={color}>{icon}</span>
-      <p className="mt-2 text-lg font-bold">{value.toLocaleString()}{suffix}</p>
-      <p className="text-xs text-foreground-muted">{label}</p>
-    </motion.div>
+    <li className="bg-card p-4 sm:p-5">
+      <p className="flex items-center gap-2 text-sm text-foreground-muted"><Icon size={16} className={`shrink-0 ${color}`} aria-hidden /> {label}</p>
+      <p className="mt-1.5 text-foreground"><span className="text-2xl font-bold tabular-nums">{value.toLocaleString('en-US')}</span> <span className="text-sm text-foreground-muted">{unit}</span></p>
+    </li>
   )
 }

@@ -203,9 +203,11 @@ function Box({ label, hint, icon: Icon, color, value, onChange }: { label: strin
 function Stat({ icon: Icon, tone, label, value }: { icon: typeof Heart; tone: string; label: string; value: string | number }) {
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-5">
-      <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={20} aria-hidden /></span>
       <dt className="order-last text-sm text-foreground-muted">{label}</dt>
-      <dd className="text-2xl font-semibold text-foreground">{value}</dd>
+      <dd className="text-2xl font-semibold text-foreground">
+        <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={20} aria-hidden /></span>
+        {value}
+      </dd>
     </div>
   )
 }

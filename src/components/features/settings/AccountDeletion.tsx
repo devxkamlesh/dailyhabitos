@@ -36,10 +36,12 @@ export function AccountDeletion({ user: { deleteAt, timeZone }, hasPassword, onC
   }
 
   return (
-    <SettingBlock icon={Trash2} tone="red" title="Delete my account" text="You have 7 days to change your mind. Then your habits, journal and settings are deleted for good.">
-      {!asking ? (
-        <button type="button" onClick={() => setAsking(true)} className={`${PLAIN_BUTTON} text-accent-error`}>Delete my account</button>
-      ) : (
+    <SettingBlock
+      icon={Trash2} tone="red" title="Delete my account"
+      text="You have 7 days to change your mind. Then your habits, journal and settings are deleted for good."
+      action={!asking && <button type="button" onClick={() => setAsking(true)} aria-label="Delete my account" className={`${PLAIN_BUTTON} text-accent-error`}>Delete</button>}
+    >
+      {asking && (
         <form onSubmit={(event) => { event.preventDefault(); void run(api.settings.deleteAccount(confirm)) }} className="space-y-4">
           <Field
             label={hasPassword ? 'Your password' : 'Type your email address to confirm'}

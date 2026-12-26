@@ -18,7 +18,7 @@ export function TickButton({ habit, day, wholeRow }: { habit: Habit; day: Day; w
       aria-label={`${habit.name}, done`}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
         wholeRow ? "after:absolute after:inset-0 after:content-['']" : ''
-      } ${done ? 'border-accent-success bg-accent-success text-white' : 'border-foreground-muted/40 text-transparent hover:border-primary hover:text-primary/60'}`}
+      } ${done ? 'border-accent-success bg-accent-success text-white' : 'border-foreground-muted/60 text-transparent hover:border-primary hover:text-primary/60'}`}
     >
       <Check className="h-5 w-5" strokeWidth={3} aria-hidden />
     </button>

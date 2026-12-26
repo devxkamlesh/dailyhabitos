@@ -1,34 +1,53 @@
 import type { LucideIcon } from 'lucide-react'
 
 const TONES = {
-  blue: 'bg-blue-500/10 text-blue-500',
-  green: 'bg-emerald-500/10 text-emerald-500',
-  amber: 'bg-amber-500/10 text-amber-500',
-  cyan: 'bg-cyan-500/10 text-cyan-500',
-  red: 'bg-red-500/10 text-red-500',
+  blue: 'bg-primary/10 text-primary',
+  green: 'bg-accent-success/10 text-accent-success',
+  amber: 'bg-accent-warning/10 text-accent-warning',
+  cyan: 'bg-accent-cyan/10 text-accent-cyan',
+  red: 'bg-accent-error/10 text-accent-error',
 }
 
-/** One setting: an icon, what it is, and its controls. */
-export function SettingBlock({ icon: Icon, tone, title, text, children }: {
+/** One setting on a card of its own: what it is, its main button or switch beside that, and anything larger below. */
+export function SettingBlock({ icon: Icon, tone, title, text, action, children }: {
   icon: LucideIcon
   tone: keyof typeof TONES
-  title: string
+  title: React.ReactNode
   text: React.ReactNode
+  action?: React.ReactNode
   children?: React.ReactNode
 }) {
   return (
-    <section className="space-y-4 border-t border-border pt-6 first:border-0 first:pt-0">
-      <div className="flex items-start gap-3">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>
-          <Icon className="h-5 w-5" aria-hidden="true" />
+    <section className={`rounded-2xl border bg-card p-4 sm:p-5 ${tone === 'red' ? 'border-accent-error/30' : 'border-border'}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-[1_1_15rem] items-start gap-3.5">
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}><Icon className="h-5 w-5" aria-hidden /></span>
+          <div className="min-w-0">
+            <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground [overflow-wrap:anywhere]">{title}</h3>
+            <p className="mt-0.5 text-sm text-foreground-muted">{text}</p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-sm font-medium text-foreground">{title}</h3>
-          <p className="mt-0.5 text-sm text-foreground-muted">{text}</p>
-        </div>
+        {action}
       </div>
-      {children}
+      {/* Lines up with the title when there is room. */}
+      {children && <div className="mt-4 space-y-4 empty:hidden sm:pl-[3.375rem]">{children}</div>}
     </section>
+  )
+}
+
+/** A word about how something stands, beside its title. */
+export const Status = ({ good, children }: { good: boolean; children: React.ReactNode }) => (
+  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${good ? 'bg-accent-success/10 text-accent-success' : 'bg-accent-warning/10 text-accent-warning'}`}>{children}</span>
+)
+
+export function Switch({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
+      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50 ${on ? 'bg-primary' : 'bg-foreground/45'}`}
+    >
+      <span className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : ''}`} />
+    </button>
   )
 }
 

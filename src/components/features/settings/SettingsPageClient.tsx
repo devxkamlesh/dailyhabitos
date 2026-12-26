@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ChevronRight, Database, Mail, Palette, Settings, Shield, Smartphone, User, UserRound } from 'lucide-react'
+import { Bell, Database, Mail, Palette, Shield, User } from 'lucide-react'
+import { ProfileEditModal } from '@/components/features/profile/ProfileEditModal'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -13,18 +13,19 @@ import { DataExport } from './DataExport'
 import { DeviceSettings } from './DeviceSettings'
 import { PasswordSettings } from './PasswordSettings'
 import { PhoneSettings, type ReminderSettings } from './PhoneSettings'
-import { PLAIN_BUTTON, Result, SettingBlock } from './SettingBlock'
+import { PLAIN_BUTTON, Result, SettingBlock, Status } from './SettingBlock'
 import { SoundSettings } from './SoundSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { TimeZoneSettings } from './TimeZoneSettings'
 import { TwoStepSettings } from './TwoStepSettings'
 
+/** `short` is for the tabs on a phone, where five have to fit beside each other. */
 const SECTIONS = [
-  { id: 'profile', label: 'Profile & account', icon: User, text: 'Name, email and time zone' },
-  { id: 'phone', label: 'Phone & reminders', icon: Smartphone, text: 'Home screen, reminders and quiet hours' },
-  { id: 'appearance', label: 'Appearance', icon: Palette, text: 'Theme and sounds' },
-  { id: 'security', label: 'Security', icon: Shield, text: 'Password, two-step login and devices' },
-  { id: 'data', label: 'Data & privacy', icon: Database, text: 'Download or delete everything' },
+  { id: 'profile', label: 'Profile & account', short: 'Account', icon: User, text: 'Your name, picture, email and time zone.' },
+  { id: 'phone', label: 'Phone & reminders', short: 'Phone', icon: Bell, text: 'Home screen, reminders and quiet hours.' },
+  { id: 'appearance', label: 'Appearance', short: 'Look', icon: Palette, text: 'Theme and sound.' },
+  { id: 'security', label: 'Security', short: 'Security', icon: Shield, text: 'Password, two-step login and devices.' },
+  { id: 'data', label: 'Data & privacy', short: 'Data', icon: Database, text: 'Download or delete everything.' },
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
 const find = (section: string | undefined) => SECTIONS.find(({ id }) => id === section)
@@ -50,6 +51,7 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
   const [twoStep, setTwoStep] = useState(initial.twoStep)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
 
   // For a link such as /settings?section=data that is followed while this page is already open.
   useEffect(() => {
@@ -73,70 +75,54 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
   const current = find(active)!
 
   return (
-    <div className="animate-fade-in">
-      <div className="mb-8 flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
-          <Settings size={24} className="text-primary" aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-          <p className="text-sm text-foreground-muted">Manage your account</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-5xl pb-8">
+      <h1 className="mb-4 text-2xl font-bold text-foreground lg:mb-6">Settings</h1>
 
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="shrink-0 lg:w-72">
-          <div className="mb-4 flex items-center gap-4 rounded-2xl border border-border bg-gradient-to-br from-card to-card/50 p-5">
-            <UserAvatar userId={user.id} avatar={user.avatar} size={56} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-foreground">{user.fullName}</p>
-              <p className="truncate text-sm text-foreground-muted">{user.email}</p>
-            </div>
-          </div>
-
-          <nav aria-label="Settings" className="space-y-1">
-            {SECTIONS.map(({ id, label, icon: Icon, text }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setActive(id)
-                  setError(null)
-                  // Keeps the address right for the back button and for sharing, without loading the page again.
-                  window.history.replaceState(null, '', `/settings?section=${id}`)
-                }}
-                aria-current={active === id ? 'page' : undefined}
-                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  active === id ? 'border-primary/20 bg-primary/10' : 'border-transparent hover:bg-surface'
-                }`}
-              >
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${active === id ? 'bg-primary text-white' : 'bg-surface text-foreground-muted'}`}>
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-medium ${active === id ? 'text-primary' : 'text-foreground'}`}>{label}</span>
-                  <span className="block truncate text-xs text-foreground-muted">{text}</span>
-                </span>
-                <ChevronRight size={16} className={active === id ? 'text-primary' : 'text-foreground-muted/50'} aria-hidden="true" />
-              </button>
+      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        {/* On a phone these are tabs that stay in sight, beside the page on anything wider. */}
+        <nav aria-label="Settings" className="sticky top-0 z-20 -mx-4 mb-5 bg-background px-4 py-2 md:-mx-6 md:px-6 lg:top-0 lg:mx-0 lg:mb-0 lg:p-0">
+          <ul className="grid grid-cols-5 gap-1 rounded-2xl border border-border bg-card p-1 lg:grid-cols-1 lg:p-2">
+            {SECTIONS.map(({ id, label, short, icon: Icon }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActive(id)
+                    setError(null)
+                    // Keeps the address right for the back button and for sharing, without loading the page again.
+                    window.history.replaceState(null, '', `/settings?section=${id}`)
+                  }}
+                  aria-current={active === id ? 'page' : undefined}
+                  className={`flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:flex-row lg:gap-3 lg:px-3 lg:py-3 lg:text-sm ${
+                    active === id ? 'bg-primary/10 text-primary' : 'text-foreground-muted hover:bg-foreground/5 hover:text-foreground'
+                  }`}
+                >
+                  <Icon size={18} className="shrink-0" aria-hidden />
+                  <span className="lg:hidden">{short}</span>
+                  <span className="hidden lg:inline">{label}</span>
+                </button>
+              </li>
             ))}
-          </nav>
-        </div>
+          </ul>
+        </nav>
 
-        <div className="min-w-0 flex-1 rounded-2xl border border-border bg-card p-6">
-          <div className="mb-6 border-b border-border pb-4">
-            <h2 className="text-lg font-semibold text-foreground">{current.label}</h2>
-            <p className="text-sm text-foreground-muted">{current.text}</p>
-          </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-foreground">{current.label}</h2>
+          <p className="mb-4 text-sm text-foreground-muted">{current.text}</p>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             <Result error={error} />
 
             {active === 'profile' && (
               <>
-                <SettingBlock icon={UserRound} tone="blue" title={user.fullName} text="Your name and picture. Only you can see them.">
-                  <Link href="/profile" className={PLAIN_BUTTON}>Edit profile</Link>
-                </SettingBlock>
+                <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <UserAvatar userId={user.id} avatar={user.avatar} size={64} className="shrink-0" />
+                  <div className="min-w-0 flex-[1_1_10rem]">
+                    <h3 className="text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{user.fullName}</h3>
+                    <p className="text-sm text-foreground-muted">Only you can see your name and picture.</p>
+                  </div>
+                  <button type="button" onClick={() => setEditing(true)} className={PLAIN_BUTTON}>Edit profile</button>
+                </section>
                 <EmailSettings user={user} google={methods.google} />
                 <TimeZoneSettings timeZone={user.timeZone} saving={saving} onChange={(timeZone) => update({ timeZone })} />
               </>
@@ -161,7 +147,7 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
             {active === 'security' && (
               <>
                 {user.isAdmin && !twoStep.on && (
-                  <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground">
+                  <p className="rounded-2xl border border-accent-warning/30 bg-accent-warning/10 p-4 text-sm text-foreground">
                     You are an admin. Turn on two-step login below, and the admin area opens.
                   </p>
                 )}
@@ -180,6 +166,7 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
           </div>
         </div>
       </div>
+      {editing && <ProfileEditModal user={user} onClose={() => setEditing(false)} />}
     </div>
   )
 }
@@ -199,13 +186,13 @@ function EmailSettings({ user, google }: { user: AuthUser; google: boolean }) {
     <SettingBlock
       icon={Mail}
       tone="cyan"
-      title={user.email}
-      text={`${user.emailVerified ? 'Confirmed.' : 'Not confirmed yet. Confirm it so you can always get back into your account.'}${google ? ' You can log in with Google.' : ''}`}
-    >
-      <Result {...result} />
-      {!user.emailVerified && !result.done && (
+      title={<>Email <Status good={user.emailVerified}>{user.emailVerified ? 'Confirmed' : 'Not confirmed'}</Status></>}
+      text={<><span className="[overflow-wrap:anywhere]">{user.email}</span>{!user.emailVerified && '. Confirm it, so you can always get back into your account.'}{google && '. You can log in with Google.'}</>}
+      action={!user.emailVerified && !result.done && (
         <button type="button" onClick={send} disabled={sending} className={PLAIN_BUTTON}>{sending ? 'Sending...' : 'Send the link again'}</button>
       )}
+    >
+      {(result.error || result.done) && <Result {...result} />}
     </SettingBlock>
   )
 }

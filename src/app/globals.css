@@ -14,7 +14,7 @@
   --surface: #030303;
   --surface-secondary: #2c2c2e;
   --foreground: #ffffff;
-  --foreground-muted: #86868b;
+  --foreground-muted: #98989d;
   
   /* Apple System Colors */
   --primary: #0a84ff;
@@ -32,6 +32,15 @@
   --card-hover: #2c2c2e;
   --input: #030303;
   --input-border: rgba(255, 255, 255, 0.06);
+  --primary-fill: #0071e3;
+  --primary-fill-hover: #0066cc;
+  --primary-text: var(--primary);
+  --success-text: var(--accent-success);
+  --warning-text: var(--accent-warning);
+  --error-text: var(--accent-error);
+  --purple-text: var(--accent-purple);
+  --cyan-text: var(--accent-cyan);
+  --pink-text: var(--accent-pink);
 }
 
 /* Light Theme */
@@ -40,7 +49,7 @@
   --surface: #f5f5f7;
   --surface-secondary: #e8e8ed;
   --foreground: #1d1d1f;
-  --foreground-muted: #86868b;
+  --foreground-muted: #68686d;
   
   --primary: #0a84ff;
   --primary-hover: #0077ed;
@@ -57,6 +66,15 @@
   --card-hover: #f5f5f7;
   --input: #ffffff;
   --input-border: rgba(0, 0, 0, 0.1);
+  --primary-fill: #0071e3;
+  --primary-fill-hover: #0066cc;
+  --primary-text: #0066cc;
+  --success-text: #1f7a36;
+  --warning-text: #b84a00;
+  --error-text: #d70015;
+  --purple-text: #8944ab;
+  --cyan-text: #0a6f86;
+  --pink-text: #c4163f;
 }
 
 /* System preference support */
@@ -66,13 +84,22 @@
     --surface: #f5f5f7;
     --surface-secondary: #e8e8ed;
     --foreground: #1d1d1f;
-    --foreground-muted: #86868b;
+    --foreground-muted: #68686d;
     --border: rgba(0, 0, 0, 0.05);
     --border-hover: rgba(0, 0, 0, 0.1);
     --card: #ffffff;
     --card-hover: #f5f5f7;
     --input: #ffffff;
     --input-border: rgba(0, 0, 0, 0.1);
+    --primary-fill: #0071e3;
+    --primary-fill-hover: #0066cc;
+    --primary-text: #0066cc;
+    --success-text: #1f7a36;
+    --warning-text: #b84a00;
+    --error-text: #d70015;
+    --purple-text: #8944ab;
+    --cyan-text: #0a6f86;
+    --pink-text: #c4163f;
   }
 }
 
@@ -96,6 +123,18 @@
   --color-card-hover: var(--card-hover);
   --color-input: var(--input);
   --color-input-border: var(--input-border);
+
+  /* Words need more contrast than shapes, and white words need a darker blue below them. Only text-… and bg-…
+     use these, so rings, borders and charts keep the bright colours. */
+  --background-color-primary: var(--primary-fill);
+  --background-color-primary-hover: var(--primary-fill-hover);
+  --text-color-primary: var(--primary-text);
+  --text-color-accent-success: var(--success-text);
+  --text-color-accent-warning: var(--warning-text);
+  --text-color-accent-error: var(--error-text);
+  --text-color-accent-purple: var(--purple-text);
+  --text-color-accent-cyan: var(--cyan-text);
+  --text-color-accent-pink: var(--pink-text);
   
   /* Accordion animations */
   --animate-accordion-down: accordion-down 0.2s ease-out;
@@ -280,12 +319,12 @@ body {
 
 /* ---- Brand text & surfaces (flattened to a single solid accent) ---- */
 .text-gradient-brand {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .bg-gradient-brand {
   background-image: none;
-  background-color: var(--primary);
+  background-color: var(--primary-fill);
 }
 
 .border-gradient-brand {

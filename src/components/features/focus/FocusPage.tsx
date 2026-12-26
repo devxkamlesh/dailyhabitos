@@ -240,9 +240,11 @@ function Recent() {
 function Stat({ icon: Icon, tone, label, value }: { icon: typeof Clock; tone: string; label: string; value: number }) {
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-gradient-to-br from-card to-surface p-4 sm:p-5">
-      <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={20} aria-hidden /></span>
       <dt className="order-last text-xs text-foreground-muted sm:text-sm">{label}</dt>
-      <dd className="text-2xl font-bold tabular-nums text-foreground">{value.toLocaleString('en-US')}</dd>
+      <dd className="text-2xl font-bold tabular-nums text-foreground">
+        <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={20} aria-hidden /></span>
+        {value.toLocaleString('en-US')}
+      </dd>
     </div>
   )
 }

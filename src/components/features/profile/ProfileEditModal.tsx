@@ -2,22 +2,19 @@
 
 import { useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { ALL_AVATAR_STYLES, DiceBearAvatar, type AvatarStyle } from '@/components/shared/DiceBearAvatars'
+import { UserAvatar } from '@/components/shared/UserAvatar'
 import { INPUT, MAIN_BUTTON, PLAIN_BUTTON, Result } from '@/components/features/settings/SettingBlock'
+import { useAuth } from '@/components/providers/AuthProvider'
+import { api } from '@/lib/api/client'
+import { AVATAR_STYLES, isAvatarStyle, POPULAR_STYLES, type AvatarStyle } from '@/lib/avatar'
 import { useDialog } from '@/lib/hooks/use-dialog'
-import type { Avatar } from '@/lib/avatar'
 import type { AuthUser } from '@/types/api'
-import { avatarStyleNames, popularStyles } from './profileEditConfig'
 
-interface ProfileEditModalProps {
-  user: AuthUser
-  onSave: (changes: { name: string; avatar: Avatar }) => Promise<string | void>
-  onClose: () => void
-}
-
-export function ProfileEditModal({ user, onSave, onClose }: ProfileEditModalProps) {
+/** Changes the name and the picture. */
+export function ProfileEditModal({ user, onClose }: { user: AuthUser; onClose: () => void }) {
+  const { refresh } = useAuth()
   const [name, setName] = useState(user.fullName)
-  const [style, setStyle] = useState((user.avatar?.style ?? 'adventurer') as AvatarStyle)
+  const [style, setStyle] = useState<AvatarStyle>(isAvatarStyle(user.avatar?.style) ? user.avatar.style : 'adventurer')
   const [seed, setSeed] = useState(user.avatar?.seed ?? user.id)
   const [allStyles, setAllStyles] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -29,14 +26,18 @@ export function ProfileEditModal({ user, onSave, onClose }: ProfileEditModalProp
     const first = user.avatar?.seed ?? user.id
     return [first, ...Array.from({ length: 7 }, (_, i) => `${user.id}-${i}`).filter((other) => other !== first)]
   }, [user])
-  const styles = allStyles ? ALL_AVATAR_STYLES : [...new Set([style, ...popularStyles])]
+  const styles = allStyles ? (Object.keys(AVATAR_STYLES) as AvatarStyle[]) : [...new Set([style, ...POPULAR_STYLES])]
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     setSaving(true)
-    const problem = await onSave({ name: name.trim(), avatar: { style, seed } })
+    const { success, error } = await api.settings.update({ name: name.trim(), avatar: { style, seed } })
+    if (success) {
+      await refresh()
+      return onClose()
+    }
     setSaving(false)
-    if (problem) setError(problem)
+    setError(error ?? 'That could not be saved. Try again.')
   }
 
   const choice = (chosen: boolean) =>
@@ -64,7 +65,7 @@ export function ProfileEditModal({ user, onSave, onClose }: ProfileEditModalProp
           <div className="space-y-6 overflow-y-auto p-6">
             <Result error={error} />
             <div className="flex flex-col items-center gap-5 sm:flex-row">
-              <DiceBearAvatar style={style} seed={seed} size={96} className="shrink-0" />
+              <UserAvatar avatar={{ style, seed }} size={96} className="shrink-0" />
               <label className="w-full space-y-2">
                 <span className="text-sm font-medium">Name</span>
                 <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="name" className={INPUT} />
@@ -76,9 +77,9 @@ export function ProfileEditModal({ user, onSave, onClose }: ProfileEditModalProp
               <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
                 {styles.map((option) => (
                   <button key={option} type="button" aria-pressed={style === option} onClick={() => setStyle(option)} className={choice(style === option)}>
-                    <DiceBearAvatar style={option} seed={seed} size={48} />
+                    <UserAvatar avatar={{ style: option, seed }} size={48} />
                     {style === option && tick}
-                    <span className="line-clamp-1 text-xs text-foreground-muted">{avatarStyleNames[option] ?? option}</span>
+                    <span className="line-clamp-1 text-xs text-foreground-muted">{AVATAR_STYLES[option]}</span>
                   </button>
                 ))}
               </div>
@@ -92,7 +93,7 @@ export function ProfileEditModal({ user, onSave, onClose }: ProfileEditModalProp
               <div className="grid grid-cols-4 gap-3">
                 {seeds.map((option, index) => (
                   <button key={option} type="button" aria-label={`Face ${index + 1}`} aria-pressed={seed === option} onClick={() => setSeed(option)} className={choice(seed === option)}>
-                    <DiceBearAvatar style={style} seed={option} size={56} />
+                    <UserAvatar avatar={{ style, seed: option }} size={56} />
                     {seed === option && tick}
                   </button>
                 ))}

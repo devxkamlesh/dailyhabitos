@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1 to 8 are done. Phase 9 is next, and waits for your yes.
+Written 24 December 2026. Status: phases 1 to 8 are done, and the checks of phase 9. Real phones and the switch wait for your yes.
 
 ## The goal
 
@@ -192,11 +192,21 @@ Today: 38 pages. After: overview, users, blog, messages, newsletter and system h
 
 ### Phase 9: Launch
 
+**Checks done on 27 December 2026, on a computer. Real phones, automatic backups and the switch are still open.**
+
 - Full test on a real Android phone, a real iPhone and a computer.
 - Speed, accessibility and security checks. Automatic backups, with one restore tested.
 - Switch the live site to the new version and database, with a tested way back.
 
 **Check:** you approve the switch. It does not happen without you.
+
+What the checks found and changed:
+
+- **Speed:** pages of the app showed after 6 to 7 seconds on a slow phone, now after 1.0 to 1.3. The server draws the profile pictures, so phones no longer download the library for it. The PDF library loads only when somebody asks for a PDF.
+- **Accessibility:** 651 places failed the automatic check, now none, in light and dark. Text colours are darker in the light theme. A test keeps it that way.
+- **Security:** a Content-Security-Policy, a limit on the size of requests, and no more permission for other addresses to call the API. No secrets in the files browsers get.
+- **Backup:** `npm run db:backup`. One was restored into an empty database, and every row was the same.
+- Today, System health, Profile and Settings have a better layout in the same style.
 
 ## Not on your list
 

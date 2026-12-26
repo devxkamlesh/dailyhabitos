@@ -41,7 +41,7 @@ export function HelpSections() {
       <div>
         <label className="relative block max-w-2xl">
           <span className="sr-only">Search the help pages</span>
-          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" aria-hidden />
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/70" aria-hidden />
           <input
             type="search"
             value={query}

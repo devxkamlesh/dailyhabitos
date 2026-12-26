@@ -52,7 +52,7 @@ export function UnsubscribeForm({ token }: { token: string | null }) {
           Email address
           <input
             name="email" type="email" required autoComplete="email" placeholder="you@example.com"
-            className="mt-2 w-full rounded-xl border border-border-hover bg-background px-4 py-3 placeholder:text-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="mt-2 w-full rounded-xl border border-border-hover bg-background px-4 py-3 placeholder:text-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </label>
       )}

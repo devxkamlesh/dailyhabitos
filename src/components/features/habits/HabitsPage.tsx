@@ -56,17 +56,16 @@ export function HabitsPage() {
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
         {facts.map(({ icon: Icon, tone, value, label }) => (
-          <div key={label} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tone}`}><Icon size={18} aria-hidden /></span>
-            <div className="flex flex-col-reverse">
-              <dt className="text-xs text-foreground-muted">{label}</dt>
-              <dd className="text-xl font-semibold leading-tight text-foreground">{value}</dd>
-            </div>
-          </div>
+          <li key={label} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon size={18} aria-hidden /></span>
+            <p className="min-w-0 text-xs text-foreground-muted">
+              <span className="block text-xl font-semibold leading-tight text-foreground">{value}</span> {label}
+            </p>
+          </li>
         ))}
-      </dl>
+      </ul>
 
       {moving ? (
         <ReorderList habits={active} />
@@ -84,6 +83,7 @@ export function HabitsPage() {
               ))}
             </div>
           )}
+          <h2 className="sr-only">Active habits</h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {active.filter((h) => !chosen || h.group === chosen).map((habit) => <HabitCard key={habit.id} habit={habit} />)}
           </ul>

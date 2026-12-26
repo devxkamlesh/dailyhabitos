@@ -16,7 +16,7 @@ export function YearStrip() {
     <div>
       <p className="text-xl font-bold tracking-tight md:text-2xl">
         {now ? `Today is day ${now.day} of ${now.year}.` : 'Today is a good day to start.'}{' '}
-        <span className="text-foreground/60">
+        <span className="text-foreground/70">
           {!now || left === 0 ? 'A new square is waiting.' : `${left} ${left === 1 ? 'square' : 'squares'} left to fill.`}
         </span>
       </p>

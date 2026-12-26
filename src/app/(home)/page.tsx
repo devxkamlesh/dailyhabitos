@@ -183,12 +183,9 @@ export default function HomePage() {
             <h3 className="font-semibold">Left out on purpose</h3>
             <dl className="mt-4 space-y-3 text-[15px] leading-snug">
               {LEFT_OUT.map(([name, why]) => (
-                <div key={name} className="flex gap-3">
-                  <i className="mt-0.5 h-4 w-4 shrink-0 rounded-[4px] border border-foreground/30" aria-hidden />
-                  <div>
-                    <dt className="font-medium">{name}</dt>
-                    <dd className="text-foreground/70">{why}</dd>
-                  </div>
+                <div key={name} className="pl-7">
+                  <dt className="font-medium"><i className="float-left -ml-7 mt-0.5 h-4 w-4 rounded-[4px] border border-foreground/30" aria-hidden />{name}</dt>
+                  <dd className="text-foreground/70">{why}</dd>
                 </div>
               ))}
             </dl>

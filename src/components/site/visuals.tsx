@@ -10,7 +10,7 @@ export function HabitsVisual() {
     <div aria-hidden className="space-y-3">
       <div className={`${PANEL} flex items-center gap-3`}>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-success/10 text-accent-success"><Dumbbell size={20} /></span>
-        <span className="flex-1 font-medium text-foreground/60 line-through">Ten push-ups</span>
+        <span className="flex-1 font-medium text-foreground/70 line-through">Ten push-ups</span>
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-success text-white"><Check size={16} strokeWidth={3} /></span>
       </div>
       <div className={PANEL}>

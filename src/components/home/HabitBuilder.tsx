@@ -81,7 +81,7 @@ export function HabitBuilder() {
                 maxLength={40}
                 onChange={(e) => { setName(e.target.value); setAdded('') }}
                 placeholder="Walk after lunch"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-border-hover bg-card px-3 placeholder:text-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-border-hover bg-card px-3 placeholder:text-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
             </span>
           </label>

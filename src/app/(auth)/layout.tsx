@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex min-h-screen flex-col lg:flex-row">
         {/* Brand panel */}
         <aside
-          aria-hidden="true"
+          aria-label="Habitos"
           className="hidden border-r border-border bg-gradient-to-br from-blue-500/20 via-cyan-500/10 to-sky-500/5 lg:flex lg:w-[46%] lg:flex-col lg:justify-between lg:p-12"
         >
           <Logo href="/" size="md" />

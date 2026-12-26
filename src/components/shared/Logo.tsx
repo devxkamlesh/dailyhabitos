@@ -87,7 +87,7 @@ export function Logo({
   )
 
   if (href) {
-    return <Link href={href}>{content}</Link>
+    return <Link href={href} aria-label={showText ? undefined : 'Habitos'}>{content}</Link>
   }
 
   return content

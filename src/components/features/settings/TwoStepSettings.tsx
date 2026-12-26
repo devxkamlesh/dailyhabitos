@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check, Copy, Download, ShieldCheck } from 'lucide-react'
 import { api } from '@/lib/api/client'
-import { Field, MAIN_BUTTON, PLAIN_BUTTON, Result, SettingBlock } from './SettingBlock'
+import { Field, MAIN_BUTTON, PLAIN_BUTTON, Result, SettingBlock, Status } from './SettingBlock'
 
 type Step =
   | { name: 'idle' }
@@ -62,19 +62,18 @@ export function TwoStepSettings({ on, backupCodesLeft, hasPassword, onChanged }:
     <SettingBlock
       icon={ShieldCheck}
       tone="green"
-      title={`Two-step login${on ? ' is on' : ''}`}
+      title={<>Two-step login{on ? ' is on' : <Status good={false}>Off</Status>}</>}
       text={on
         ? `Logging in needs a code from your authenticator app. You have ${backupCodesLeft} backup ${backupCodesLeft === 1 ? 'code' : 'codes'} left.`
         : 'Ask for a code from an app on your phone as well as your password.'}
+      action={step.name === 'idle' && !on && <button type="button" onClick={() => go({ name: 'confirm' })} className={PLAIN_BUTTON}>Set up</button>}
     >
-      {step.name === 'idle' && (on ? (
+      {step.name === 'idle' && on && (
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={() => go({ name: 'new-codes' })} className={PLAIN_BUTTON}>New backup codes</button>
           <button type="button" onClick={() => go({ name: 'off' })} className={PLAIN_BUTTON}>Turn off</button>
         </div>
-      ) : (
-        <button type="button" onClick={() => go({ name: 'confirm' })} className={PLAIN_BUTTON}>Set up</button>
-      ))}
+      )}
 
       {step.name === 'confirm' && (
         <form
