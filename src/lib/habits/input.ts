@@ -1,12 +1,12 @@
 /** Checks what the browser sends about habits. */
-import { z, type ZodType, type ZodTypeDef } from 'zod'
+import { z, type ZodType } from 'zod'
 import { isClock, MAX_REMINDERS } from '@/lib/reminders/times'
 import { isDay } from './day'
 import type { HabitInput } from './types'
 
 const text = (max: number) => z.string().trim().max(max).nullish().transform((value) => value || null)
 
-export const habitInput: ZodType<HabitInput, ZodTypeDef, unknown> = z
+export const habitInput: ZodType<HabitInput> = z
   .object({
     name: z.string().trim().min(1).max(100),
     note: text(500),

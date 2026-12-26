@@ -1,7 +1,7 @@
 /** Wraps route handlers so that each one only has to say what it does. */
 
 import { NextResponse, type NextRequest } from 'next/server'
-import type { ZodType, ZodTypeDef } from 'zod'
+import type { ZodType } from 'zod'
 import { isSameOrigin } from '@/lib/auth/request'
 import { validateSession, type SessionUser } from '@/lib/auth/service'
 import { sessionCookieName } from '@/lib/auth/session'
@@ -21,7 +21,7 @@ interface Common<B> {
 
 interface Options<B> {
   limit: LimitName
-  body?: ZodType<B, ZodTypeDef, unknown>
+  body?: ZodType<B>
   /** What to say when the body is not right. */
   bodyError?: string
 }
