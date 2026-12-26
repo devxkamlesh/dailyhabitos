@@ -9,8 +9,6 @@ const LEGAL = [
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms', href: '/terms' },
   { label: 'Cookies', href: '/cookies' },
-  { label: 'GDPR', href: '/gdpr' },
-  { label: 'Licenses', href: '/licenses' },
 ]
 
 /** A long document: the app's sidebar lists its sections, the text sits in one readable column. */

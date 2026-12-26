@@ -170,6 +170,10 @@ const nextConfig = {
       { source: '/community', destination: '/contact', permanent: false },
       { source: '/careers', destination: '/about', permanent: false },
       { source: '/press', destination: '/about', permanent: false },
+      { source: '/roadmap', destination: '/features', permanent: false },
+      { source: '/changelog', destination: '/features', permanent: false },
+      { source: '/licenses', destination: '/about', permanent: false },
+      { source: '/gdpr', destination: '/privacy#your-rights', permanent: false },
       {
         source: '/rss',
         destination: '/feed.xml',

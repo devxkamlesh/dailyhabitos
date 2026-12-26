@@ -22,18 +22,11 @@ const pathNames: Record<string, string> = {
   'privacy': 'Privacy Policy',
   'terms': 'Terms of Service',
   'cookies': 'Cookie Policy',
-  'licenses': 'Licenses',
-  'changelog': 'Changelog',
-  'roadmap': 'Roadmap',
-  'gdpr': 'GDPR',
   'login': 'Login',
   'signup': 'Sign Up',
   'forgot-password': 'Forgot Password',
   'reset-password': 'Reset Password',
   'verify': 'Verify Email',
-  // Blog posts
-  'daily-habit-tracker-guide': 'Daily Habit Tracker Guide',
-  'monthly-habit-tracker-guide': 'Monthly Habit Tracker Guide',
 }
 
 export function BreadcrumbSchema() {

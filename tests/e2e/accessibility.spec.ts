@@ -34,8 +34,8 @@ async function open(page: Page, paths: string[], theme: string) {
 }
 
 const PUBLIC = [
-  '/', '/features', '/features/habits', '/blog', '/blog/daily-habit-tracker-guide', '/blog/monthly-habit-tracker-guide', '/about', '/help',
-  '/contact', '/newsletter', '/unsubscribe', '/changelog', '/roadmap', '/privacy', '/terms', '/cookies', '/gdpr', '/licenses',
+  '/', '/features', '/features/habits', '/blog', '/about', '/help',
+  '/contact', '/newsletter', '/unsubscribe', '/privacy', '/terms', '/cookies',
   '/tools/habit-tracker-printable', '/login', '/signup', '/forgot-password', '/reset-password?token=x', '/verify', '/offline', '/no-such-page',
 ]
 const APP = ['/dashboard', '/habits', '/analytics', '/focus', '/journal', '/profile', '/settings', '/settings?section=security', '/settings?section=phone']

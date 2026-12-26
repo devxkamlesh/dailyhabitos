@@ -69,6 +69,9 @@ const FEATURES: Feature[] = [
 ]
 
 const REST = [
+  ['Reminders', 'At the times you choose, and silent once it is done.'],
+  ['Without internet', 'Tick on the train. It is sent when you are back online.'],
+  ['On your home screen', 'Add it from the browser and open it like any other app.'],
   ['Light and dark', 'Or let it follow your phone.'],
   ['Export', 'All your data as CSV or JSON.'],
   ['Two-step login', 'With any authenticator app.'],
@@ -127,9 +130,6 @@ export default function FeaturesPage() {
             </div>
           ))}
         </dl>
-        <p className="mt-8 text-foreground/70">
-          Reminders, ticking without internet and more are on the <Link href="/roadmap" className={TEXT_LINK}>roadmap</Link>.
-        </p>
       </section>
 
       <CtaBand title="Start with one habit">You can add the other five tools when you need them.</CtaBand>

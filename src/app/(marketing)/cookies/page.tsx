@@ -54,7 +54,7 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Light, dark or system theme</li>
           <li>Your answer about analytics cookies</li>
-          <li>Whether the sidebar is folded, and the period shown on the dashboard chart</li>
+          <li>Whether the sidebar is folded</li>
         </ul>
       </>
     ),
@@ -105,7 +105,7 @@ export default function CookiesPage() {
     <LegalPage
       title="Cookie policy"
       path="/cookies"
-      updated="24 December 2026"
+      updated="27 December 2026"
       intro="Which cookies Habitos sets, what each one is for, and how to refuse them."
       sections={SECTIONS}
     />

@@ -3,7 +3,7 @@ import {
   BedDouble, BookOpen, CheckCircle2, Dumbbell, Footprints, GraduationCap, Hash, Languages, Leaf, Moon, PenLine, Salad, Smartphone, Sunrise,
   Droplets, Music, Phone, Wallet, Sparkles, type LucideIcon,
 } from 'lucide-react'
-import { CARD, CtaBand, IconTile, Page, PageHero, PRIMARY, SectionHead, TEXT_LINK, type Tone } from '@/components/site/ui'
+import { CARD, CtaBand, IconTile, Page, PageHero, PRIMARY, SectionHead, type Tone } from '@/components/site/ui'
 import { HabitsVisual } from '@/components/site/visuals'
 import { pageMeta } from '@/lib/site'
 
@@ -91,7 +91,7 @@ export default function HabitsFeaturePage() {
 
       <section aria-labelledby="ideas">
         <SectionHead id="ideas" title="Sixteen habits to start from">
-          All small enough for a bad day. Pick two, not sixteen. <Link href="/blog/daily-habit-tracker-guide" className={TEXT_LINK}>Here is how to choose</Link>.
+          All small enough for a bad day. Pick two, not sixteen.
         </SectionHead>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {IDEAS.map((g) => (

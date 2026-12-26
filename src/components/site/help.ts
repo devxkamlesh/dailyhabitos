@@ -12,7 +12,7 @@ export const HELP: { id: string; title: string; items: HelpAnswer[] }[] = [
     title: 'Getting started',
     items: [
       { q: 'How do I add my first habit?', a: 'The first time you log in, pick from a few common habits or type your own, choose the days and tick the first one. Later, open Habits and press New.', also: 'create new make' },
-      { q: 'How many habits should I track?', a: 'Two or three to begin with. Add another once those feel easy. The [daily guide](/blog/daily-habit-tracker-guide) has more on choosing them.', also: 'number limit' },
+      { q: 'How many habits should I track?', a: 'Two or three to begin with. Add another once those feel easy. If you cannot choose, take the one that makes the others easier.', also: 'number limit' },
       { q: 'Does it work on my phone?', a: 'Yes. Open dailyhabitos.online in your phone browser and log in. There is nothing to download from an app store, and you can put it on your home screen.', also: 'app ios android iphone install' },
       { q: 'What does it cost?', a: 'Nothing. Every feature is free and there are no adverts.', also: 'price free paid premium subscription' },
     ],

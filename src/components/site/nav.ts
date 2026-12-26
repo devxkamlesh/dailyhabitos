@@ -1,5 +1,5 @@
 import {
-  Award, BookOpen, CalendarDays, CheckSquare, HelpCircle, Map, Newspaper, Printer, Rocket, Timer, TrendingUp,
+  Award, BookOpen, CalendarDays, CheckSquare, HelpCircle, Newspaper, Printer, Timer, TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import type { Tone } from './ui'
@@ -22,11 +22,9 @@ export const FEATURE_LINKS: NavLink[] = [
 ]
 
 export const LEARN_LINKS: NavLink[] = [
-  { label: 'Blog', href: '/blog', note: 'Guides on building habits', icon: Newspaper, tone: 'blue' },
+  { label: 'Blog', href: '/blog', note: 'On building habits', icon: Newspaper, tone: 'blue' },
   { label: 'Help', href: '/help', note: 'Answers, searchable', icon: HelpCircle, tone: 'green' },
   { label: 'Printable tracker', href: '/tools/habit-tracker-printable', note: 'Free PDF, no account', icon: Printer, tone: 'orange' },
-  { label: 'Roadmap', href: '/roadmap', note: 'What is being built', icon: Map, tone: 'purple' },
-  { label: 'Changelog', href: '/changelog', note: 'What has changed', icon: Rocket, tone: 'cyan' },
 ]
 
 export const FOOTER_GROUPS: { title: string; links: NavLink[] }[] = [
@@ -35,15 +33,13 @@ export const FOOTER_GROUPS: { title: string; links: NavLink[] }[] = [
     links: [
       { label: 'All features', href: '/features' },
       ...FEATURE_LINKS.filter((l) => ['Habits', 'Focus timer', 'Journal'].includes(l.label)),
-      { label: 'Printable tracker', href: '/tools/habit-tracker-printable' },
     ],
   },
   {
     title: 'Learn',
     links: [
       { label: 'Blog', href: '/blog' },
-      { label: 'Daily tracking guide', href: '/blog/daily-habit-tracker-guide' },
-      { label: 'Monthly tracking guide', href: '/blog/monthly-habit-tracker-guide' },
+      { label: 'Printable tracker', href: '/tools/habit-tracker-printable' },
       { label: 'Help', href: '/help' },
     ],
   },
@@ -52,8 +48,6 @@ export const FOOTER_GROUPS: { title: string; links: NavLink[] }[] = [
     links: [
       { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' },
-      { label: 'Roadmap', href: '/roadmap' },
-      { label: 'Changelog', href: '/changelog' },
     ],
   },
   {
@@ -62,8 +56,6 @@ export const FOOTER_GROUPS: { title: string; links: NavLink[] }[] = [
       { label: 'Privacy', href: '/privacy' },
       { label: 'Terms', href: '/terms' },
       { label: 'Cookies', href: '/cookies' },
-      { label: 'GDPR', href: '/gdpr' },
-      { label: 'Licenses', href: '/licenses' },
     ],
   },
 ]

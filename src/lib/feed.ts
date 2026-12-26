@@ -1,4 +1,4 @@
-import { getArticles } from './blog'
+import { getPublishedPosts } from './blog'
 import { CONTACT_EMAIL } from './email'
 import { SITE_URL } from './site'
 
@@ -10,7 +10,7 @@ const answer = (body: string, type: string) =>
   new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${body}`, { headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=3600' } })
 
 export async function rss(): Promise<Response> {
-  const items = (await getArticles()).map((post) => `
+  const items = (await getPublishedPosts()).map((post) => `
     <item>
       <title>${xml(post.title)}</title>
       <link>${SITE_URL}/blog/${post.slug}</link>
@@ -35,7 +35,7 @@ export async function rss(): Promise<Response> {
 }
 
 export async function atom(): Promise<Response> {
-  const articles = await getArticles()
+  const articles = await getPublishedPosts()
   const entries = articles.map((post) => `
   <entry>
     <title>${xml(post.title)}</title>
@@ -46,7 +46,8 @@ export async function atom(): Promise<Response> {
     <summary>${xml(post.excerpt ?? '')}</summary>${post.category ? `
     <category term="${xml(post.category)}"/>` : ''}
   </entry>`)
-  const newest = Math.max(...articles.map((post) => new Date(post.updated).getTime()))
+  // A feed needs a date, also before the first post.
+  const newest = articles.length ? Math.max(...articles.map((post) => new Date(post.updated).getTime())) : Date.now()
   return answer(`<feed xmlns="http://www.w3.org/2005/Atom">
   <title>Habitos Blog</title>
   <subtitle>${TEXT}</subtitle>

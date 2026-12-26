@@ -163,7 +163,6 @@ describe('posts', () => {
     const me = await admin('editor')
     expect((await save(me, { slug: 'twice' })).ok).toBe(true)
     expect(await save(me, { slug: 'twice' })).toEqual({ ok: false, why: 'taken' })
-    expect(await save(me, { slug: 'daily-habit-tracker-guide' })).toEqual({ ok: false, why: 'taken' })
   })
 })
 

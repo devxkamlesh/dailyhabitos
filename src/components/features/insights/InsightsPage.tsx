@@ -23,7 +23,7 @@ const inWords = ({ done, due, percent }: Consistency) => (due ? `${percent}%, ${
 const roundUp = (value: number) => [10, 20, 30, 60, 120, 240, 480, 600, 1200, 2400, 4800, 9600].find((top) => top >= value) ?? Math.ceil(value / 6000) * 6000
 
 export function InsightsPage({ focus, moods }: { focus: FocusDay[]; moods: MoodDay[] }) {
-  const { habits, today, streak, badges } = useHabits()
+  const { habits, today, badges } = useHabits()
   const [period, setPeriod] = useState<PeriodId>('days')
   const shown = useMemo(() => insights(habits, today, period, focus, moods), [habits, today, period, focus, moods])
   const { score, before } = shown

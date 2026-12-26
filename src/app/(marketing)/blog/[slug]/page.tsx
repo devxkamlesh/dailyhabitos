@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ArticleLayout } from '@/components/site/ArticleLayout'
 import { getPublishedPost } from '@/lib/blog'
 import { renderMarkdown } from '@/lib/markdown'
@@ -8,6 +8,9 @@ import { pageMeta } from '@/lib/site'
 
 // Used for the page and for its metadata, but read once per request.
 const getPost = cache(getPublishedPost)
+
+/** They were pages of their own once, and Google still knows them. A post with the same address takes their place. */
+const OLD_GUIDES = ['daily-habit-tracker-guide', 'monthly-habit-tracker-guide']
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -34,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params
   const post = await getPost(slug)
+  if (!post && OLD_GUIDES.includes(slug)) redirect('/blog')
   if (!post) notFound()
 
   const { html, headings } = renderMarkdown(post.content)

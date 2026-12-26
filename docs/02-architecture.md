@@ -99,7 +99,7 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
 ## Blog, messages and newsletter
 
 - **Posts** are written in Markdown. `lib/markdown.ts` makes everything harmless first, so nothing in a post can run as a
-  script. A post with a time in the future appears by itself. The two guides that came with the website are pages of their own.
+  script. A post with a time in the future appears by itself. Every post comes from the database.
 - **Messages** from the contact page and from Feedback go into one table. Answers go out by email from the admin area.
 - **Newsletter:** nobody is on the list before they opened the link in the first email. The links are signed, so nothing about
   them is stored. Addresses that never confirm are deleted after 30 days.

@@ -169,6 +169,7 @@ How some things ended up:
 - Remove claims that are not true, such as goal tracking, which the app does not have.
 - Remove pages with nothing real behind them (careers, press, community, status, API docs), with redirects.
 - Keep the addresses of blog posts so Google results still work. New share images and search text.
+- Removed on 27 December 2026: the two guides written as pages, Roadmap, Changelog, Licenses and GDPR (its text is in Privacy now). Old links lead on.
 
 **Check:** every link works, and every claim matches the app.
 

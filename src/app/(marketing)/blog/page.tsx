@@ -1,5 +1,6 @@
+import { Newspaper } from 'lucide-react'
 import Link from 'next/link'
-import { getArticles } from '@/lib/blog'
+import { getPublishedPosts } from '@/lib/blog'
 import { pageMeta, SITE_URL } from '@/lib/site'
 import { GuideCard } from '@/components/site/GuideCard'
 import { NewsletterForm } from '@/components/site/NewsletterForm'
@@ -23,7 +24,7 @@ export const metadata = {
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const { category } = await searchParams
-  const all = await getArticles()
+  const all = await getPublishedPosts()
 
   const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const categories = [...new Set(all.flatMap((p) => p.category ?? []))]
@@ -50,14 +51,22 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
             ))}
           </nav>
         )}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => <GuideCard key={p.slug} {...p} level="h2" />)}
-        </div>
+        {shown.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((p) => <GuideCard key={p.slug} {...p} level="h2" />)}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-foreground/20 px-6 py-14 text-center">
+            <Newspaper className="h-8 w-8 text-foreground/65" aria-hidden />
+            <h2 className="text-lg font-semibold">The first post is on its way</h2>
+            <p className="max-w-sm text-foreground/70">Leave your email below and you will get it as soon as it is here.</p>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="mail" className="gap-10 rounded-2xl border border-border bg-surface p-6 md:flex md:items-center md:justify-between md:p-8">
         <div>
-          <h2 id="mail" className="text-xl font-bold">Get the next one by email</h2>
+          <h2 id="mail" className="text-xl font-bold">New posts by email</h2>
           <p className="mt-1 text-foreground/70">Only when there is something new. Every email has a link to stop.</p>
         </div>
         <div className="mt-5 w-full max-w-md md:mt-0"><NewsletterForm source="blog" /></div>

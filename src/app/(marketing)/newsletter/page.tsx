@@ -13,7 +13,7 @@ export default async function NewsletterPage({ searchParams }: { searchParams: P
       <div className={`${CARD} w-full border-border-hover p-6 md:p-8`}>
         {typeof token === 'string' ? <ConfirmNewsletter token={token} /> : (
           <>
-            <h1 className="text-2xl font-bold">Get new guides by email</h1>
+            <h1 className="text-2xl font-bold">Get new posts by email</h1>
             <p className="mb-6 mt-2 text-foreground/70">Only when there is something new. Every email has a link to stop.</p>
             <NewsletterForm source="newsletter" />
           </>

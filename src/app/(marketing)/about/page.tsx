@@ -91,8 +91,7 @@ export default function AboutPage() {
           ))}
         </ul>
         <p className="mt-6 text-foreground/70">
-          See <Link href="/roadmap" className={TEXT_LINK}>what is being built next</Link>, or{' '}
-          <Link href="/contact" className={TEXT_LINK}>tell us what is missing</Link>.
+          Something not here yet? <Link href="/contact?reason=feedback" className={TEXT_LINK}>Tell us what is missing</Link>.
         </p>
       </section>
 

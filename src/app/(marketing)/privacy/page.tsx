@@ -127,22 +127,53 @@ const SECTIONS: LegalSection[] = [
     title: '6. Your rights',
     body: (
       <>
-        <p>You have the right to:</p>
+        <p>You have these rights, as the GDPR (the data protection law of the European Union) describes them:</p>
         <ul>
-          <li>Access your personal data</li>
-          <li>Correct inaccurate data</li>
-          <li>Delete your account and associated data</li>
-          <li>Export your data in CSV or JSON</li>
-          <li>Opt out of marketing emails</li>
-          <li>Withdraw consent at any time</li>
+          <li><strong>Access:</strong> get a copy of all personal data we hold about you</li>
+          <li><strong>Portability:</strong> export your data as JSON or CSV</li>
+          <li><strong>Erasure:</strong> have your account and its data deleted</li>
+          <li><strong>Rectification:</strong> correct data that is wrong or incomplete</li>
+          <li><strong>Restriction and objection:</strong> limit how we use your data, or say no to it, also for marketing emails</li>
+          <li><strong>Withdraw consent</strong> at any time</li>
         </ul>
-        <p>The <Link href="/gdpr">GDPR page</Link> explains how to use each of them.</p>
+        <h3>How to use them</h3>
+        <ul>
+          <li><strong>Export:</strong> open <Link href="/settings?section=data">Settings, Data &amp; privacy</Link> and choose the file you want. JSON has everything, and CSV opens in a spreadsheet.</li>
+          <li><strong>Delete:</strong> in the same place, choose Delete my account. You have 7 days to change your mind. After that it cannot be undone.</li>
+          <li><strong>Anything else:</strong> write to <MailTo address="privacy@dailyhabitos.online" /> and tell us what you need.</li>
+        </ul>
+        <p>
+          If you believe we have not handled your data properly, you can complain to your local data protection authority. Please
+          write to us first, so we can put it right.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'legal-basis',
+    title: '7. Why we may use your data, and for how long',
+    body: (
+      <>
+        <ul>
+          <li><strong>Contract:</strong> to provide the service, as agreed in our <Link href="/terms">terms</Link></li>
+          <li><strong>Consent:</strong> for marketing emails, analytics cookies and optional features</li>
+          <li><strong>Legitimate interest:</strong> for security, preventing fraud and improving the service</li>
+          <li><strong>Legal obligation:</strong> to follow the law</li>
+        </ul>
+        <p>
+          We keep your data only for as long as we need it. When you delete your account, you have 7 days to change your mind. Then
+          we delete your data, and it is gone from our backups within 30 days, except where the law requires us to keep something.
+        </p>
+        <p>
+          Your data may be processed outside the European Economic Area. Then we make sure it is protected, for example with the
+          Standard Contractual Clauses of the European Commission.
+        </p>
       </>
     ),
   },
   {
     id: 'cookies',
-    title: '7. Cookies',
+    title: '8. Cookies',
     body: (
       <p>
         We use cookies and similar technologies to keep you logged in and to understand how the app is used. The{' '}
@@ -152,7 +183,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: 'childrens-privacy',
-    title: '8. Children',
+    title: '9. Children',
     body: (
       <p>
         Habitos is not intended for children under 13, and we do not knowingly collect personal information from them. If you
@@ -162,7 +193,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: 'changes',
-    title: '9. Changes to this policy',
+    title: '10. Changes to this policy',
     body: (
       <p>
         We may update this policy from time to time. We will post the new version on this page and change the date at the top.
@@ -171,7 +202,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: 'contact',
-    title: '10. Contact',
+    title: '11. Contact',
     body: <p>Questions about this policy: <MailTo address="privacy@dailyhabitos.online" /></p>,
   },
 ]
@@ -181,7 +212,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       path="/privacy"
-      updated="26 December 2026"
+      updated="27 December 2026"
       intro="A habit tracker learns a lot about you. This page says what we store, why, and how to get it back or have it removed."
       sections={SECTIONS}
       short={

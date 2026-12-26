@@ -18,7 +18,7 @@ export function SiteFooter({ className = '' }: { className?: string }) {
               A free habit tracker that counts every day you show up.
             </p>
             <div id="newsletter" className="mt-6 max-w-sm scroll-mt-24">
-              <p className="mb-3 text-sm font-medium">New guides, by email</p>
+              <p className="mb-3 text-sm font-medium">New posts, by email</p>
               <NewsletterForm source="footer" />
             </div>
           </div>

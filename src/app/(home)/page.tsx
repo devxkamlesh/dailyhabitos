@@ -12,8 +12,6 @@ import { TodayDemo } from '@/components/home/TodayDemo'
 import { BadgesDemo, FocusDemo, JournalDemo } from '@/components/home/ToolDemos'
 import { YearDemo } from '@/components/home/YearDemo'
 import { Faq, type Question } from '@/components/site/Faq'
-import { GuideCard } from '@/components/site/GuideCard'
-import { GUIDES } from '@/components/site/guides'
 import { PageShell, type ShellSection } from '@/components/site/PageShell'
 import { CARD, CtaBand, IconTile, SECONDARY, SectionHead, TEXT_LINK } from '@/components/site/ui'
 
@@ -75,7 +73,7 @@ const SECTIONS: ShellSection[] = [
     items: [
       { id: 'included', label: 'What you get', icon: <FileText aria-hidden /> },
       { id: 'data', label: 'Your data', icon: <ShieldCheck aria-hidden /> },
-      { id: 'learn', label: 'Guides and paper', icon: <Printer aria-hidden /> },
+      { id: 'learn', label: 'On paper', icon: <Printer aria-hidden /> },
       { id: 'faq', label: 'Questions', icon: <HelpCircle aria-hidden /> },
     ],
   },
@@ -120,7 +118,7 @@ const FAQS: Question[] = [
   },
   {
     q: 'How many habits should I start with?',
-    a: <>Two or three. It is easier to add one later than to drop five at once. <Link href="/blog/daily-habit-tracker-guide" className={TEXT_LINK}>The daily guide</Link> explains how to choose them.</>,
+    a: 'Two or three. It is easier to add one later than to drop five at once.',
   },
   {
     q: 'Can I track things like water or pages?',
@@ -211,21 +209,18 @@ export default function HomePage() {
       </section>
 
       <section id="learn" aria-labelledby="learn-title" className="scroll-mt-20">
-        <SectionHead id="learn-title" title="Not ready for an app? Start on paper.">
-          Two short guides, and a tracker to print. None of them need an account.
-        </SectionHead>
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {GUIDES.map((g) => <GuideCard key={g.slug} {...g} />)}
-          <div className="flex flex-col rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 via-orange-500/10 to-yellow-500/5 p-5 md:col-span-2 xl:col-span-1">
-            <IconTile icon={Printer} tone="orange" />
-            <h3 className="mt-4 text-lg font-semibold">Printable tracker</h3>
-            <p className="mt-2 text-sm leading-relaxed text-foreground/75">
-              Type in your habits, pick a month or a whole year, choose a colour, and save an A4 PDF for the fridge door.
+        <SectionHead id="learn-title" title="Not ready for an app? Start on paper." />
+        <div className="mt-6 flex flex-col gap-5 rounded-2xl border border-border bg-gradient-to-br from-amber-500/20 via-orange-500/10 to-yellow-500/5 p-5 md:flex-row md:items-center md:p-6">
+          <IconTile icon={Printer} tone="orange" />
+          <div className="flex-1">
+            <h3 className="text-lg font-semibold">Printable tracker</h3>
+            <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-foreground/75">
+              Type in your habits, pick a month or a whole year, choose a colour, and save an A4 PDF for the fridge door. You do not need an account.
             </p>
-            <Link href="/tools/habit-tracker-printable" className={`${SECONDARY} mt-6 self-start px-4 py-2.5 text-sm xl:mt-auto`}>
-              Make a printable
-            </Link>
           </div>
+          <Link href="/tools/habit-tracker-printable" className={`${SECONDARY} shrink-0 self-start px-4 py-2.5 text-sm md:self-auto`}>
+            Make a printable
+          </Link>
         </div>
       </section>
 

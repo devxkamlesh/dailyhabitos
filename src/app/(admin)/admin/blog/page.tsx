@@ -18,7 +18,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Blog" text="The two guides that are part of the website are not in this list.">
+      <PageHead title="Blog" text="Every post on the website is in this list.">
         <Link href="/admin/blog/new" className={MAIN_BUTTON}><Plus className="h-4 w-4" aria-hidden />New post</Link>
       </PageHead>
       <Filters path="/admin/blog" q={String(q)} name="show" current={state} options={STATES.map((value) => ({ value, label: LABELS[value] }))} placeholder="Title or words" />

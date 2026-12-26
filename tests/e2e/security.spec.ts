@@ -44,3 +44,25 @@ test('pictures are drawn by the server, and huge or odd requests are refused', a
   expect((await send(`{"email":"a@example.com","extra":"${'a'.repeat(1_100_000)}"}`)).status()).toBe(400)
   expect((await send('{"email"')).status()).toBe(400)
 })
+
+test('pages that are gone lead on, and nothing still links to them', async ({ page }) => {
+  const gone = {
+    '/roadmap': '/features', '/changelog': '/features', '/licenses': '/about', '/gdpr': '/privacy',
+    '/blog/daily-habit-tracker-guide': '/blog', '/blog/monthly-habit-tracker-guide': '/blog',
+  }
+  for (const [from, to] of Object.entries(gone)) {
+    await page.goto(from)
+    expect([from, new URL(page.url()).pathname]).toEqual([from, to])
+  }
+  // Every link on the public pages opens.
+  const links = new Set<string>()
+  for (const path of ['/', '/features', '/features/habits', '/about', '/help', '/contact', '/blog', '/privacy', '/terms', '/cookies']) {
+    await page.goto(path)
+    for (const href of await page.locator('a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!.split('#')[0]))) links.add(href)
+  }
+  for (const href of links) {
+    expect(Object.keys(gone)).not.toContain(href)
+    if (!href.startsWith('/api/')) expect([href, (await page.request.get(href || '/')).status()]).toEqual([href, 200])
+  }
+  for (const feed of ['/feed.xml', '/atom.xml', '/sitemap.xml']) expect([feed, (await page.request.get(feed)).status()]).toEqual([feed, 200])
+})

@@ -1,6 +1,5 @@
 /** Published posts, for everybody. Writing them is in ./admin/posts. Server only. */
 
-import { GUIDES } from '@/components/site/guides'
 import { query, queryOne } from '@/lib/db/pg'
 
 export interface BlogListItem {
@@ -29,7 +28,7 @@ const toItem = ({ published_at, updated_at, ...row }: Row): BlogListItem => ({
   updated: new Date(Math.max(published_at.getTime(), updated_at.getTime())).toISOString(),
 })
 
-/** Newest first. Empty when the database cannot be reached, because the guides written as pages still work then. */
+/** Newest first. Empty when the database cannot be reached, so that the page itself still opens. */
 export async function getPublishedPosts(): Promise<BlogListItem[]> {
   try {
     return (await query<Row>(`${LIST} where ${PUBLISHED} order by b.published_at desc limit 200`)).map(toItem)
@@ -37,12 +36,6 @@ export async function getPublishedPosts(): Promise<BlogListItem[]> {
     console.error('Blog posts could not be read:', error instanceof Error ? error.message : error)
     return []
   }
-}
-
-/** Posts and the guides written as pages, newest first. */
-export async function getArticles(): Promise<BlogListItem[]> {
-  const guides = GUIDES.map((guide) => ({ ...guide, updated: guide.published }))
-  return [...(await getPublishedPosts()), ...guides].sort((a, b) => new Date(b.published).getTime() - new Date(a.published).getTime())
 }
 
 export interface BlogPost extends BlogListItem {

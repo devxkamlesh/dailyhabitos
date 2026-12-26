@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { SITE_URL } from '@/lib/site'
-import { GuideCard, SquaresCover } from './GuideCard'
-import { formatDate, GUIDES } from './guides'
+import { formatDate, GuideCard, SquaresCover } from './GuideCard'
 import { PageShell } from './PageShell'
 import { ARTICLE, CtaBand, FOCUS } from './ui'
 
@@ -21,11 +20,10 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
   /** Its own picture. Without one, a drawing. */
   cover?: { url: string; alt: string } | null
   toc: ArticleHeading[]
-  /** Cards under the article. Defaults to the other guides. */
-  more?: Parameters<typeof GuideCard>[0][]
+  /** Cards under the article. */
+  more: Parameters<typeof GuideCard>[0][]
   children: ReactNode
 }) {
-  const others = more?.length ? more : GUIDES.filter((g) => g.slug !== slug)
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -44,7 +42,7 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <article className="mx-auto max-w-2xl">
         <Link href="/blog" className={`inline-flex items-center gap-2 rounded text-sm font-medium text-foreground/70 hover:text-primary ${FOCUS}`}>
-          <ArrowLeft className="h-4 w-4" aria-hidden />All guides
+          <ArrowLeft className="h-4 w-4" aria-hidden />All posts
         </Link>
         <h1 className="mt-6 text-balance text-4xl font-bold leading-[1.1] tracking-tight md:text-5xl">{title}</h1>
         {lead && <p className="mt-5 text-lg leading-relaxed text-foreground/75 md:text-xl">{lead}</p>}
@@ -60,12 +58,14 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
           {children}
         </div>
       </article>
-      <section aria-labelledby="more-title">
-        <h2 id="more-title" className="text-2xl font-bold tracking-tight">Read next</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {others.map((g) => <GuideCard key={g.slug} {...g} />)}
-        </div>
-      </section>
+      {more.length > 0 && (
+        <section aria-labelledby="more-title">
+          <h2 id="more-title" className="text-2xl font-bold tracking-tight">Read next</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {more.map((post) => <GuideCard key={post.slug} {...post} />)}
+          </div>
+        </section>
+      )}
       <CtaBand title="Put it into practice">Habitos is a free habit tracker that counts every day you show up.</CtaBand>
     </>
   )

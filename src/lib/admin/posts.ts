@@ -1,6 +1,5 @@
 /** Writing the blog. Server only. */
 
-import { GUIDES } from '@/components/site/guides'
 import { isUniqueViolation, query, queryOne, transaction } from '@/lib/db/pg'
 import { slugOf } from '@/lib/markdown'
 import type { Admin } from './access'
@@ -71,7 +70,6 @@ export type SaveResult = { ok: true; post: Post } | { ok: false; why: 'taken' | 
 /** Makes a post, or changes the one with this id if it still is the `version` they were looking at. */
 export async function savePost(admin: Admin, author: string, input: PostInput, old?: { id: string; version: string }): Promise<SaveResult> {
   // These pages come first, so a post with the same address would never be seen.
-  if (GUIDES.some((guide) => guide.slug === input.slug)) return { ok: false, why: 'taken' }
   try {
     const result = await transaction(async (client): Promise<{ id: string } | { why: 'missing' | 'changed' | 'live-address' }> => {
       const name = input.category.trim()

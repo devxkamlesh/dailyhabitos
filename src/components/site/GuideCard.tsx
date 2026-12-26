@@ -1,6 +1,8 @@
 import Link from 'next/link'
-import { formatDate } from './guides'
 import { CARD, FOCUS } from './ui'
+
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 const COVER_COLORS = ['bg-primary', 'bg-accent-success', 'bg-accent-purple', 'bg-accent-warning', 'bg-accent-pink']
 
