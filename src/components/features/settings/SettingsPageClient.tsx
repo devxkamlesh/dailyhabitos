@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, Database, Mail, Palette, Shield, User } from 'lucide-react'
+import { Bell, Database, Mail, MessageSquare, Palette, Shield, User } from 'lucide-react'
+import { useFeedback } from '@/components/features/feedback/Feedback'
 import { ProfileEditModal } from '@/components/features/profile/ProfileEditModal'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useTheme } from '@/components/providers/ThemeProvider'
@@ -44,6 +45,7 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
   const { user: liveUser, refresh } = useAuth()
   const user = liveUser ?? initialUser
   const { theme, setTheme } = useTheme()
+  const openFeedback = useFeedback()
   const [active, setActive] = useState<Section>(find(section)?.id ?? 'profile')
   const [sound, setSound] = useState(initial.sound)
   const [phone, setPhone] = useState(initial.phone)
@@ -76,7 +78,10 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
 
   return (
     <div className="mx-auto max-w-5xl pb-8">
-      <h1 className="mb-4 text-2xl font-bold text-foreground lg:mb-6">Settings</h1>
+      <div className="mb-4 flex items-center justify-between gap-4 lg:mb-6">
+        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
+        <button type="button" onClick={openFeedback} className={`${PLAIN_BUTTON} !py-2.5`}><MessageSquare size={18} className="text-primary" aria-hidden /> Feedback</button>
+      </div>
 
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* On a phone these are tabs that stay in sight, beside the page on anything wider. */}

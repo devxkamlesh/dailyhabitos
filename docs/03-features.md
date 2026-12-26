@@ -22,7 +22,7 @@ minutes, moods and the six badges. `/progress`, `/streak`, `/history` and `/achi
 | --- | --- | --- |
 | **Profile** | `/profile` | Display name, avatar |
 | **Settings** | `/settings` | Profile, phone and reminders, appearance, security, data |
-| **Feedback** | `/feedback` | An idea, something broken, or a question. The answer comes by email |
+| **Feedback** | A pop-up in `/settings` | Also in the search. An idea, something broken, or a question. The answer comes by email |
 
 ## Public / marketing
 

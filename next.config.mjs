@@ -149,6 +149,8 @@ const nextConfig = {
         destination: '/analytics',
         permanent: false,
       },
+      // A pop-up in the settings now.
+      { source: '/feedback', destination: '/settings?feedback=1', permanent: false },
       // They are one page now.
       { source: '/streak', destination: '/analytics#streak', permanent: false },
       { source: '/achievements', destination: '/analytics#badges', permanent: false },

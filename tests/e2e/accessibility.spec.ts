@@ -38,7 +38,7 @@ const PUBLIC = [
   '/contact', '/newsletter', '/unsubscribe', '/changelog', '/roadmap', '/privacy', '/terms', '/cookies', '/gdpr', '/licenses',
   '/tools/habit-tracker-printable', '/login', '/signup', '/forgot-password', '/reset-password?token=x', '/verify', '/offline', '/no-such-page',
 ]
-const APP = ['/dashboard', '/habits', '/analytics', '/focus', '/journal', '/profile', '/feedback', '/settings', '/settings?section=security', '/settings?section=phone']
+const APP = ['/dashboard', '/habits', '/analytics', '/focus', '/journal', '/profile', '/settings', '/settings?section=security', '/settings?section=phone']
 const ADMIN = ['/admin', '/admin/users', '/admin/blog', '/admin/blog/new', '/admin/messages', '/admin/newsletter', '/admin/health']
 
 for (const theme of ['light', 'dark'] as const) {
@@ -65,6 +65,10 @@ for (const theme of ['light', 'dark'] as const) {
       await main(page).getByRole('button', { name: 'Not yet, show my dashboard' }).click()
       await tick(page, 'Meditate').click()
       problems.push(...(await open(page, APP, theme)))
+
+      await page.goto('/settings?feedback=1')
+      await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible()
+      problems.push(...(await check(page, `${theme} feedback`)))
 
       await page.goto('/habits')
       await page.getByRole('button', { name: 'More for Meditate' }).click()

@@ -1,20 +1,12 @@
+import { Skeleton } from '@/components/ui/skeleton'
+
 export default function JournalLoading() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse space-y-6 pb-8" aria-label="Loading">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <div className="h-8 w-32 rounded-xl bg-surface" />
-          <div className="h-4 w-48 rounded-lg bg-surface" />
-        </div>
-        <div className="h-11 w-28 rounded-xl bg-surface" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-36 rounded-2xl bg-surface" />)}
-      </div>
-      <div className="mx-auto h-11 w-64 rounded-xl bg-surface" />
-      <div className="h-32 rounded-2xl bg-surface" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-44 rounded-2xl bg-surface" />)}
+    <div className="mx-auto max-w-6xl space-y-6 pb-8 @container" aria-label="Loading">
+      <Skeleton className="h-12 w-48 rounded-xl" />
+      <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <Skeleton className="h-[46rem] rounded-2xl" />
+        <Skeleton className="hidden h-[34rem] rounded-2xl @4xl:block" />
       </div>
     </div>
   )

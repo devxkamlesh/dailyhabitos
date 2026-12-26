@@ -30,7 +30,6 @@ const PROTECTED_ROUTES = [
   '/journal',
   '/settings',
   '/profile',
-  '/feedback',
   '/focus',
 ]
 

@@ -21,7 +21,7 @@
 ```
 src/
   app/
-    (app)/            # The app: dashboard, habits, focus, journal, analytics (Insights), profile, feedback, settings
+    (app)/            # The app: dashboard, habits, focus, journal, analytics (Insights), profile, settings
     (admin)/admin/    # The admin area, six pages
     (auth)/           # Login, sign up, reset password, confirm email
     (home)/  (marketing)/  # The home page, and all other public pages with the blog

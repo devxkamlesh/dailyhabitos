@@ -3,27 +3,32 @@
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { MonthNav } from '@/components/features/habits/MonthNav'
-import { Modal } from '@/components/ui/modal'
 import { weekdayOf, type Day } from '@/lib/habits/day'
 import { daysOf, longDay, monthOf, WEEKDAY_NAMES } from '@/lib/habits/words'
 import type { Mood } from '@/lib/journal/types'
 import { moodOf } from './moods'
 
-export function JournalCalendar({ days, day, today, onClose, onChoose }: {
+/** A month with the mood of each day. Beside the page on a computer, and in a pop-up on a phone. */
+export function JournalCalendar({ days, day, today, onChoose }: {
   days: ReadonlyMap<Day, Mood | null>
   day: Day
   today: Day
-  onClose: () => void
   onChoose: (day: Day) => void
 }) {
   const [month, setMonth] = useState(monthOf(day))
-  const all = daysOf(month)
+  // Follows the page when another day is opened there.
+  const [shown, setShown] = useState(day)
+  if (shown !== day) {
+    setShown(day)
+    setMonth(monthOf(day))
+  }
+
   return (
-    <Modal title="Choose a day" subtitle="Days with an entry show your mood" onClose={onClose}>
+    <>
       <div className="mb-3 flex justify-center"><MonthNav month={month} first="2000-01" last={monthOf(today)} onChange={setMonth} /></div>
-      <div className="grid grid-cols-7 gap-1.5">
-        {WEEKDAY_NAMES.map((name) => <span key={name} aria-hidden className="py-1 text-center text-xs text-foreground-muted">{name.slice(0, 3)}</span>)}
-        {all.map((d, i) => {
+      <div className="grid grid-cols-7 gap-1">
+        {WEEKDAY_NAMES.map((name) => <span key={name} aria-hidden className="pb-1 text-center text-xs text-foreground-muted">{name.slice(0, 2)}</span>)}
+        {daysOf(month).map((d, i) => {
           const has = days.has(d)
           const mood = moodOf(days.get(d) ?? null)
           const Icon = mood?.icon ?? FileText
@@ -32,16 +37,16 @@ export function JournalCalendar({ days, day, today, onClose, onChoose }: {
               key={d} type="button" disabled={d > today} onClick={() => onChoose(d)} aria-current={d === day ? 'date' : undefined}
               aria-label={`${longDay(d)}${has ? `, ${mood ? mood.label.toLowerCase() : 'entry'}` : ''}`}
               style={i ? undefined : { gridColumnStart: weekdayOf(d) + 1 }}
-              className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-lg border text-sm transition-colors disabled:opacity-30 ${
-                d === day ? 'border-primary bg-primary/10 font-semibold text-primary' : has ? 'border-border bg-surface text-foreground hover:border-primary/40' : 'border-transparent text-foreground-muted hover:bg-surface'
-              }`}
+              className={`flex aspect-square min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg text-xs tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-30 ${
+                has ? `${mood?.tint ?? 'bg-foreground/10'} text-foreground hover:brightness-95` : 'text-foreground-muted enabled:hover:bg-surface'
+              } ${d === day ? 'font-bold !text-foreground outline outline-2 outline-primary' : ''}`}
             >
               {Number(d.slice(8))}
-              <span className="flex h-3.5 items-center">{has && <Icon size={14} className={mood?.color ?? 'text-foreground-muted'} aria-hidden />}</span>
+              {has && <Icon size={13} className={mood?.color ?? 'text-foreground-muted'} aria-hidden />}
             </button>
           )
         })}
       </div>
-    </Modal>
+    </>
   )
 }

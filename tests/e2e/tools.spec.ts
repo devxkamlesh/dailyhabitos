@@ -129,7 +129,10 @@ test('the journal saves while you write, on any day, and finds it again', async 
   await past.getByRole('searchbox').fill('zebra')
   await expect(past).toContainText('Nothing found.')
 
-  // The calendar knows which days have an entry.
+  // The calendar knows which days have an entry. It is beside the page, and on a phone in a pop-up.
+  await expect(page.getByRole('region', { name: 'Calendar' }).getByRole('button', { name: /, good$/ })).toHaveAttribute('aria-current', 'date')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole('region', { name: 'Calendar' })).toBeHidden()
   await main(page).getByRole('button', { name: /Choose another day/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: /, good$/ }).click()
   await expect(page.getByRole('dialog')).toBeHidden()

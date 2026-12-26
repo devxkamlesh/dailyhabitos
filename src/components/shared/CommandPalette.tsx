@@ -16,7 +16,9 @@ import {
   Bell,
   Command,
   Shield,
+  MessageSquare,
 } from 'lucide-react'
+import { useFeedback } from '@/components/features/feedback/Feedback'
 import { useAuth } from '@/components/providers/AuthProvider'
 
 interface SearchItem {
@@ -24,7 +26,8 @@ interface SearchItem {
   title: string
   description: string
   icon: typeof Search
-  href: string
+  /** Without one it opens the feedback pop-up. */
+  href?: string
   keywords: string[]
 }
 
@@ -39,12 +42,14 @@ const searchItems: SearchItem[] = [
   { id: 'profile', title: 'Profile', description: 'View your profile', icon: User, href: '/profile', keywords: ['account', 'me', 'info'] },
   { id: 'phone', title: 'Phone & reminders', description: 'Home screen, reminders and quiet hours', icon: Bell, href: '/settings?section=phone', keywords: ['notifications', 'alerts', 'install', 'quiet'] },
   { id: 'settings', title: 'Settings', description: 'App settings', icon: Settings, href: '/settings', keywords: ['preferences', 'config', 'options'] },
+  { id: 'feedback', title: 'Feedback', description: 'An idea, a problem or a question', icon: MessageSquare, keywords: ['help', 'bug', 'contact', 'support', 'message'] },
 ]
 
 const ADMIN: SearchItem = { id: 'admin', title: 'Admin', description: 'Users, blog, messages and health', icon: Shield, href: '/admin', keywords: ['owner', 'support', 'editor'] }
 
 export function CommandPalette() {
   const { user } = useAuth()
+  const openFeedback = useFeedback()
   const items = user?.isAdmin ? [...searchItems, ADMIN] : searchItems
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -64,7 +69,8 @@ export function CommandPalette() {
   const handleSelect = (item: SearchItem) => {
     setIsOpen(false)
     setQuery('')
-    router.push(item.href)
+    if (item.href) router.push(item.href)
+    else openFeedback()
   }
 
   // Scroll selected item into view

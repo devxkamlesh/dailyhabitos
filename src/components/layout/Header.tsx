@@ -9,7 +9,6 @@ import { Logo } from '@/components/shared/Logo'
 import { RunningTimer } from '@/components/features/focus/RunningTimer'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
-  MessageSquare,
   Settings, LogOut, TrendingUp, Search, Command, Shield,
 } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
@@ -21,7 +20,6 @@ const mobileNavItems = [
   { href: '/focus', label: 'Focus Timer', icon: Timer },
   { href: '/journal', label: 'Journal', icon: BookOpen },
   { href: '/profile', label: 'Profile', icon: User },
-  { href: '/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

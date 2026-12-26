@@ -5,6 +5,7 @@ import { SyncNotice } from '@/components/layout/SyncNotice'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
+import { FeedbackProvider } from '@/components/features/feedback/Feedback'
 import { CommandPalette } from '@/components/shared/CommandPalette'
 
 interface AppShellProps {
@@ -13,6 +14,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
+    <FeedbackProvider>
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -24,5 +26,6 @@ export function AppShell({ children }: AppShellProps) {
       <MobileBottomNav />
       <CommandPalette />
     </div>
+    </FeedbackProvider>
   )
 }

@@ -89,7 +89,7 @@ export function PastEntries({ first, saved, open, hasEntries, onOpen }: {
       {error && <div className="mt-4"><Result error={error} /></div>}
 
       {entries.length ? (
-        <ul className={`mt-4 space-y-2 transition-opacity ${busy ? 'opacity-60' : ''}`}>
+        <ul className={`mt-4 grid grid-cols-1 gap-3 transition-opacity @3xl:grid-cols-2 ${busy ? 'opacity-60' : ''}`}>
           {entries.map((entry) => {
             const mood = moodOf(entry.mood)
             const Icon = mood?.icon ?? FileText
@@ -99,19 +99,17 @@ export function PastEntries({ first, saved, open, hasEntries, onOpen }: {
               <li key={entry.day}>
                 <button
                   type="button" onClick={() => onOpen(entry.day)} aria-current={entry.day === open ? 'true' : undefined}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/40 ${entry.day === open ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface'}`}
+                  className={`flex h-full w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${entry.day === open ? 'border-primary bg-primary/5' : 'border-border'}`}
                 >
-                  <Icon size={20} className={`mt-0.5 shrink-0 ${mood?.color ?? 'text-foreground-muted'}`} aria-hidden />
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${mood ? `${mood.tint} ${mood.color}` : 'bg-surface text-foreground-muted'}`}><Icon size={20} aria-hidden /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-foreground">
+                    <span className="block text-sm font-semibold text-foreground">
                       {dayName(entry.day, today)}{entry.day.slice(0, 4) !== today.slice(0, 4) && `, ${entry.day.slice(0, 4)}`}
                       {mood && <span className="font-normal text-foreground-muted">, {mood.label.toLowerCase()}</span>}
                     </span>
-                    {texts.length > 0 && (
-                      <span className="mt-1 line-clamp-2 break-words text-sm text-foreground-muted">
-                        {before}{found && <mark className="rounded bg-primary/20 text-foreground">{found}</mark>}{after}
-                      </span>
-                    )}
+                    <span className="mt-1 line-clamp-2 break-words text-sm text-foreground-muted">
+                      {texts.length ? <>{before}{found && <mark className="rounded bg-primary/20 text-foreground">{found}</mark>}{after}</> : 'Only a mood'}
+                    </span>
                   </span>
                 </button>
               </li>
