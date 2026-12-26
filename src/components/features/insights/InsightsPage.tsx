@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useMemo, useState, type ReactNode } from 'react'
 import { DayRing } from '@/components/features/habits/DayRing'
 import { HabitIcon } from '@/components/features/habits/HabitIcon'
+import { NextBadge } from '@/components/features/habits/NextBadge'
 import { moodOf } from '@/components/features/journal/moods'
 import { MAIN_BUTTON, PLAIN_BUTTON } from '@/components/features/settings/SettingBlock'
 import { useHabits } from '@/components/providers/HabitsProvider'
@@ -189,8 +190,7 @@ const RESULT = { kept: 'done', missed: 'not done', rest: 'rest day' }
 const lastSeven = (today: string) => Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
 
 function StreakCard() {
-  const { habits, today, streak: { current, longest }, badges } = useHabits()
-  const next = STREAK_BADGES.find((b) => !badges.has(b.days))
+  const { habits, today, streak: { current, longest } } = useHabits()
   return (
     <section id="streak" aria-label="Streak" className={`${CARD} flex min-w-0 scroll-mt-4 flex-col justify-between gap-6`}>
       <div className="flex items-center gap-4">
@@ -223,14 +223,7 @@ function StreakCard() {
         })}
       </ol>
 
-      {next && (
-        <div>
-          <p className="mb-2 flex justify-between gap-3 text-xs text-foreground-muted"><span>{plural(Math.max(0, next.days - current), 'more day', 'more days')} to {next.name}</span> <span className="tabular-nums">{Math.min(current, next.days)} of {next.days}</span></p>
-          <div role="progressbar" aria-label={`To the ${next.name} badge`} aria-valuemin={0} aria-valuemax={next.days} aria-valuenow={Math.min(current, next.days)} className="h-2 overflow-hidden rounded-full bg-foreground/10">
-            <i className="block h-full rounded-full bg-accent-warning" style={{ width: `${Math.min(100, (current / next.days) * 100)}%` }} />
-          </div>
-        </div>
-      )}
+      <NextBadge />
 
       <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4">
         <Total label="Longest streak" value={plural(longest, 'day')} />

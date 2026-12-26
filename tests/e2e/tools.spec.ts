@@ -114,6 +114,7 @@ test('the journal saves while you write, on any day, and finds it again', async 
   await main(page).getByLabel('Wins').fill('Fixed the lamp')
   await page.getByRole('link', { name: 'Dashboard' }).first().click()
   await expect(page).toHaveURL(/dashboard/)
+  await expect(main(page).getByRole('link', { name: /^Journal/ })).toContainText('Written today, mood: good')
   await page.waitForLoadState('networkidle')
 
   await page.goto(`/journal?day=${day(1)}`)

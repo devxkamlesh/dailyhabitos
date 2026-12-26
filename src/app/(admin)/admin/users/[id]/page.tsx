@@ -27,6 +27,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         <div className="flex flex-wrap gap-1.5">
           {person.role && <Tag tone="blue">{ROLE_WORDS[person.role].name}</Tag>}
           {person.closed && <Tag tone="red">Closed</Tag>}
+          {!person.confirmed && <Tag tone="amber">Email not confirmed</Tag>}
           {person.deleteAt && <Tag tone="amber">Will be deleted {dateIn(person.deleteAt, user.timeZone)}</Tag>}
         </div>
       </PageHead>

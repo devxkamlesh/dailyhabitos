@@ -33,7 +33,7 @@ export function Filters({ path, q, name, current, options, placeholder }: {
   /** The name of the filter in the address. The first option is the usual one and is left out there. */
   name: string
   current: string
-  options: readonly { value: string; label: string }[]
+  options: readonly { value: string; label: string; count?: number }[]
   placeholder: string
 }) {
   const first = options[0].value
@@ -51,6 +51,7 @@ export function Filters({ path, q, name, current, options, placeholder }: {
             className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${option.value === current ? 'bg-card text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {option.label}
+            {option.count !== undefined && <span className="ml-1.5 text-xs tabular-nums text-foreground-muted">{option.count.toLocaleString('en-US')}</span>}
           </Link>
         ))}
       </nav>

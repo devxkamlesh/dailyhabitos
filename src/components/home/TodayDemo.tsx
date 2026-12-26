@@ -1,8 +1,8 @@
 'use client'
 
 import { CheckCircle2, Minus, Plus, RotateCcw, TrendingUp, X } from 'lucide-react'
-import { AnimatedStatCard } from '@/components/features/dashboard/AnimatedStatCard'
 import { FOCUS, SectionHead } from '@/components/site/ui'
+import { AnimatedStatCard } from './AnimatedStatCard'
 import { useDemo } from './DemoContext'
 import { HabitBuilder } from './HabitBuilder'
 import { SCHEDULES, STARTER_HABITS, isDue, type DemoHabit } from './habits'

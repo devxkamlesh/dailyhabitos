@@ -37,27 +37,6 @@ export function SkeletonStats() {
   )
 }
 
-export function SkeletonHabitCard() {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="flex items-start gap-3 mb-4">
-        <Skeleton className="h-6 w-6 rounded-full" />
-        <div className="flex-1">
-          <Skeleton className="h-5 w-2/3 mb-2" />
-          <div className="flex gap-2">
-            <Skeleton className="h-5 w-16 rounded-md" />
-            <Skeleton className="h-5 w-20 rounded-md" />
-          </div>
-        </div>
-      </div>
-      <div className="flex justify-between items-center">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-8 w-24 rounded-lg" />
-      </div>
-    </div>
-  )
-}
-
 export function SkeletonBadgeCard() {
   return (
     <div className="rounded-xl border-2 border-border bg-surface/50 p-4">

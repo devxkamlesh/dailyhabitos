@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, Check, CheckCircle, Flame, Star, TrendingUp } from 'lucide-react'
+import { CalendarDays, Check } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHabits } from '@/components/providers/HabitsProvider'
@@ -44,7 +44,6 @@ export function MonthTracker() {
   const due = settled.reduce((sum, c) => sum + c.due, 0)
   const percent = due ? Math.round((done / due) * 100) : 0
   const full = counts.filter((c) => c.due > 0 && c.done === c.due).length
-  const best = Math.max(0, ...counts.map((c) => (c.due ? Math.round((c.done / c.due) * 100) : 0)))
   const openHabit = open && habits.find((habit) => habit.id === open.id)
 
   return (
@@ -54,18 +53,11 @@ export function MonthTracker() {
           <span className="rounded-xl bg-primary/10 p-2"><CalendarDays size={18} className="text-primary" aria-hidden /></span>
           <div>
             <h2 id="month-title" className="text-base font-semibold text-foreground">Month</h2>
-            <p className="text-xs text-foreground-muted">Tap any day to change it</p>
+            <p className="text-sm text-foreground-muted">{due ? `${percent}% done, ${plural(full, 'full day')}. ` : ''}Tap any day to change it.</p>
           </div>
         </div>
         <MonthNav month={month} first={monthOf(firstDayOfAll(habits, today))} last={monthOf(today)} onChange={setMonth} />
       </div>
-
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Fact icon={TrendingUp} tone="bg-primary/10 text-primary" label="done this month" value={`${percent}%`} />
-        <Fact icon={CheckCircle} tone="bg-accent-success/10 text-accent-success" label={done === 1 ? 'tick' : 'ticks'} value={done} />
-        <Fact icon={Flame} tone="bg-accent-warning/10 text-accent-warning" label={full === 1 ? 'full day' : 'full days'} value={full} />
-        <Fact icon={Star} tone="bg-accent-purple/10 text-accent-purple" label="best day" value={`${best}%`} />
-      </ul>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-foreground-muted">Nothing was due in this month.</p>
@@ -155,16 +147,5 @@ function Row({ habit, days, today, onOpen }: { habit: Habit; days: Day[]; today:
       })}
       <span className="w-14 shrink-0 pl-2 text-right text-xs tabular-nums text-foreground-muted" title={`${plural(kept, 'day')} done, out of ${due}`}>{kept}/{due}</span>
     </div>
-  )
-}
-
-function Fact({ icon: Icon, tone, label, value }: { icon: typeof Star; tone: string; label: string; value: number | string }) {
-  return (
-    <li className="flex items-center gap-2.5 rounded-2xl border border-border p-3">
-      <span className={`shrink-0 rounded-lg p-1.5 ${tone}`}><Icon size={16} aria-hidden /></span>
-      <p className="min-w-0 text-xs text-foreground-muted">
-        <span className="block text-lg font-bold leading-tight text-foreground">{value}</span> {label}
-      </p>
-    </li>
   )
 }

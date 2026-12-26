@@ -6,7 +6,7 @@ The product is a **focused habit tracker**. Everything in it is free. Routes bel
 
 | Feature | Route | Notes |
 | --- | --- | --- |
-| **Dashboard** | `/dashboard` | Single overview: greeting, quick stats (completed, completion %, streak, focus), 30-day chart, monthly tracker, today's habits |
+| **Dashboard** | `/dashboard` | Today's habits first, with the last 7 days to go back to. Beside them the streak and the score of the last 30 days, below them focus and journal of today, then the month |
 | **Habits** | `/habits`, `/habits/new`, `/habits/[id]` | Create/edit habits (boolean or numeric targets), categories, reminders, focus requirement |
 | **Focus Timer** | `/focus` | 15, 25, 45 or 60 minutes. Goes on when the app is closed. Adds its minutes to a habit in minutes, or ticks a yes-or-no habit |
 | **Journal** | `/journal` | One entry a day: mood, reflection, gratitude, wins, challenges. Saves while you write, search, any past day can be changed |

@@ -11,7 +11,7 @@ import { record } from './log'
 import type { Role } from './roles'
 
 export const PAGE = 50
-export const SHOW = ['all', 'admins', 'closed', 'leaving'] as const
+export const SHOW = ['all', 'unconfirmed', 'admins', 'closed', 'leaving'] as const
 export type Show = (typeof SHOW)[number]
 
 export interface Person {
@@ -57,6 +57,7 @@ export const isId = (value: unknown): value is string => typeof value === 'strin
 
 const FILTER: Record<Show, string> = {
   all: 'true',
+  unconfirmed: 'a.email_verified_at is null',
   admins: 'ad.account_id is not null',
   closed: 'a.banned_at is not null',
   leaving: 'a.delete_at is not null',
@@ -72,6 +73,12 @@ export async function findPeople({ q = '', show = 'all', after }: { q?: string; 
   )
   const people = rows.slice(0, PAGE).map(toPerson)
   return { people, next: rows.length > PAGE ? people[PAGE - 1].id : null }
+}
+
+/** How many there are of each, whatever is searched for. */
+export async function countPeople(): Promise<Record<Show, number>> {
+  const counts = SHOW.map((show) => `count(*) filter (where ${FILTER[show]})::int as ${show}`).join(', ')
+  return (await queryOne<Record<Show, number>>(`select ${counts} from account a left join admin ad on ad.account_id = a.id`, []))!
 }
 
 export interface PersonDetails extends Person {

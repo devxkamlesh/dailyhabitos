@@ -40,6 +40,10 @@ test('find a user, close the account and open it again', async ({ page, browser 
   await page.getByRole('link', { name: 'Users', exact: true }).first().click()
   await page.getByRole('searchbox').fill(person.email)
   await page.getByRole('searchbox').press('Enter')
+  // They have not opened the link in the email.
+  await main(page).getByRole('link', { name: /^Not confirmed/ }).click()
+  await expect(page).toHaveURL(/show=unconfirmed/)
+  await expect(main(page).getByRole('listitem')).toHaveCount(1)
   await main(page).getByRole('link', { name: new RegExp(person.email) }).click()
   await expect(page.getByRole('heading', { name: 'Asha Rao' })).toBeVisible()
   // Support cannot make admins.

@@ -68,6 +68,11 @@ it('finds people by name and email, and takes the signs of a search as letters',
   expect(await find('ZORRO_ONE')).toEqual(['zorro_one@example.com'])
   expect(await find('100%')).toEqual(['zorro_one@example.com'])
   expect(await find('zorro', 'closed')).toEqual([])
+  // Those who have not opened the link in the email yet.
+  const before = await users.countPeople()
+  await query('update account set email_verified_at = now() where id = $1', [id])
+  expect(await find('zorro', 'unconfirmed')).toEqual(['zorroxone@example.com'])
+  expect(await users.countPeople()).toEqual({ ...before, unconfirmed: before.unconfirmed - 1 })
   expect(await users.getPerson(id)).toMatchObject({ name: 'Zorro 100%', habits: 0, lastTick: null, sessions: 0, twoStep: false, messages: [] })
   expect(await users.getPerson('nonsense')).toBeNull()
 })

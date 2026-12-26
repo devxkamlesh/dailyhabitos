@@ -7,7 +7,7 @@
 | Framework | **Next.js 16** (App Router, Turbopack), **React 19** |
 | Language | **TypeScript** |
 | Styling | **Tailwind CSS v4** |
-| UI / motion | `framer-motion`, `lucide-react`, Radix primitives, `recharts` |
+| UI / motion | `framer-motion`, `lucide-react`, Radix primitives |
 | Database | **Postgres** through `pg`, without an ORM. See [the database](./database/README.md) |
 | Accounts | Our own: passwords with scrypt, sessions in the database, Google login, two-step login (`otpauth`, `qrcode`) |
 | State | React hooks |
