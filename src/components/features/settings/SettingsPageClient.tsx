@@ -160,6 +160,11 @@ export function SettingsPageClient({ user: initialUser, section, ...initial }: S
 
             {active === 'security' && (
               <>
+                {user.isAdmin && !twoStep.on && (
+                  <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground">
+                    You are an admin. Turn on two-step login below, and the admin area opens.
+                  </p>
+                )}
                 <PasswordSettings hasPassword={methods.password} onChanged={() => setMethods({ ...methods, password: true })} />
                 <TwoStepSettings {...twoStep} hasPassword={methods.password} onChanged={setTwoStep} />
                 <DeviceSettings />

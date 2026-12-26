@@ -1,70 +1,69 @@
-import { getServiceClient } from '@/lib/db/server'
+/** Published posts, for everybody. Writing them is in ./admin/posts. Server only. */
 
-export interface BlogCategory { id: string; slug: string; name: string }
+import { GUIDES } from '@/components/site/guides'
+import { query, queryOne } from '@/lib/db/pg'
 
 export interface BlogListItem {
   slug: string
   title: string
   excerpt: string | null
   published: string
-  minutes: number | null
+  updated: string
+  minutes: number
   category: string | null
 }
 
-interface PostRow {
-  slug: string
-  title: string
-  excerpt: string | null
-  published_at: string | null
-  created_at: string
-  read_time: number | null
-  category_id: string | null
-}
+/** A post with a time in the future is scheduled, and appears by itself. */
+const PUBLISHED = 'b.published_at <= now()'
+const LIST = `
+  select b.slug, b.title, b.excerpt, b.published_at, b.updated_at, c.name as category,
+         greatest(1, round(array_length(regexp_split_to_array(btrim(b.content), '\\s+'), 1) / 200.0))::int as minutes
+    from blog_post b left join blog_category c on c.id = b.category_id`
 
-const LIST_COLUMNS = 'slug, title, excerpt, published_at, created_at, read_time, category_id'
+interface Row { slug: string; title: string; excerpt: string | null; published_at: Date; updated_at: Date; category: string | null; minutes: number }
 
-/** The database adapter cannot join, so categories are read on their own and matched here. */
-async function getCategories(): Promise<BlogCategory[]> {
-  const { data } = await getServiceClient().from('blog_category').select('id, slug, name').order('sort_order')
-  return (data || []) as BlogCategory[]
-}
-
-const toListItem = (row: PostRow, categories: BlogCategory[]): BlogListItem => ({
-  slug: row.slug,
-  title: row.title,
-  excerpt: row.excerpt,
-  published: row.published_at || row.created_at,
-  minutes: row.read_time,
-  category: categories.find((c) => c.id === row.category_id)?.name ?? null,
+const toItem = ({ published_at, updated_at, ...row }: Row): BlogListItem => ({
+  ...row,
+  published: published_at.toISOString(),
+  // Written before it was published is not an update.
+  updated: new Date(Math.max(published_at.getTime(), updated_at.getTime())).toISOString(),
 })
 
-/** Published posts from the admin area, newest first. Empty when the database cannot be reached. */
+/** Newest first. Empty when the database cannot be reached, because the guides written as pages still work then. */
 export async function getPublishedPosts(): Promise<BlogListItem[]> {
-  const [{ data, error }, categories] = await Promise.all([
-    getServiceClient().from('blog_post').select(LIST_COLUMNS).eq('status', 'published').order('published_at', { ascending: false }).limit(60),
-    getCategories(),
-  ])
-  if (error) console.error('Blog posts could not be read:', error)
-  return ((data || []) as PostRow[]).map((row) => toListItem(row, categories))
+  try {
+    return (await query<Row>(`${LIST} where ${PUBLISHED} order by b.published_at desc limit 200`)).map(toItem)
+  } catch (error) {
+    console.error('Blog posts could not be read:', error instanceof Error ? error.message : error)
+    return []
+  }
 }
 
-export async function getPublishedPost(slug: string) {
-  const db = getServiceClient()
-  const { data: post, error } = await db.from('blog_post').select('*').eq('slug', slug).eq('status', 'published').single()
-  if (error || !post) return null
+/** Posts and the guides written as pages, newest first. */
+export async function getArticles(): Promise<BlogListItem[]> {
+  const guides = GUIDES.map((guide) => ({ ...guide, updated: guide.published }))
+  return [...(await getPublishedPosts()), ...guides].sort((a, b) => new Date(b.published).getTime() - new Date(a.published).getTime())
+}
 
-  const categories = await getCategories()
-  let related: BlogListItem[] = []
-  if (post.category_id) {
-    const { data } = await db
-      .from('blog_post')
-      .select(LIST_COLUMNS)
-      .eq('status', 'published')
-      .eq('category_id', post.category_id)
-      .neq('id', post.id)
-      .order('published_at', { ascending: false })
-      .limit(3)
-    related = ((data || []) as PostRow[]).map((row) => toListItem(row, categories))
-  }
-  return { ...post, category: categories.find((c) => c.id === post.category_id) ?? null, related }
+export interface BlogPost extends BlogListItem {
+  content: string
+  coverImage: string | null
+  coverAlt: string | null
+  metaTitle: string | null
+  metaDescription: string | null
+  author: string | null
+  related: BlogListItem[]
+}
+
+export async function getPublishedPost(slug: string): Promise<BlogPost | null> {
+  const row = await queryOne<Row & Omit<BlogPost, keyof BlogListItem | 'related'>>(
+    `select l.*, b.content, b.cover_image as "coverImage", b.cover_alt as "coverAlt", b.meta_title as "metaTitle",
+            b.meta_description as "metaDescription", b.author_name as author
+       from (${LIST} where b.slug = $1 and ${PUBLISHED}) l join blog_post b on b.slug = l.slug`,
+    [slug]
+  )
+  if (!row) return null
+  const { content, coverImage, coverAlt, metaTitle, metaDescription, author, ...item } = row
+  const related = await query<Row>(`${LIST} where ${PUBLISHED} and c.name = $1 and b.slug <> $2 order by b.published_at desc limit 3`, [row.category, slug])
+  return { ...toItem(item), content, coverImage, coverAlt, metaTitle, metaDescription, author, related: related.map(toItem) }
 }

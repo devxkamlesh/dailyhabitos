@@ -28,7 +28,7 @@ export async function exportEverything(accountId: string) {
     all(`select habit_id, at::text from reminder where account_id = $1 order by at`),
     all(`select user_agent as "browser", created_at as "addedAt" from device where account_id = $1 order by created_at`),
     all(`select user_agent as "browser", ip as "address", created_at as "loggedInAt", last_seen_at as "lastSeenAt" from session where account_id = $1 order by created_at`),
-    all(`select kind, body as "message", created_at as "sentAt" from message where account_id = $1 order by created_at`),
+    all(`select kind, body as "message", created_at as "sentAt", answer, answered_at as "answeredAt" from message where account_id = $1 order by created_at`),
   ])
   const of = (rows: Record<string, unknown>[], habit: unknown) =>
     rows.filter((row) => row.habit_id === habit).map(({ habit_id: _, ...row }) => row)

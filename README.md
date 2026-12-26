@@ -12,16 +12,13 @@ Next.js 16 and PostgreSQL 17. Runs on a self-hosted VPS.
 |---|---|
 | Framework | Next.js 16 (App Router, React 19), TypeScript |
 | Styling | Tailwind CSS 4 |
-| Database | PostgreSQL 17, self-hosted on the VPS |
-| Data access | `src/lib/db/postgrest.ts` — a PostgREST-shaped query builder over `pg` |
-| Auth | Own implementation: opaque sessions, scrypt hashing, Google OAuth (PKCE) |
+| Database | PostgreSQL, through `pg` and plain SQL |
+| Auth | Own implementation: sessions in the database, scrypt hashing, Google OAuth (PKCE), two-step login |
 | Email | Resend |
 | Hosting | Docker on a VPS, behind nginx and Cloudflare |
 
-There is no Supabase. Auth, data access and the database are all self-hosted;
-`@supabase/*` is not installed. The one remaining reference is
-`SUPABASE_SERVICE_ROLE_KEY`, which is still the input to the key that decrypts
-existing admin 2FA secrets — see [the caveat below](#the-2fa-key-caveat).
+There is no Supabase and no ORM. The branch `rebuild` has a new database and does not work with the old one: the live site stays
+on the old version until phase 9 of the [plan](docs/06-rebuild-plan.md).
 
 ## Running locally
 
@@ -38,12 +35,7 @@ and what breaks when they are missing. The two that are genuinely required are
 `DATABASE_URL` and `SESSION_SECRET`; without the latter the middleware fails
 closed and every request redirects to `/login`.
 
-If the database's public port is closed, tunnel to it instead and point
-`DATABASE_URL` at `127.0.0.1:5433`:
-
-```bash
-ssh -N -L 5433:127.0.0.1:5433 vps-1
-```
+Then create the tables with `npm run db:setup`. For a private database on this computer, use `npm run db:local`.
 
 ## Commands
 
@@ -57,7 +49,8 @@ ssh -N -L 5433:127.0.0.1:5433 vps-1
 | `npm run test:integration` | Database tests, in a throwaway database in memory |
 | `npm run db:setup` | Creates or updates the tables in `DATABASE_URL` |
 | `npm run db:local` | A private Postgres for this computer |
-| `npm run test:e2e` | Playwright |
+| `npm run admin:add -- <email> owner` | Makes somebody an admin |
+| `npm run test:e2e` | Browser tests of the built app. Run `npm run build` first |
 
 ## Layout
 
@@ -66,10 +59,10 @@ src/
   app/                  routes, grouped by (app) (admin) (auth) (marketing)
   components/           UI, grouped by feature
   lib/
-    auth/               sessions, password hashing, Google OAuth
-    db/                 postgrest.ts adapter + server.ts client factory
-    services/           business logic, one module per domain
-    middleware/         shared route middleware
+    admin/              roles, and the work behind the admin pages
+    auth/  db/          accounts and sessions, the connection to Postgres
+    habits/ reminders/ focus/ journal/
+    middleware/         what every route goes through first
   types/
 db/                     the tables (migrations/) and the db:setup and db:local commands
 deploy/
@@ -132,30 +125,10 @@ See [docs/database](docs/database/README.md).
 
 ## Notes worth reading before changing things
 
-### The 2FA key caveat
-
-`src/lib/services/two-factor-service.ts` derives its AES key from
-`sha256(SUPABASE_SERVICE_ROLE_KEY)`. Removing that variable without first setting
-`TWO_FACTOR_ENCRYPTION_KEY` **and re-encrypting the stored secrets** locks every
-admin out of the panel.
-
-### The query adapter rejects some queries deliberately
-
-`src/lib/db/postgrest.ts` reimplements the PostgREST query surface so the
-existing `.from().select()` call sites kept working without a rewrite. It refuses
-three things rather than guessing: embedded resource selects (`table(col)`),
-nested `.or()`, and an `UPDATE`/`DELETE` with no filter. A silently wrong `OR` is
-a data leak, and an unfiltered `DELETE` is worse, so these throw instead.
-
-A number of routes still use embedded selects and currently return empty data as
-a result. They are tracked in `docs/migration/`.
-
-### Row-level security is not enforced
-
-All 82 policies exist, and none of them do anything: the app connects as
-`dhos_app`, which has `BYPASSRLS`. This is not a regression from Supabase — the
-app used the service-role key, which also bypassed RLS. Authorisation is
-application-level, in the `.eq('user_id', ...)` on each query.
+- **`TWO_FACTOR_ENCRYPTION_KEY` has to stay the same.** It encrypts the two-step secrets, so a new one locks out everybody who
+  uses two-step login, and that includes every admin.
+- **Every query on somebody's data filters by `account_id`.** The database has no row-level security that would do it for us.
+- **Admins never see the names of habits, notes or the journal.** The privacy page promises it.
 
 ## Documentation
 

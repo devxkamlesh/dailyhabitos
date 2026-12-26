@@ -5,11 +5,11 @@ import { SITE_URL } from '@/lib/site'
 import { GuideCard, SquaresCover } from './GuideCard'
 import { formatDate, GUIDES } from './guides'
 import { PageShell } from './PageShell'
-import { CtaBand, FOCUS, PROSE } from './ui'
+import { ARTICLE, CtaBand, FOCUS } from './ui'
 
 export interface ArticleHeading { id: string; label: string }
 
-export function ArticleLayout({ slug, title, lead, category, published, updated, minutes, author, toc, more, children }: {
+export function ArticleLayout({ slug, title, lead, category, published, updated, minutes, author, cover, toc, more, children }: {
   slug: string
   title: string
   lead?: string | null
@@ -18,6 +18,8 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
   updated?: string | null
   minutes?: number | null
   author?: string | null
+  /** Its own picture. Without one, a drawing. */
+  cover?: { url: string; alt: string } | null
   toc: ArticleHeading[]
   /** Cards under the article. Defaults to the other guides. */
   more?: Parameters<typeof GuideCard>[0][]
@@ -33,7 +35,7 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
     dateModified: updated ?? published,
     author: { '@type': author ? 'Person' : 'Organization', name: author || 'Habitos' },
     publisher: { '@type': 'Organization', name: 'Habitos', logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },
-    image: `${SITE_URL}/og?title=${encodeURIComponent(title)}`,
+    image: cover?.url ?? `${SITE_URL}/og?title=${encodeURIComponent(title)}`,
     mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
   }
 
@@ -49,8 +51,12 @@ export function ArticleLayout({ slug, title, lead, category, published, updated,
         <p className="mt-5 text-sm text-foreground/65">
           {[author, category, formatDate(published), minutes ? `${minutes} min read` : null].filter(Boolean).join(', ')}
         </p>
-        <SquaresCover seed={slug} className="mt-8 rounded-2xl" />
-        <div className={`${PROSE} mt-10 md:!text-[17px] [&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:scroll-mt-32 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-foreground lg:[&_h2]:scroll-mt-24`}>
+        {cover
+          // From any address an editor types, so not through the image service of the site.
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={cover.url} alt={cover.alt} referrerPolicy="no-referrer" className="mt-8 aspect-[2/1] w-full rounded-2xl bg-surface object-cover" />
+          : <SquaresCover seed={slug} className="mt-8 rounded-2xl" />}
+        <div className={`${ARTICLE} mt-10 md:!text-[17px]`}>
           {children}
         </div>
       </article>

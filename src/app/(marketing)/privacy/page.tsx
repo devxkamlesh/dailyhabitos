@@ -45,6 +45,8 @@ const SECTIONS: LegalSection[] = [
           <li>Email address, for your account and to contact you</li>
           <li>The name you give us, and the avatar you pick</li>
           <li>Your time zone, so your day ends at your midnight</li>
+          <li>What you write to us, with your name and email address, so we can answer</li>
+          <li>Your email address on the newsletter list, if you ask for it and confirm it</li>
         </ul>
         <h3>What you put into the app</h3>
         <ul>
@@ -94,6 +96,12 @@ const SECTIONS: LegalSection[] = [
           <li>You can see where you are logged in, and log those devices out</li>
           <li>You can turn on two-step login</li>
         </ul>
+        <h3>What we can see ourselves</h3>
+        <p>
+          The people who run Habitos have an admin page. It shows your name, email address, time zone, when you joined and
+          were last here, and numbers such as how many habits you have. It does not show the names of your habits, your
+          notes or your journal. It opens only with two-step login, and every change made there is written down.
+        </p>
       </>
     ),
   },
@@ -173,7 +181,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       path="/privacy"
-      updated="25 December 2026"
+      updated="26 December 2026"
       intro="A habit tracker learns a lot about you. This page says what we store, why, and how to get it back or have it removed."
       sections={SECTIONS}
       short={

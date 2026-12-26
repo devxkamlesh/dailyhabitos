@@ -29,7 +29,6 @@ import { signInWithGoogle } from '@/lib/auth/service'
 import { safePath } from '@/lib/auth/safe-path'
 import { setCodeCookie, setSessionCookie } from '@/lib/auth/session'
 import { deviceOf } from '@/lib/auth/request'
-import { logger } from '@/lib/middleware/logging'
 
 /** Clears the three flow cookies. They are single-use whatever the outcome. */
 function clearFlowCookies(response: NextResponse): NextResponse {
@@ -65,7 +64,7 @@ export async function GET(request: NextRequest) {
   // account.
   const stateCookie = request.cookies.get(OAUTH_STATE_COOKIE)?.value
   if (!statesMatch(params.get('state'), stateCookie)) {
-    logger.error('Google callback state mismatch')
+    console.error('Google callback state mismatch')
     return fail(request, 'google_state')
   }
 
@@ -97,7 +96,7 @@ export async function GET(request: NextRequest) {
     else setSessionCookie(response, result.cookie)
     return clearFlowCookies(response)
   } catch (error) {
-    logger.error('Google callback failed', error)
+    console.error('Google callback failed', error)
     return fail(request, 'google_failed')
   }
 }

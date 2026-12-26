@@ -50,8 +50,7 @@ a scheduler call these with `Authorization: Bearer <CRON_SECRET>`:
 | `/api/cron/reminders` | Every minute |
 | `/api/cron/accounts` | Every hour |
 
-`clean-logs` and `weekly-stats` still use the old tables, and go or change in phase 8 of the
-[rebuild plan](./06-rebuild-plan.md).
+`/api/cron/accounts` also deletes newsletter addresses that never confirmed.
 
 ## Phone
 
@@ -62,6 +61,7 @@ a scheduler call these with `Authorization: Bearer <CRON_SECRET>`:
 ## Post-deploy checks
 
 1. Sign up, open the link in the email, reset the password, and turn on two-step login.
-2. `/api/cron/accounts` returns 200 with the correct `CRON_SECRET` (401 without).
-3. On a phone: put it on the home screen, turn on reminders, and send the test one from Settings.
-4. Airplane mode on, tick, airplane mode off: the tick is there on another device.
+2. Run `npm run db:setup`, make yourself owner with `npm run admin:add`, and look at System health in the admin area.
+3. `/api/cron/accounts` returns 200 with the correct `CRON_SECRET` (401 without).
+4. On a phone: put it on the home screen, turn on reminders, and send the test one from Settings.
+5. Airplane mode on, tick, airplane mode off: the tick is there on another device.

@@ -112,7 +112,7 @@ async function main() {
   }
 }
 
-module.exports = { migrate, readMigrations }
+module.exports = { connect, migrate, readMigrations }
 
 if (require.main === module) {
   main().catch((error) => {

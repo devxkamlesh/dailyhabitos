@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* "dark:" follows the theme chosen in Habitos, not the setting of the computer. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
+  }
+}
+
 /* Apple HIG Inspired Theme - Dark (Default) */
 :root {
   --background: #000000;

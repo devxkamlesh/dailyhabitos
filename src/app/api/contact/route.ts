@@ -1,49 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getServiceClient } from '@/lib/db/server'
+/** POST /api/contact: the form on the contact page, for anyone. */
 
-const supabase = getServiceClient()
+import { z } from 'zod'
+import { saveMessage } from '@/lib/admin/messages'
+import { KINDS, type Kind } from '@/lib/messages'
+import { ok, publicRoute } from '@/lib/middleware/account-route'
 
-// POST - Submit contact form
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json()
-    const { name, email, reason, message } = body
+const body = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().max(254).email(),
+  reason: z.enum(Object.keys(KINDS) as [Kind, ...Kind[]]).catch('general'),
+  message: z.string().trim().min(10).max(10_000),
+})
 
-    // Validation
-    if (!name || name.length < 2) {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 })
-    }
-    if (!email || !email.includes('@')) {
-      return NextResponse.json({ error: 'Valid email is required' }, { status: 400 })
-    }
-    if (!message || message.length < 10) {
-      return NextResponse.json({ error: 'Message must be at least 10 characters' }, { status: 400 })
-    }
-
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || 
-               request.headers.get('x-real-ip') || 
-               'unknown'
-    const userAgent = request.headers.get('user-agent') || ''
-
-    const { data, error } = await supabase
-      .from('contact_submission')
-      .insert({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        reason: reason || 'general',
-        message: message.trim(),
-        ip_address: ip,
-        user_agent: userAgent,
-        status: 'new'
-      })
-      .select()
-      .single()
-
-    if (error) throw error
-
-    return NextResponse.json({ success: true, id: data.id })
-  } catch (error) {
-    console.error('Error submitting contact:', error)
-    return NextResponse.json({ error: 'Failed to submit' }, { status: 500 })
+// Not tied to an account, also when they are logged in: anybody can type any address here.
+export const POST = publicRoute(
+  { limit: 'sensitive', body, bodyError: 'Fill in your name, your email address and a message of at least 10 letters.' },
+  async ({ body: { name, email, reason, message } }) => {
+    await saveMessage({ kind: reason, name, email: email.toLowerCase(), body: message })
+    return ok({ sent: true })
   }
-}
+)

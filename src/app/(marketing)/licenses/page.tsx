@@ -14,7 +14,7 @@ const PACKAGES: { id: string; title: string; items: [name: string, license: stri
     title: 'Interface',
     items: [
       ['Lucide icons', 'ISC'], ['Radix UI', 'MIT'], ['Framer Motion', 'MIT'], ['NumberFlow', 'MIT'], ['Recharts', 'MIT'], ['DiceBear', 'MIT'],
-      ['React PDF', 'MIT'], ['qrcode', 'MIT'], ['clsx', 'MIT'], ['tailwind-merge', 'MIT'], ['class-variance-authority', 'Apache-2.0'],
+      ['React PDF', 'MIT'], ['qrcode', 'MIT'],
       ['Inter typeface', 'OFL-1.1'],
     ],
   },

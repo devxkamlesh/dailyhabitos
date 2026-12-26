@@ -76,8 +76,7 @@ export async function hit(key: string, max: number, seconds: number): Promise<Ra
  * The address a request came from, as set by the server in front of the app. `x-forwarded-for` is only used
  * when TRUSTED_PROXY_IPS names that server, because otherwise a visitor can write anything there.
  */
-function requestAddress(request: NextRequest): string {
-  const headers = request.headers
+export function addressOf(headers: Headers): string {
   const direct = headers.get('x-real-ip') ?? headers.get('cf-connecting-ip') ?? headers.get('x-vercel-forwarded-for')?.split(',')[0]
   const trusted = process.env.TRUSTED_PROXY_IPS?.split(',').map((ip) => ip.trim()) ?? []
   const forwarded = headers.get('x-forwarded-for')?.split(',')[0]
@@ -90,7 +89,7 @@ export async function rateLimit(request: NextRequest, name: LimitName = 'default
   const { max, seconds } = LIMITS[name]
   // Off while developing, where pages reload all day.
   if (process.env.NODE_ENV === 'development') return { allowed: true, remaining: max, resetTime: Date.now() + seconds * 1000 }
-  return hit(`${name}:${requestAddress(request)}`, max, seconds)
+  return hit(`${name}:${addressOf(request.headers)}`, max, seconds)
 }
 
 export function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {

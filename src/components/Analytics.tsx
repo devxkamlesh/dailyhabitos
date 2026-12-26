@@ -5,7 +5,6 @@ import Link from 'next/link'
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { TrackingScripts } from '@/components/TrackingScripts'
 import { setConsent, useConsent } from '@/lib/consent'
 import { SECONDARY, TEXT_LINK } from '@/components/site/ui'
 
@@ -49,12 +48,7 @@ export function Analytics() {
   if (quiet) return null
 
   if (consent === 'yes') {
-    return (
-      <>
-        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-        <TrackingScripts />
-      </>
-    )
+    return <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
   }
   // Not inside the app: the question would lie on top of the habits. No answer means no analytics.
   return consent === null && !loading && !user ? <ConsentBanner /> : null

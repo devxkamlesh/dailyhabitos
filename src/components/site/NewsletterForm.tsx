@@ -21,7 +21,7 @@ export function NewsletterForm({ source }: { source: string }) {
       })
       const data = await res.json().catch(() => ({}))
       setStatus(res.ok ? 'done' : 'error')
-      setMessage(res.ok ? data.message || 'You are on the list.' : data.error || 'That did not work. Please try again.')
+      setMessage(res.ok ? data.data?.message ?? 'Check your email.' : data.error || 'That did not work. Please try again.')
     } catch {
       setStatus('error')
       setMessage('No connection. Please try again.')

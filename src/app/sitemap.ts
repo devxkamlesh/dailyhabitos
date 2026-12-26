@@ -1,9 +1,11 @@
 import { MetadataRoute } from 'next'
-import { GUIDES } from '@/components/site/guides'
+import { getArticles } from '@/lib/blog'
+import { SITE_URL } from '@/lib/site'
 
-const SITE_URL = 'https://dailyhabitos.online'
+// A new post is in it at once, and the database is not there while the site is being built.
+export const dynamic = 'force-dynamic'
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date().toISOString()
 
   // Static marketing pages
@@ -36,9 +38,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: page.priority,
   }))
 
-  const blogSitemap = GUIDES.map((post) => ({
+  const blogSitemap = (await getArticles()).map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: post.published,
+    lastModified: post.updated,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }))

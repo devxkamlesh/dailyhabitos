@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import { getPublishedPosts, type BlogListItem } from '@/lib/blog'
+import { getArticles } from '@/lib/blog'
 import { pageMeta, SITE_URL } from '@/lib/site'
 import { GuideCard } from '@/components/site/GuideCard'
-import { GUIDES } from '@/components/site/guides'
 import { NewsletterForm } from '@/components/site/NewsletterForm'
 import { FOCUS, Page, PageHero } from '@/components/site/ui'
 
@@ -24,9 +23,7 @@ export const metadata = {
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const { category } = await searchParams
-  const guides: BlogListItem[] = GUIDES.map((g) => ({ ...g }))
-  const posts = (await getPublishedPosts()).filter((p) => !guides.some((g) => g.slug === p.slug))
-  const all = [...posts, ...guides].sort((a, b) => new Date(b.published).getTime() - new Date(a.published).getTime())
+  const all = await getArticles()
 
   const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const categories = [...new Set(all.flatMap((p) => p.category ?? []))]

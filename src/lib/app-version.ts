@@ -1,5 +1,5 @@
 /**
- * The build identifier reported by /api/health and /api/ready.
+ * The build identifier reported by /api/health.
  *
  * This used to read NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA, which Vercel injected at
  * build time. Nothing sets that off Vercel, so after the move to the VPS both

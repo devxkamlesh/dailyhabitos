@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Search,
@@ -15,7 +15,9 @@ import {
   BookOpen,
   Bell,
   Command,
+  Shield,
 } from 'lucide-react'
+import { useAuth } from '@/components/providers/AuthProvider'
 
 interface SearchItem {
   id: string
@@ -39,7 +41,11 @@ const searchItems: SearchItem[] = [
   { id: 'settings', title: 'Settings', description: 'App settings', icon: Settings, href: '/settings', keywords: ['preferences', 'config', 'options'] },
 ]
 
+const ADMIN: SearchItem = { id: 'admin', title: 'Admin', description: 'Users, blog, messages and health', icon: Shield, href: '/admin', keywords: ['owner', 'support', 'editor'] }
+
 export function CommandPalette() {
+  const { user } = useAuth()
+  const items = user?.isAdmin ? [...searchItems, ADMIN] : searchItems
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -49,17 +55,17 @@ export function CommandPalette() {
   const router = useRouter()
 
   const filteredItems = query === ''
-    ? searchItems
-    : searchItems.filter((item) => {
+    ? items
+    : items.filter((item) => {
         const searchStr = `${item.title} ${item.description} ${item.keywords.join(' ')}`.toLowerCase()
         return searchStr.includes(query.toLowerCase())
       })
 
-  const handleSelect = useCallback((item: SearchItem) => {
+  const handleSelect = (item: SearchItem) => {
     setIsOpen(false)
     setQuery('')
     router.push(item.href)
-  }, [router])
+  }
 
   // Scroll selected item into view
   useEffect(() => {

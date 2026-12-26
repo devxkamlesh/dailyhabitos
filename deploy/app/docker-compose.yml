@@ -26,7 +26,7 @@ services:
       context: ../..
       dockerfile: Dockerfile
       args:
-        # Reported by /api/health and /api/ready, so a running container can be
+        # Reported by /api/health, so a running container can be
         # traced back to a commit. The deploy workflow passes the real SHA.
         APP_VERSION: ${APP_VERSION:-dev}
         # Inlined into the browser bundle at build time - they cannot be changed
@@ -35,7 +35,6 @@ services:
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
         NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY:-}
         NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
-        NEXT_PUBLIC_TRACKING_ENABLED: ${NEXT_PUBLIC_TRACKING_ENABLED:-true}
         NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     image: dailyhabitos-app:${APP_VERSION:-dev}
     container_name: dailyhabitos-app

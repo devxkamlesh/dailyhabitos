@@ -1,9 +1,6 @@
 /**
  * API Client
- * Following HABITOS_MASTER_ARCHITECTURE.md - Section 5.1 API/Data Fetching Layer
- *
- * This is the ONLY way frontend should communicate with the backend.
- * Never call Supabase directly from components.
+ * The way screens talk to the server.
  */
 
 import type {
@@ -16,6 +13,7 @@ import type { FocusAnswer } from '@/lib/focus/types'
 import type { Day } from '@/lib/habits/day'
 import type { HabitInput, HabitsAnswer, TickChange } from '@/lib/habits/types'
 import type { Entry, EntryPage, Mood } from '@/lib/journal/types'
+import type { Kind } from '@/lib/messages'
 import type { QuietHours } from '@/lib/reminders/times'
 
 const API_BASE = '/api'
@@ -99,20 +97,7 @@ export const api = {
   // FEEDBACK
   // ============================================
   feedback: {
-    /**
-     * Submit feedback
-     */
-    async submit(
-      type: 'bug' | 'feature' | 'improvement' | 'other',
-      title: string,
-      description: string,
-      email?: string
-    ): Promise<ApiResponse<{ message: string; id: string }>> {
-      return fetchApi('/feedback', {
-        method: 'POST',
-        body: JSON.stringify({ type, title, description, email }),
-      })
-    },
+    send: (kind: Kind, message: string) => send<{ sent: true }>('POST', '/feedback', { kind, message }),
   },
 
   // ============================================
@@ -172,4 +157,8 @@ export const api = {
     keepAccount: () => send<{ deleteAt: null }>('POST', '/settings/account'),
   },
 
+  // ============================================
+  // ADMIN: pages read by themselves, and this changes something
+  // ============================================
+  admin: <T = unknown>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) => send<T>(method, `/admin/${path}`, body),
 }

@@ -10,6 +10,7 @@ they are described.
 | `npm run db:setup` | Creates the tables, or adds what is new. Safe to run again. |
 | `npm run db:status` | Lists what has been applied |
 | `npm run db:local` | Runs a private Postgres on this computer, with its data in `.localdb` |
+| `npm run admin:add -- <email> owner` | Makes somebody an admin. See [Admin](../04-admin-panel.md) |
 | `npm run test:integration` | Checks the tables in a throwaway database in memory |
 
 `db:setup` reads `DATABASE_URL` from `.env.local`. It works in one transaction, so a failure changes nothing, and
@@ -28,6 +29,7 @@ it refuses to touch a database that has tables it did not make. Run it by hand: 
 | `007_pause` | adds `paused` to `habit_schedule` |
 | `008_phone` | ties `device` to a login, and adds `next_time()` for reminders |
 | `009_focus_timer` | adds `ends_at` to `focus_session`, so the timer runs in the database |
+| `010_answers` | adds the answer, and who gave it, to `message` |
 
 `schema_migration` records which files were applied.
 

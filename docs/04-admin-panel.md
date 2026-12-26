@@ -1,39 +1,53 @@
-# 04 · Admin Panel
+# 04 · Admin
 
-The admin panel lives under `(admin)/admin/*` with its own shell
-(`AdminSidebar` + `AdminHeader`). Navigation is organized into **8 collapsible
-sections** (with search and expand/collapse), so the ~35 admin pages stay
-manageable.
+Six pages under `/admin`:
 
-Access is gated by admin auth and an optional `ADMIN_IP_ALLOWLIST`.
-
-## Sections
-
-| Section | Pages |
+| Page | What you do there |
 | --- | --- |
-| **Overview** | Dashboard (`/admin`), Analytics |
-| **Users** | All Users, Admin Roles |
-| **Content** | Blog Posts, Custom Tags |
-| **Messaging** | Announcements, Push Notifications, Email Broadcast, Campaigns, Newsletter, Email Templates |
-| **Support** | Contact Messages, Feature Requests, Banned Users |
-| **System** | Feature Flags, System Config, Tracking Codes, Database, API Logs, Cron Jobs, System Health |
-| **Audit** | Audit Logs, Active Sessions, Security Settings |
+| **Overview** | Numbers, new accounts for each of the last 30 days, and what needs you |
+| **Users** | Find somebody by name or email, send a password link, log them out, close or open the account, give a role |
+| **Blog** | Write, preview, schedule and publish posts |
+| **Messages** | Read what people wrote, and answer by email |
+| **Newsletter** | See who is on the list, and download it |
+| **System health** | Database, reminders, email and keys. A test email, and the last 50 things admins did |
 
-## Admin dashboard
+## The first admin
 
-`/admin` shows live metrics (users, completions, revenue, system health),
-a "Needs Attention" panel (pending contacts / feature requests), quick actions,
-and an Admin Sections grid. It polls `/api/admin/dashboard/metrics` and
-`/api/admin/dashboard/activity` every 5 minutes.
+They need an account first. Then run this once, on the computer or server that has `DATABASE_URL`:
 
-## Notes
+```bash
+npm run admin:add -- somebody@example.com owner
+```
 
-- The header **search** mirrors the sidebar exactly (kept in sync during cleanup).
-- `/admin/emails` is the real email-template manager; its backend is
-  `/api/admin/email-templates` (the duplicate *page* `admin/email-templates` was
-  removed, the API was kept).
-- **Feature Flags** (`/admin/feature-flags`) toggle features; **Feature Requests**
-  (`/admin/features`) are user-submitted ideas — these are different things and
-  intentionally separate.
-- Cron jobs are configured/run from `/admin/cron-jobs`; the real endpoints live
-  under `/api/cron/*` (see [Deployment](./05-deployment.md)).
+After that, an owner gives roles on the page of a user. `none` instead of `owner` takes the role away.
+
+## Roles
+
+| Role | Pages |
+| --- | --- |
+| **Owner** | All of them, and who is an admin |
+| **Editor** | Overview, Blog |
+| **Support** | Overview, Users, Messages, Newsletter |
+
+Nobody can change their own role, so there is always an owner.
+
+## Who gets in
+
+- The admin area opens only with **two-step login**. Without it, `/admin` leads to the place in Settings to turn it on.
+- `ADMIN_IP_ALLOWLIST` can limit it to some internet addresses, such as `203.0.113.7, 2001:db8::/32`. A mistake in the list lets
+  nobody in, and the server log says so.
+- Every page and every route checks this itself, with `lib/admin/access.ts`.
+
+## What admins do not see
+
+Names of habits, notes and the journal. They see numbers and dates. The privacy page promises this, so keep it that way.
+
+## The log
+
+Every change is written to `admin_log` in the same transaction, and the database refuses to change a line afterwards. It holds ids
+instead of names, so somebody who deletes their account leaves nothing behind in it.
+
+## Newsletter
+
+Habitos does not send newsletters. The download has one line for each person, with their own link to stop. Put that link in every
+newsletter you send.

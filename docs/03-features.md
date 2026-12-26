@@ -22,12 +22,12 @@ minutes, moods and the six badges. `/progress`, `/streak`, `/history` and `/achi
 | --- | --- | --- |
 | **Profile** | `/profile` | Display name, avatar |
 | **Settings** | `/settings` | Profile, phone and reminders, appearance, security, data |
-| **Feedback** | `/feedback` | Submit feedback / feature requests |
+| **Feedback** | `/feedback` | An idea, something broken, or a question. The answer comes by email |
 
 ## Public / marketing
 
-- Marketing site + **Blog CMS** (real, SEO-wired: admin editor, RSS/Atom feeds,
-  `blog_*` tables). Kept intentionally.
+- The website, and a **blog** with feeds and a sitemap. Posts are written in the [admin area](./04-admin-panel.md).
+- A **newsletter list** that asks for a yes by email first.
 - **Phone**: goes on the home screen, opens and ticks without internet, reminders with quiet hours.
 
 ## Removed during cleanup

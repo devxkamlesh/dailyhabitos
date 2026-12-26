@@ -1,6 +1,6 @@
 # Habitos rebuild plan
 
-Written 24 December 2026. Status: phases 1 to 7 are done. Phase 8 is next.
+Written 24 December 2026. Status: phases 1 to 8 are done. Phase 9 is next, and waits for your yes.
 
 ## The goal
 
@@ -182,6 +182,13 @@ says yes.
 Today: 38 pages. After: overview, users, blog, messages, newsletter and system health. Two-step login stays.
 
 **Check:** you can find a user, publish a post and answer a message.
+
+**Done on 26 December 2026.** See [Admin](./04-admin-panel.md). `tests/e2e/admin.spec.ts` does the check in a real browser.
+
+- Roles: owner, editor and support. Admins see numbers and dates, never the names of habits, notes or the journal.
+- Every change is written to a log that cannot be edited.
+- The newsletter now asks for a yes by email first. Admin has no campaigns: it gives you the list to send with another program.
+- Nothing in a blog post can run as a script any more.
 
 ### Phase 9: Launch
 

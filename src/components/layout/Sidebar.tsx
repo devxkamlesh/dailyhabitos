@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, CheckSquare, Timer, BookOpen, TrendingUp,
   MessageSquare, Settings, ChevronDown, User,
-  LogOut, ChevronLeft, ChevronRight,
+  LogOut, ChevronLeft, ChevronRight, Shield,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -41,6 +41,8 @@ const navSections: NavSection[] = [
     { href: '/settings', label: 'Settings', icon: Settings },
   ]},
 ]
+
+const ADMIN: NavItem = { href: '/admin', label: 'Admin', icon: Shield }
 
 const NavSectionComponent = memo(function NavSectionComponent({
   section, isOpen, onToggle, pathname, index, isCollapsed
@@ -217,6 +219,9 @@ export function Sidebar() {
   }
 
   const displayName = user?.fullName ?? ''
+  const sections = user?.isAdmin
+    ? navSections.map((section) => (section.title === 'Account' ? { ...section, items: [...section.items, ADMIN] } : section))
+    : navSections
 
   // Prevent hydration mismatch by not rendering until mounted
   if (!mounted) {
@@ -292,7 +297,7 @@ export function Sidebar() {
 
         {/* Navigation */}
         <nav aria-label="Main" className="flex-1 overflow-y-auto scrollbar-slim p-3">
-          {navSections.map((section, index) => (
+          {sections.map((section, index) => (
             <NavSectionComponent 
               key={section.title} 
               section={section}

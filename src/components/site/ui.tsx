@@ -106,3 +106,6 @@ export const PROSE = [
   '[&_code]:rounded [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-sm [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-surface [&_pre]:p-4',
   '[&_img]:my-6 [&_img]:rounded-2xl [&_hr]:my-10 [&_hr]:border-border-hover',
 ].join(' ')
+
+/** A blog post, on its page and in the preview of the editor. */
+export const ARTICLE = `${PROSE} [&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:scroll-mt-32 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-foreground lg:[&_h2]:scroll-mt-24`

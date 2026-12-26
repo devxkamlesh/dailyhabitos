@@ -1,49 +1,24 @@
-'use client'
-
-import { Ban, Mail, ArrowLeft } from 'lucide-react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Ban, Mail } from 'lucide-react'
+import { CONTACT_EMAIL } from '@/lib/email'
+
+export const metadata: Metadata = { title: 'Account closed', robots: { index: false } }
 
 export default function BannedPage() {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="max-w-md w-full text-center">
-        <div className="mb-6">
-          <div className="mx-auto w-20 h-20 rounded-full bg-red-500/20 flex items-center justify-center">
-            <Ban className="h-10 w-10 text-red-500" />
-          </div>
-        </div>
-        
-        <h1 className="text-2xl font-bold text-foreground mb-2">
-          Account Suspended
-        </h1>
-        
-        <p className="text-foreground-muted mb-6">
-          Your account has been suspended due to a violation of our terms of service. 
-          If you believe this is a mistake, please contact our support team.
-        </p>
-
-        <div className="space-y-3">
-          <a
-            href="mailto:support@dailyhabitos.online"
-            className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
-          >
-            <Mail className="h-4 w-4" />
-            Contact Support
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-error/10"><Ban className="h-6 w-6 text-accent-error" aria-hidden /></div>
+        <h1 className="mt-5 text-2xl font-bold text-foreground">Your account is closed</h1>
+        <p className="mt-2 text-foreground-muted">We closed it, so you cannot log in. Nothing in it was deleted. If you think this is a mistake, write to us from the address you log in with.</p>
+        <div className="mt-6 grid gap-3">
+          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover">
+            <Mail className="h-4 w-4" aria-hidden />{CONTACT_EMAIL}
           </a>
-          
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg border border-border text-foreground hover:bg-card-hover transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Home
-          </Link>
+          <Link href="/" className="rounded-xl border border-border px-4 py-3 text-center text-sm font-medium text-foreground transition-colors hover:bg-surface">Back to the website</Link>
         </div>
-
-        <p className="mt-8 text-sm text-foreground-muted">
-          Reference: Your account ID has been logged for support purposes.
-        </p>
       </div>
-    </div>
+    </main>
   )
 }

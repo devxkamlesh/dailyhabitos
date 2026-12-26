@@ -45,7 +45,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Baked into the bundle, so it must be present at build time rather than run
-# time. Reported by /api/health and /api/ready as the running version.
+# time. Reported by /api/health as the running version.
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
@@ -62,13 +62,11 @@ ARG NEXT_PUBLIC_APP_URL=https://dailyhabitos.online
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
 ARG NEXT_PUBLIC_GOOGLE_API_KEY=""
 ARG NEXT_PUBLIC_GA_MEASUREMENT_ID=""
-ARG NEXT_PUBLIC_TRACKING_ENABLED="true"
 ARG NEXT_PUBLIC_SENTRY_DSN=""
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID \
     NEXT_PUBLIC_GOOGLE_API_KEY=$NEXT_PUBLIC_GOOGLE_API_KEY \
     NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID \
-    NEXT_PUBLIC_TRACKING_ENABLED=$NEXT_PUBLIC_TRACKING_ENABLED \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
 
 # A placeholder connection string. `next build` imports route modules to collect

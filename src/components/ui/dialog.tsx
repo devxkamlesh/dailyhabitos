@@ -1,252 +1,84 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { X, AlertCircle, CheckCircle, Info, AlertTriangle } from 'lucide-react'
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react'
-import { setGlobalDialogContext } from '@/lib/utils/dialog-helpers'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { AlertCircle, Info } from 'lucide-react'
+import { useDialog as useFocusTrap } from '@/lib/hooks/use-dialog'
 
-// ============================================
-// TYPES
-// ============================================
-
-type DialogType = 'alert' | 'confirm' | 'info' | 'success' | 'warning' | 'error'
-
-interface DialogOptions {
-  title?: string
+interface Question {
+  title: string
   message: string
-  type?: DialogType
+  /** `confirm` asks, and has a way back. `error` only tells. */
+  type: 'confirm' | 'error'
   confirmText?: string
   cancelText?: string
-  onConfirm?: () => void | Promise<void>
-  onCancel?: () => void
 }
 
 interface DialogContextType {
-  showDialog: (options: DialogOptions) => Promise<boolean>
-  alert: (message: string, title?: string) => Promise<void>
-  confirm: (message: string, title?: string) => Promise<boolean>
-  success: (message: string, title?: string) => Promise<void>
-  error: (message: string, title?: string) => Promise<void>
-  warning: (message: string, title?: string) => Promise<void>
+  /** True when they pressed the button, and false when they closed it in any other way. */
+  showDialog: (question: Question) => Promise<boolean>
+  error: (message: string) => Promise<void>
 }
-
-// ============================================
-// CONTEXT
-// ============================================
 
 const DialogContext = createContext<DialogContextType | null>(null)
 
 export function useDialog() {
   const context = useContext(DialogContext)
-  if (!context) {
-    throw new Error('useDialog must be used within DialogProvider')
-  }
+  if (!context) throw new Error('useDialog must be used within DialogProvider')
   return context
 }
 
-// ============================================
-// PROVIDER
-// ============================================
-
 export function DialogProvider({ children }: { children: ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [options, setOptions] = useState<DialogOptions | null>(null)
-  const [resolvePromise, setResolvePromise] = useState<((value: boolean) => void) | null>(null)
+  const [open, setOpen] = useState<(Question & { answer: (yes: boolean) => void }) | null>(null)
 
-  const showDialog = (opts: DialogOptions): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setOptions(opts)
-      setIsOpen(true)
-      setResolvePromise(() => resolve)
-    })
-  }
-
-  const handleConfirm = async () => {
-    if (options?.onConfirm) {
-      await options.onConfirm()
-    }
-    setIsOpen(false)
-    resolvePromise?.(true)
-  }
-
-  const handleCancel = () => {
-    if (options?.onCancel) {
-      options.onCancel()
-    }
-    setIsOpen(false)
-    resolvePromise?.(false)
-  }
-
-  const handleClose = () => {
-    setIsOpen(false)
-    resolvePromise?.(false)
-  }
-
-  // Helper methods
-  const alert = (message: string, title?: string): Promise<void> => {
-    return showDialog({
-      message,
-      title: title || 'Alert',
-      type: 'alert',
-      confirmText: 'OK',
-    }).then(() => {})
-  }
-
-  const confirm = (message: string, title?: string): Promise<boolean> => {
-    return showDialog({
-      message,
-      title: title || 'Confirm',
-      type: 'confirm',
-      confirmText: 'Confirm',
-      cancelText: 'Cancel',
-    })
-  }
-
-  const success = (message: string, title?: string): Promise<void> => {
-    return showDialog({
-      message,
-      title: title || 'Success',
-      type: 'success',
-      confirmText: 'OK',
-    }).then(() => {})
-  }
-
-  const error = (message: string, title?: string): Promise<void> => {
-    return showDialog({
-      message,
-      title: title || 'Error',
-      type: 'error',
-      confirmText: 'OK',
-    }).then(() => {})
-  }
-
-  const warning = (message: string, title?: string): Promise<void> => {
-    return showDialog({
-      message,
-      title: title || 'Warning',
-      type: 'warning',
-      confirmText: 'OK',
-    }).then(() => {})
-  }
-
-  const contextValue = { showDialog, alert, confirm, success, error, warning }
-
-  // Set global context for use outside React components
-  useEffect(() => {
-    setGlobalDialogContext(contextValue)
+  const value = useMemo<DialogContextType>(() => {
+    const showDialog = (question: Question) =>
+      new Promise<boolean>((resolve) => setOpen({
+        ...question,
+        answer: (yes) => {
+          setOpen(null)
+          resolve(yes)
+        },
+      }))
+    return { showDialog, error: async (message) => { await showDialog({ type: 'error', title: 'That did not work', message }) } }
   }, [])
 
-  const getIcon = () => {
-    switch (options?.type) {
-      case 'success':
-        return <CheckCircle className="h-6 w-6 text-accent-success" />
-      case 'error':
-        return <AlertCircle className="h-6 w-6 text-accent-error" />
-      case 'warning':
-        return <AlertTriangle className="h-6 w-6 text-accent-warning" />
-      case 'info':
-        return <Info className="h-6 w-6 text-primary" />
-      default:
-        return <Info className="h-6 w-6 text-primary" />
-    }
-  }
-
-  const getIconBg = () => {
-    switch (options?.type) {
-      case 'success':
-        return 'bg-accent-success/10'
-      case 'error':
-        return 'bg-accent-error/10'
-      case 'warning':
-        return 'bg-accent-warning/10'
-      default:
-        return 'bg-primary/10'
-    }
-  }
-
   return (
-    <DialogContext.Provider value={contextValue}>
+    <DialogContext.Provider value={value}>
       {children}
-      
-      <AnimatePresence>
-        {isOpen && options && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleClose}
-            />
-
-            {/* Dialog */}
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <motion.div
-                className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ type: 'spring', duration: 0.3 }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Close button */}
-                <button
-                  onClick={handleClose}
-                  className="absolute right-4 top-4 rounded-lg p-1 text-foreground-muted transition-colors hover:bg-surface hover:text-foreground"
-                >
-                  <X size={20} />
-                </button>
-
-                {/* Icon */}
-                <div className="mb-4 flex justify-center">
-                  <div className={`rounded-full p-3 ${getIconBg()}`}>
-                    {getIcon()}
-                  </div>
-                </div>
-
-                {/* Title */}
-                {options.title && (
-                  <h2 className="mb-2 text-center text-xl font-bold text-foreground">
-                    {options.title}
-                  </h2>
-                )}
-
-                {/* Message */}
-                <p className="mb-6 text-center text-foreground-muted">
-                  {options.message}
-                </p>
-
-                {/* Actions */}
-                <div className="flex gap-3">
-                  {options.type === 'confirm' && (
-                    <button
-                      onClick={handleCancel}
-                      className="flex-1 rounded-lg border border-border bg-surface px-4 py-2.5 font-medium text-foreground transition-colors hover:bg-surface-secondary"
-                    >
-                      {options.cancelText || 'Cancel'}
-                    </button>
-                  )}
-                  <button
-                    onClick={handleConfirm}
-                    className={`flex-1 rounded-lg px-4 py-2.5 font-medium text-white transition-colors ${
-                      options.type === 'error'
-                        ? 'bg-accent-error hover:bg-accent-error/90'
-                        : options.type === 'warning'
-                        ? 'bg-accent-warning hover:bg-accent-warning/90'
-                        : options.type === 'success'
-                        ? 'bg-accent-success hover:bg-accent-success/90'
-                        : 'bg-primary hover:bg-primary/90'
-                    }`}
-                  >
-                    {options.confirmText || 'OK'}
-                  </button>
-                </div>
-              </motion.div>
-            </div>
-          </>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{open && <Box key="dialog" {...open} />}</AnimatePresence>
     </DialogContext.Provider>
+  )
+}
+
+const BUTTON = 'min-w-0 flex-1 rounded-xl px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card'
+
+function Box({ title, message, type, confirmText = 'OK', cancelText = 'Cancel', answer }: Question & { answer: (yes: boolean) => void }) {
+  const ref = useFocusTrap(() => answer(false))
+  const failed = type === 'error'
+  const Icon = failed ? AlertCircle : Info
+  return (
+    <motion.div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
+      onClick={() => answer(false)}
+    >
+      <motion.div
+        ref={ref} role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-text" tabIndex={-1}
+        className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-2xl focus:outline-none"
+        initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: 'spring', duration: 0.3 }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className={`mx-auto mb-4 w-fit rounded-full p-3 ${failed ? 'bg-accent-error/10 text-accent-error' : 'bg-primary/10 text-primary'}`}>
+          <Icon className="h-6 w-6" aria-hidden />
+        </div>
+        <h2 id="dialog-title" className="text-xl font-bold text-foreground [overflow-wrap:anywhere]">{title}</h2>
+        <p id="dialog-text" className="mb-6 mt-2 text-foreground-muted [overflow-wrap:anywhere]">{message}</p>
+        <div className="flex gap-3">
+          {!failed && <button type="button" onClick={() => answer(false)} className={`${BUTTON} border border-border bg-surface text-foreground hover:bg-card-hover`}>{cancelText}</button>}
+          <button type="button" onClick={() => answer(true)} className={`${BUTTON} bg-primary text-white hover:bg-primary-hover`}>{confirmText}</button>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }

@@ -25,7 +25,6 @@ import {
 import { safePath } from '@/lib/auth/safe-path'
 import { rateLimit } from '@/lib/middleware/rate-limit'
 import { isTimeZone } from '@/lib/habits/day'
-import { logger } from '@/lib/middleware/logging'
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +35,7 @@ export async function GET(request: NextRequest) {
 
     const config = googleConfig()
     if (!config) {
-      logger.error('Google sign-in requested but NEXT_PUBLIC_GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set')
+      console.error('Google sign-in requested but NEXT_PUBLIC_GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set')
       return NextResponse.redirect(new URL('/login?error=google_unavailable', request.url))
     }
 
@@ -63,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     return response
   } catch (error) {
-    logger.error('Google sign-in start failed', error)
+    console.error('Google sign-in start failed', error)
     return NextResponse.redirect(new URL('/login?error=google_failed', request.url))
   }
 }

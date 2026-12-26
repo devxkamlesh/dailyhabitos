@@ -6,13 +6,13 @@
 | --- | --- |
 | Framework | **Next.js 16** (App Router, Turbopack), **React 19** |
 | Language | **TypeScript** |
-| Styling | **Tailwind CSS v4**, `tailwind-merge`, `class-variance-authority` |
+| Styling | **Tailwind CSS v4** |
 | UI / motion | `framer-motion`, `lucide-react`, Radix primitives, `recharts` |
-| Backend | **Supabase** (Postgres, Auth, RLS) via `@supabase/ssr` + `@supabase/supabase-js` |
+| Database | **Postgres** through `pg`, without an ORM. See [the database](./database/README.md) |
+| Accounts | Our own: passwords with scrypt, sessions in the database, Google login, two-step login (`otpauth`, `qrcode`) |
 | State | React hooks |
 | Email | **Resend** |
 | Push | **web-push** (VAPID) |
-| Auth extras | `otpauth` + `qrcode` for TOTP 2FA |
 | Validation | `zod` |
 | PWA | `public/sw.js`, `public/manifest.json`, `/offline` |
 
@@ -21,32 +21,25 @@
 ```
 src/
   app/
-    (app)/            # Authenticated user app (shares the app shell layout)
-      analytics/      # Insights: score, streaks, best days, focus, moods and badges on one page
-      dashboard/      # Main overview
-      habits/  focus/  journal/
-      profile/  feedback/  settings/
-    (admin)/admin/    # Admin panel (8 grouped sections)
-    (auth)/  (public)/ # Auth screens + marketing/blog
-    api/              # Route handlers (REST-style endpoints) incl. api/cron/*
+    (app)/            # The app: dashboard, habits, focus, journal, analytics (Insights), profile, feedback, settings
+    (admin)/admin/    # The admin area, six pages
+    (auth)/           # Login, sign up, reset password, confirm email
+    (home)/  (marketing)/  # The home page, and all other public pages with the blog
+    api/              # Route handlers
   components/
-    features/         # Feature-scoped UI (dashboard, insights, ...)
-    layout/           # Sidebar, Header, MobileBottomNav, ...
-    admin/            # AdminSidebar, AdminHeader
-    shared/  ui/       # Reusable building blocks
+    features/         # The screens of the app, one folder each
+    admin/            # The screens of the admin area
+    home/  site/      # The public website
+    layout/  shared/  ui/  providers/
   lib/
-    habits/           # Habits: rules, storage, input checks, wording
-    reminders/        # Reminders: times, sending, devices
-    focus/            # Focus timer: storage and the sound at the end
-    journal/          # Journal: storage, search, saving while somebody writes
-    hooks/            # Data hooks (use-leaderboard, use-social-leaderboard, ...)
-    middleware/       # rate-limit, auth, logging
-    supabase/         # Server + client Supabase factories
-    config/  api/     # constants, API client
-  middleware.ts       # Route protection + feature flags
-supabase/
-  migrations-v4/      # Target performance-first schema (000 → 021)
-docs/                 # This documentation
+    admin/            # Who may do what, and the work behind the admin pages
+    auth/  db/        # Accounts and sessions, the connection to Postgres
+    habits/  reminders/  focus/  journal/
+    middleware/       # accountRoute, publicRoute and adminRoute, and the limits on tries
+    blog.ts  markdown.ts  newsletter.ts  email.ts  jobs.ts
+  middleware.ts       # Sends people without a login to the login page
+db/                   # migrations/ and the commands for the database
+tests/                # unit/, integration/ (a real database in memory), e2e/ (a real browser)
 ```
 
 ## Route groups
@@ -59,13 +52,10 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
 
 ## Data flow
 
-- **Server Components** fetch data directly from Supabase (with the SSR cookie
-  client for RLS, or the service-role client for cross-user reads like the global
-  leaderboard) and pass it to **Client Components** as initial props.
-- **Client Components** use hooks in `lib/hooks/*` that call REST endpoints under
-  `src/app/api/*` for interactive updates.
-- **Services** in `lib/services/*` hold the domain logic and are the single source of truth for
-  business rules.
+- **Pages** read from the database on the server, through the functions in `lib/*`, and pass the result to the screens.
+- **Changes** go to a route under `api/`. Every route is made with `accountRoute`, `publicRoute` or `adminRoute`, which check
+  the login, the origin, the limit on tries and the shape of the input before any of its own code runs.
+- **Rules** are in `lib/*`, and only there.
 
 ## Focus timer and journal
 
@@ -98,16 +88,18 @@ Next.js **route groups** (parenthesized folders) are used to share layouts
   so a tick changes all numbers at once. Ticks are shown first and sent afterwards, one after the other for each day.
 - "Today" is `dayIn(user.timeZone)`, never the date of the server.
 
-## Auth & protection
+## Accounts and protection
 
-- Supabase Auth with optional **TOTP 2FA** (`otpauth`, secrets encrypted with
-  `TWO_FACTOR_ENCRYPTION_KEY`).
-- `src/middleware.ts` enforces `PROTECTED_ROUTES` and `FEATURE_FLAG_ROUTES`.
-- Admin routes additionally honor an optional `ADMIN_IP_ALLOWLIST`.
+- A session is a row in the database, and the cookie holds only its key. Logging a device out deletes the row.
+- `src/middleware.ts` only looks whether there is a cookie. Every page and route asks the database who it is.
+- Two-step secrets are encrypted with `TWO_FACTOR_ENCRYPTION_KEY`.
+- Limits on tries (`lib/middleware/rate-limit.ts`) are counted in the database, so all servers share them.
+- The admin area has its own page: [Admin](./04-admin-panel.md).
 
-## Cross-cutting middleware
+## Blog, messages and newsletter
 
-- **Rate limiting** (`lib/middleware/rate-limit.ts`) — currently DB-backed
-  (`rate_limit_bucket`) with an in-memory fallback; slated to move to the edge in
-  v4 (see the cleanup tracker, item 3.6).
-- **Logging** (`lib/middleware/logging.ts`) — structured security/audit events.
+- **Posts** are written in Markdown. `lib/markdown.ts` makes everything harmless first, so nothing in a post can run as a
+  script. A post with a time in the future appears by itself. The two guides that came with the website are pages of their own.
+- **Messages** from the contact page and from Feedback go into one table. Answers go out by email from the admin area.
+- **Newsletter:** nobody is on the list before they opened the link in the first email. The links are signed, so nothing about
+  them is stored. Addresses that never confirm are deleted after 30 days.

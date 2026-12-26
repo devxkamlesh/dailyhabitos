@@ -43,7 +43,7 @@ export function HabitActions({ habit, onDeleted }: { habit: Habit; onDeleted?: (
     const sure = await dialog.showDialog({
       title: `Delete ${habit.name}?`,
       message: `${ticks ? `Its ${plural(ticks, 'tick')} will go with it.` : 'It has no ticks yet.'} This cannot be undone.${paused || !ticks ? '' : ' To stop for a while and keep them, pause it instead.'}`,
-      type: 'warning',
+      type: 'confirm',
       confirmText: 'Delete',
       cancelText: 'Keep it',
     })

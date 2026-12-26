@@ -12,6 +12,7 @@
     "db:setup": "node db/migrate.js",
     "db:status": "node db/migrate.js status",
     "db:local": "node db/local.js",
+    "admin:add": "node db/make-admin.js",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

@@ -17,22 +17,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!post) return { title: 'Post not found', robots: { index: false } }
 
   const meta = pageMeta({
-    title: post.meta_title || post.title,
-    description: post.meta_description || post.excerpt || '',
+    title: post.metaTitle || post.title,
+    description: post.metaDescription || post.excerpt || '',
     path: `/blog/${slug}`,
-    shareTitle: post.og_title || post.title,
-    keywords: post.meta_keywords || post.tags || undefined,
-    publishedTime: post.published_at || undefined,
+    shareTitle: post.title,
+    publishedTime: post.published,
   })
-  const image = post.og_image || post.featured_image
+  if (!post.coverImage) return meta
   return {
     ...meta,
-    robots: { index: !post.noindex, follow: !post.nofollow },
-    ...(post.canonical_url && { alternates: { canonical: post.canonical_url } }),
-    ...(image && {
-      openGraph: { ...meta.openGraph, images: [{ url: image, alt: post.featured_image_alt || post.title }] },
-      twitter: { ...meta.twitter, images: [post.twitter_image || image] },
-    }),
+    openGraph: { ...meta.openGraph, images: [{ url: post.coverImage, alt: post.coverAlt || post.title }] },
+    twitter: { ...meta.twitter, images: [post.coverImage] },
   }
 }
 
@@ -45,15 +40,10 @@ export default async function BlogPostPage({ params }: Props) {
 
   return (
     <ArticleLayout
-      slug={slug}
-      title={post.title}
-      lead={post.excerpt}
-      category={post.category?.name}
-      published={post.published_at || post.created_at}
-      updated={post.updated_at}
-      minutes={post.read_time}
-      author={post.author_name}
-      toc={post.show_toc ? headings : []}
+      slug={slug} title={post.title} lead={post.excerpt} category={post.category} author={post.author}
+      published={post.published} updated={post.updated} minutes={post.minutes}
+      cover={post.coverImage ? { url: post.coverImage, alt: post.coverAlt ?? '' } : null}
+      toc={headings.length > 1 ? headings : []}
       more={post.related}
     >
       <div dangerouslySetInnerHTML={{ __html: html }} />

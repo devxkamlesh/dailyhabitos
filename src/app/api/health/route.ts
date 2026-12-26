@@ -1,93 +1,22 @@
-/**
- * Health Check Endpoint
- * GET /api/health
- * 
- * Returns basic health status of the application
- * Used by monitoring systems and load balancers
- * 
- * Response:
- * - 200: Service is healthy
- * - 503: Service is unhealthy
- */
+/** GET /api/health: 200 when the app runs and reaches its database, otherwise 503. Docker and the deploy ask this. */
+
+import { NextResponse } from 'next/server'
+import { APP_VERSION } from '@/lib/app-version'
+import { query } from '@/lib/db/pg'
 
 export const dynamic = 'force-dynamic'
 
-import { NextResponse } from 'next/server'
-import { getServiceClient } from '@/lib/db/server'
-import { APP_VERSION } from '@/lib/app-version'
-
-interface HealthCheck {
-  status: 'healthy' | 'unhealthy' | 'degraded'
-  timestamp: string
-  version: string
-  checks: {
-    database: 'up' | 'down'
-    environment: 'ok' | 'missing_vars'
-  }
-  uptime: number
-}
-
-const startTime = Date.now()
-
 export async function GET() {
-  const checks: HealthCheck['checks'] = {
-    database: 'down',
-    environment: 'ok',
-  }
-
-  let status: HealthCheck['status'] = 'healthy'
-
+  let database: 'up' | 'down' = 'up'
   try {
-    // Check database connectivity
-    const supabase = getServiceClient()
-
-    // Simple query to check database
-    const { error } = await supabase
-      .from('user')
-      .select('id')
-      .limit(1)
-      .single()
-
-    if (error && error.code !== 'PGRST116') {
-      checks.database = 'down'
-      status = 'unhealthy'
-    } else {
-      checks.database = 'up'
-    }
-
-    // Check critical environment variables
-    const requiredVars = ['DATABASE_URL']
-
-    const missingVars = requiredVars.filter((v) => !process.env[v])
-    if (missingVars.length > 0) {
-      checks.environment = 'missing_vars'
-      status = 'degraded'
-    }
-
-    const response: HealthCheck = {
-      status,
-      timestamp: new Date().toISOString(),
-      version: APP_VERSION,
-      checks,
-      uptime: Math.floor((Date.now() - startTime) / 1000),
-    }
-
-    const statusCode = status === 'healthy' ? 200 : 503
-
-    return NextResponse.json(response, { status: statusCode })
+    await query('select 1')
   } catch (error) {
-    console.error('Health check error:', error)
-
-    return NextResponse.json(
-      {
-        status: 'unhealthy',
-        timestamp: new Date().toISOString(),
-        version: APP_VERSION,
-        checks,
-        uptime: Math.floor((Date.now() - startTime) / 1000),
-        error: 'Health check failed',
-      } as HealthCheck & { error: string },
-      { status: 503 }
-    )
+    console.error('Health check: the database does not answer.', error instanceof Error ? error.message : error)
+    database = 'down'
   }
+  const healthy = database === 'up'
+  return NextResponse.json(
+    { status: healthy ? 'healthy' : 'unhealthy', version: APP_VERSION, database, uptime: Math.floor(process.uptime()) },
+    { status: healthy ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
+  )
 }

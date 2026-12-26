@@ -10,7 +10,7 @@ import { RunningTimer } from '@/components/features/focus/RunningTimer'
 import {
   Menu, X, User, LayoutDashboard, CheckSquare, Timer, BookOpen,
   MessageSquare,
-  Settings, LogOut, TrendingUp, Search, Command,
+  Settings, LogOut, TrendingUp, Search, Command, Shield,
 } from 'lucide-react'
 
 const mobileNavItems = [
@@ -27,7 +27,7 @@ const mobileNavItems = [
 export function Header() {
   const [showMobileNav, setShowMobileNav] = useState(false)
   const router = useRouter()
-  const { signOut } = useAuth()
+  const { user, signOut } = useAuth()
 
   const handleLogout = async () => {
     // Goes through the provider rather than the raw API call, so the shared auth
@@ -88,7 +88,7 @@ export function Header() {
               </button>
             </div>
             <div className="scrollbar-slim max-h-[calc(100vh-56px)] overflow-y-auto p-3 space-y-0.5 bg-background">
-              {mobileNavItems.map((item) => {
+              {[...mobileNavItems, ...(user?.isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])].map((item) => {
                 const Icon = item.icon
                 return (
                   <Link key={item.href} href={item.href} onClick={() => setShowMobileNav(false)}

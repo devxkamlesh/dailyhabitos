@@ -10,20 +10,28 @@ import { deleteDueAccounts, removeExpired } from '@/lib/auth/deletion'
 import { sendDeletedEmail } from '@/lib/auth/email'
 import { isDatabaseConfigured } from '@/lib/db/pg'
 import { endDueTimers } from '@/lib/focus/store'
+import { forgetUnconfirmed } from '@/lib/newsletter'
 import { sendDueReminders } from '@/lib/reminders/store'
 
 const HOUR = 3_600_000
 
 // The routes and this timer can be separate copies of this file, so they meet here.
-const shared = globalThis as { habitosWake?: () => void }
+const shared = globalThis as { habitosWake?: () => void; habitosJobs?: JobsState }
+
+/** For the health page. Times are in milliseconds since 1970. */
+export interface JobsState { ranAt: number | null; nextAt: number; error: string | null }
+
+/** Null when this server does not do the work itself. */
+export const jobsState = (): JobsState | null => shared.habitosJobs ?? null
 
 /** Call after a reminder was added or moved, or a focus timer started: it may be due before this would wake up. */
 export const wakeJobs = () => shared.habitosWake?.()
 
 export async function cleanUpAccounts(): Promise<number> {
   const emails = await deleteDueAccounts()
-  await removeExpired()
   for (const email of emails) await sendDeletedEmail(email)
+  await removeExpired()
+  await forgetUnconfirmed()
   return emails.length
 }
 
@@ -38,6 +46,7 @@ export function startJobs(): void {
     if (running) return void (again = true)
     running = true
     let wait = HOUR
+    let failed: string | null = null
     try {
       if (Date.now() - cleaned >= HOUR) {
         cleaned = Date.now()
@@ -47,15 +56,18 @@ export function startJobs(): void {
         if (next) wait = Math.min(wait, Math.max(1000, next.getTime() - Date.now()))
       }
     } catch (error) {
-      console.error('[jobs] Will try again in five minutes.', error instanceof Error ? error.message : error)
+      failed = error instanceof Error ? error.message : String(error)
+      console.error('[jobs] Will try again in five minutes.', failed)
       wait = 5 * 60_000
     }
     running = false
+    shared.habitosJobs = { ranAt: Date.now(), nextAt: 0, error: failed }
     schedule(again ? 1000 : wait)
     again = false
   }
   const schedule = (wait: number) => {
     clearTimeout(timer)
+    shared.habitosJobs = { ranAt: null, error: null, ...shared.habitosJobs, nextAt: Date.now() + wait }
     timer = setTimeout(run, wait)
     timer.unref()
   }
