@@ -37,6 +37,21 @@ emails, and OAuth callbacks).
 Run `npm run db:setup` with the new database's `DATABASE_URL`. It only applies files that were not applied before, so it
 is safe to run on every release.
 
+## Backups
+
+`npm run db:backup` reads the database in `DATABASE_URL` once and saves every table in one file in `habitos-backups` in
+your home folder, outside the project. It then reads the file back and shows how many rows each table has. The file
+holds personal data: keep it as safe as the database, and never in git.
+
+To restore, put the address of a new, **empty** database in `RESTORE_DATABASE_URL` and run
+`npm run db:restore -- <file>`. It refuses a database that has tables, and a file that is damaged or cut off. If anything
+fails, nothing is changed. Nothing runs this by itself yet.
+
+## Security headers
+
+They are in `next.config.mjs`. The Content-Security-Policy names every outside address a page may load from, so a new
+outside service has to be added there first. `tests/e2e/security.spec.ts` fails when a page needs something it forbids.
+
 ## Jobs
 
 The server itself sends reminders on time, and every hour deletes accounts whose 7 days are over (`src/lib/jobs.ts`).

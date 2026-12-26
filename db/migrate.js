@@ -48,9 +48,9 @@ async function readApplied(client, migrations) {
   return new Set(rows.map((r) => r.name))
 }
 
-/** Applies what is missing and returns the names. `client` is one connected `pg` client. */
-async function migrate(client, migrations = readMigrations()) {
-  await client.query('begin')
+/** Applies what is missing and returns the names. `client` is one connected `pg` client, or already in a transaction of its own. */
+async function migrate(client, migrations = readMigrations(), { inTransaction = false } = {}) {
+  if (!inTransaction) await client.query('begin')
   try {
     await client.query('select pg_advisory_xact_lock($1)', [LOCK])
     const applied = await readApplied(client, migrations)
@@ -68,10 +68,10 @@ async function migrate(client, migrations = readMigrations()) {
       }
       await client.query('insert into schema_migration (name, hash) values ($1, $2)', [m.name, m.hash])
     }
-    await client.query('commit')
+    if (!inTransaction) await client.query('commit')
     return pending.map((m) => m.name)
   } catch (error) {
-    await client.query('rollback').catch(() => undefined)
+    if (!inTransaction) await client.query('rollback').catch(() => undefined)
     throw error
   }
 }
