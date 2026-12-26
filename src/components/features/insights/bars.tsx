@@ -1,4 +1,4 @@
-/** The two charts of the Insights page. One colour, every value also in words, and orange only for the hardest one. */
+/** The charts of the Insights page. One colour, every value also in words, and orange only for the hardest one. */
 
 import type { ReactNode } from 'react'
 
@@ -65,6 +65,28 @@ export function Rows({ bars, label }: { bars: readonly Bar[]; label: string }) {
             <i className={`block h-full rounded-r transition-[width] duration-300 ${bar.hardest ? 'bg-accent-warning' : 'bg-primary'}`} style={{ width: `${bar.share ?? 0}%` }} />
           </span>
           <span className="text-right tabular-nums text-foreground-muted">{bar.value}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A few bars with their values on top, for the days of the week. */
+export function Posts({ bars, label }: { bars: readonly Bar[]; label: string }) {
+  return (
+    <ul aria-label={label} className="flex gap-2 sm:gap-3">
+      {bars.map((bar) => (
+        <li key={bar.key} title={bar.text} className="min-w-0 flex-1 text-center text-xs">
+          <span className="sr-only">{bar.text}</span>
+          <span aria-hidden className="flex h-44 flex-col items-center justify-end gap-1.5">
+            <span className="tabular-nums text-foreground-muted">{bar.value}</span>
+            {/* A little room is left for the value above a full bar. */}
+            <i
+              className={`block w-full max-w-10 rounded-t transition-[height] duration-300 ${bar.share ? (bar.hardest ? 'bg-accent-warning' : 'bg-primary') : 'bg-foreground/15'}`}
+              style={{ height: bar.share ? `${bar.share * 0.86}%` : '3px' }}
+            />
+          </span>
+          <span aria-hidden className={`mt-2 block ${bar.hardest ? 'font-semibold text-foreground' : 'text-foreground-muted'}`}>{bar.label}</span>
         </li>
       ))}
     </ul>

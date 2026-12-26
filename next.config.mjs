@@ -5,7 +5,7 @@
 // can show some from other sites. Next writes small scripts into its pages, so
 // 'unsafe-inline' has to stay for those.
 const developing = process.env.NODE_ENV === 'development'
-const GOOGLE_ANALYTICS = 'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com'
+const GOOGLE_ANALYTICS = 'https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com'
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // The PDF maker runs WebAssembly. React needs eval only while developing.

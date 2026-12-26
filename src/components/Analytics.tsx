@@ -10,6 +10,9 @@ import { SECONDARY, TEXT_LINK } from '@/components/site/ui'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-HKVXQT8XRY'
 
+/** Our own visits while building the app are not counted. */
+const COUNTING = process.env.NODE_ENV === 'production'
+
 /** Links to these pages can carry a secret, and people here are busy getting in. Nothing is counted or asked. */
 const AUTH_PAGES = /^\/(login|signup|forgot-password|reset-password|verify|offline)(\/|$)/
 
@@ -34,7 +37,7 @@ export function Analytics() {
   const quiet = AUTH_PAGES.test(pathname)
 
   useEffect(() => {
-    if (consent !== 'yes' || quiet) return
+    if (!COUNTING || consent !== 'yes' || quiet) return
     // The address without anything after `?`, which can be personal.
     const page = { page_location: window.location.origin + pathname, page_path: pathname }
     if (!document.documentElement.dataset.analytics) {
@@ -48,7 +51,7 @@ export function Analytics() {
   if (quiet) return null
 
   if (consent === 'yes') {
-    return <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
+    return COUNTING ? <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" /> : null
   }
   // Not inside the app: the question would lie on top of the habits. No answer means no analytics.
   return consent === null && !loading && !user ? <ConsentBanner /> : null

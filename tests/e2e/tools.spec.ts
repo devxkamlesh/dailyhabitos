@@ -205,7 +205,7 @@ test('Insights shows the numbers you get when you count by hand', async ({ page 
   }
 })
 
-test('no page is wider than a phone, also with a very long name', async ({ page }) => {
+test('no page is wider than a phone or has an empty end, also with a very long name', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await start(page, ['Meditate'])
   await sql('update habit set name = $2 where account_id = $1', [await myId(page), 'Read before bed, at least one chapter of something good'])
@@ -213,5 +213,7 @@ test('no page is wider than a phone, also with a very long name', async ({ page 
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     expect([path, await main(page).evaluate((m) => m.scrollWidth - m.clientWidth)]).toEqual([path, 0])
+    // Only the part under the top bar scrolls. If the page around it does too, there is an empty screen at the end.
+    expect([path, await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)]).toEqual([path, 0])
   }
 })

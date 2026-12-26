@@ -38,7 +38,8 @@ export function AdminShell({ role, name, open, children }: Props) {
           <span className="hidden text-sm text-foreground-muted lg:block">Everything you change here is written down.</span>
           <ThemeToggle />
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        {/* `relative` for the same reason as in AppShell. */}
+        <main className="relative flex-1 overflow-y-auto p-4 md:p-6">
           <div className="mx-auto max-w-6xl space-y-6 pb-8">{children}</div>
         </main>
       </div>

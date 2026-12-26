@@ -21,7 +21,8 @@ export function AppShell({ children }: AppShellProps) {
         <Header />
         <SyncNotice />
         <AccountNotices />
-        <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6 pb-20 lg:pb-6">{children}</main>
+        {/* `relative` holds the texts for screen readers inside. Otherwise they make the page around this longer, with nothing in it. */}
+        <main className="relative flex-1 overflow-y-auto bg-background p-4 md:p-6 pb-20 lg:pb-6">{children}</main>
       </div>
       <MobileBottomNav />
       <CommandPalette />

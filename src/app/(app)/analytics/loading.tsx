@@ -1,18 +1,17 @@
+import { Skeleton } from '@/components/ui/skeleton'
+
 export default function InsightsLoading() {
   return (
-    <div className="mx-auto max-w-6xl animate-pulse space-y-6 pb-8" aria-label="Loading">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <div className="h-8 w-32 rounded-xl bg-surface" />
-          <div className="h-4 w-56 rounded-lg bg-surface" />
-        </div>
-        <div className="h-11 w-64 rounded-xl bg-surface" />
+    <div className="mx-auto max-w-6xl space-y-6 pb-8 @container" aria-label="Loading">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Skeleton className="h-12 w-56 rounded-xl" />
+        <Skeleton className="h-12 w-full rounded-xl sm:w-72" />
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl bg-surface" />)}
+      <Skeleton className="h-[25rem] rounded-2xl @3xl:h-72" />
+      <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2">
+        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="h-80 rounded-2xl" />
       </div>
-      <div className="h-80 rounded-2xl bg-surface" />
-      <div className="h-56 rounded-2xl bg-surface" />
     </div>
   )
 }
