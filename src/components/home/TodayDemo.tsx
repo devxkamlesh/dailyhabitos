@@ -55,7 +55,7 @@ export function TodayDemo() {
   )
 }
 
-/** Looks like the app's HabitCard, without the server calls. */
+/** A habit as a small card, without the server calls. */
 function HabitDemoCard({ habit, onChange, onRemove }: { habit: DemoHabit; onChange: (value: number) => void; onRemove?: () => void }) {
   const { name, group, icon: Icon, color, value, target, unit } = habit
   const done = value >= target

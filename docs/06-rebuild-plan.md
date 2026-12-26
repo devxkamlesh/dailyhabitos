@@ -206,7 +206,7 @@ What the checks found and changed:
 - **Accessibility:** 651 places failed the automatic check, now none, in light and dark. Text colours are darker in the light theme. A test keeps it that way.
 - **Security:** a Content-Security-Policy, a limit on the size of requests, and no more permission for other addresses to call the API. No secrets in the files browsers get.
 - **Backup:** `npm run db:backup`. One was restored into an empty database, and every row was the same.
-- Today, System health, Profile and Settings have a better layout in the same style.
+- Today, Habits, System health, Profile and Settings have a better layout in the same style.
 
 ## Not on your list
 

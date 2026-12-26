@@ -150,9 +150,14 @@ test('add, edit, move, pause and delete a habit', async ({ page }) => {
   await expect(tick(page, 'Read a book')).toBeVisible()
   await expect(tick(page, 'Tidy up')).toBeHidden()
   await page.goto('/habits')
-  await page.getByRole('button', { name: 'More for Tidy up' }).click()
-  await page.getByRole('button', { name: 'Start again' }).click()
+  await page.getByRole('button', { name: 'Start again, Tidy up' }).click()
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeHidden()
+
+  // A forgotten day can be ticked right here.
+  await startedEarlier(page, 'Tidy up', 2)
+  await page.getByRole('button', { name: `Tidy up, ${day(1)}: not done` }).click()
+  await expect(page.getByRole('button', { name: `Tidy up, ${day(1)}: done` })).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards.filter({ hasText: 'Tidy up' })).toContainText('1 in a row')
 
   await page.getByRole('button', { name: 'More for Tidy up' }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()

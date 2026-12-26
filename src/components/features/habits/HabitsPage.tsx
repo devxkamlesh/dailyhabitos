@@ -1,13 +1,14 @@
 'use client'
 
-import { ArrowUpDown, CheckCircle2, Flame, Plus, Target } from 'lucide-react'
+import { ArrowUpDown, CheckCircle2, Flame, Plus, Target, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { MAIN_BUTTON, PLAIN_BUTTON } from '@/components/features/settings/SettingBlock'
 import { useHabits } from '@/components/providers/HabitsProvider'
-import { dayCount } from '@/lib/habits/rules'
+import { Fact, FACTS } from '@/components/shared/Fact'
+import { consistency, dayCount } from '@/lib/habits/rules'
 import { isPaused } from '@/lib/habits/words'
-import { HabitCard } from './HabitCard'
+import { DayNames, HabitRow, PausedRow } from './HabitRow'
 import { ReorderList } from './ReorderList'
 
 export function HabitsPage() {
@@ -26,7 +27,7 @@ export function HabitsPage() {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
         <span className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 text-primary"><Target size={40} aria-hidden /></span>
-        <h1 className="text-2xl font-semibold text-foreground">No habits yet</h1>
+        <h1 className="text-2xl font-bold text-foreground">No habits yet</h1>
         <p className="mb-8 mt-2 text-foreground-muted">Pick from a few common ones, or type your own.</p>
         <div className="flex w-full flex-col gap-3 sm:flex-row">
           <Link href="/dashboard" className={`${MAIN_BUTTON} flex-1`}>Pick a few</Link>
@@ -36,16 +37,15 @@ export function HabitsPage() {
     )
   }
 
-  const facts = [
-    { icon: Target, tone: 'bg-primary/10 text-primary', value: active.length, label: 'Active' },
-    { icon: CheckCircle2, tone: 'bg-accent-success/10 text-accent-success', value: `${done}/${due}`, label: 'Done today' },
-    { icon: Flame, tone: 'bg-accent-warning/10 text-accent-warning', value: streak.current, label: 'Day streak' },
-  ]
+  const shown = active.filter((h) => !chosen || h.group === chosen)
+  const numbers = shown.some((h) => h.kind === 'number')
+  const score = consistency(habits, today).percent
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="mx-auto max-w-6xl space-y-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">My habits</h1>
+        <h1 className="text-2xl font-bold text-foreground">My habits</h1>
+        <p className="order-last w-full text-sm text-foreground-muted">Forgot a day? Tap it in the list.</p>
         <div className="flex gap-2">
           {active.length > 1 && (
             <button type="button" onClick={() => setMoving(!moving)} aria-pressed={moving} className={PLAIN_BUTTON}>
@@ -56,47 +56,44 @@ export function HabitsPage() {
         </div>
       </div>
 
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
-        {facts.map(({ icon: Icon, tone, value, label }) => (
-          <li key={label} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon size={18} aria-hidden /></span>
-            <p className="min-w-0 text-xs text-foreground-muted">
-              <span className="block text-xl font-semibold leading-tight text-foreground">{value}</span> {label}
-            </p>
-          </li>
-        ))}
+      <ul className={`${FACTS} overflow-hidden rounded-2xl border border-border`}>
+        <Fact icon={CheckCircle2} color="text-accent-success" label="Today" value={due ? `${done} of ${due}` : 'Rest'} unit={due ? 'done' : 'day'} />
+        <Fact icon={Flame} color="text-accent-warning" label="Streak" value={streak.current} unit={streak.current === 1 ? 'day' : 'days'} />
+        <Fact icon={TrendingUp} color="text-primary" label="Last 30 days" value={score === null ? '–' : `${score}%`} unit="done" />
+        <Fact icon={Target} color="text-accent-purple" label="Habits" value={active.length} unit={paused.length ? `and ${paused.length} paused` : 'active'} />
       </ul>
 
       {moving ? (
         <ReorderList habits={active} />
-      ) : (
-        <>
+      ) : active.length > 0 && (
+        <section aria-labelledby="active-habits" className="space-y-4">
+          <h2 id="active-habits" className="sr-only">Active habits</h2>
           {groups.length > 1 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Show one group">
               {[null, ...groups].map((name) => (
                 <button
                   key={name ?? 'all'} type="button" onClick={() => setGroup(name)} aria-pressed={chosen === name}
-                  className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${chosen === name ? 'border-primary bg-primary text-white' : 'border-border bg-card text-foreground-muted hover:text-foreground'}`}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${chosen === name ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground-muted hover:text-foreground'}`}
                 >
-                  {name ?? 'All'}
+                  {name ?? 'All'} <span className="tabular-nums">{name ? active.filter((h) => h.group === name).length : active.length}</span>
                 </button>
               ))}
             </div>
           )}
-          <h2 className="sr-only">Active habits</h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {active.filter((h) => !chosen || h.group === chosen).map((habit) => <HabitCard key={habit.id} habit={habit} />)}
-          </ul>
-        </>
+          <div className="@container rounded-2xl border border-border bg-card">
+            <DayNames numbers={numbers} />
+            <ul>{shown.map((habit) => <HabitRow key={habit.id} habit={habit} numbers={numbers} />)}</ul>
+          </div>
+        </section>
       )}
 
       {paused.length > 0 && !moving && (
         <section className="space-y-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Paused</h2>
+            <h2 className="font-semibold text-foreground">Paused</h2>
             <p className="text-sm text-foreground-muted">These rest until you start them again. Their streaks wait for you.</p>
           </div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{paused.map((habit) => <HabitCard key={habit.id} habit={habit} />)}</ul>
+          <ul className="rounded-2xl border border-border bg-card">{paused.map((habit) => <PausedRow key={habit.id} habit={habit} />)}</ul>
         </section>
       )}
     </div>

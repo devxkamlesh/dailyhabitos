@@ -1,6 +1,7 @@
 'use client'
 
-import { CalendarCheck, CheckCheck, Flame, Pencil, Trophy, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CheckCheck, Flame, Pencil, Trophy } from 'lucide-react'
+import { Fact, FACTS } from '@/components/shared/Fact'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { MAIN_BUTTON } from '@/components/features/settings/SettingBlock'
 import { useHabits } from '@/components/providers/HabitsProvider'
@@ -26,21 +27,12 @@ export function ProfileHeader({ user, onEdit }: { user: AuthUser; onEdit: () => 
         </div>
         <button type="button" onClick={onEdit} className={`${MAIN_BUTTON} shrink-0`}><Pencil size={16} aria-hidden /> Edit profile</button>
       </div>
-      <ul className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
+      <ul className={`${FACTS} border-t border-border`}>
         <Fact icon={Flame} color="text-accent-warning" label="Streak" value={streak.current} unit={days(streak.current)} />
         <Fact icon={Trophy} color="text-accent-purple" label="Longest streak" value={streak.longest} unit={days(streak.longest)} />
         <Fact icon={CalendarCheck} color="text-accent-success" label="Full days" value={fullDays(habits, today)} unit="in all" />
         <Fact icon={CheckCheck} color="text-primary" label="Ticks" value={ticks} unit="in all" />
       </ul>
     </section>
-  )
-}
-
-function Fact({ icon: Icon, color, label, value, unit }: { icon: LucideIcon; color: string; label: string; value: number; unit: string }) {
-  return (
-    <li className="bg-card p-4 sm:p-5">
-      <p className="flex items-center gap-2 text-sm text-foreground-muted"><Icon size={16} className={`shrink-0 ${color}`} aria-hidden /> {label}</p>
-      <p className="mt-1.5 text-foreground"><span className="text-2xl font-bold tabular-nums">{value.toLocaleString('en-US')}</span> <span className="text-sm text-foreground-muted">{unit}</span></p>
-    </li>
   )
 }
