@@ -129,7 +129,8 @@ export default function SignupPage() {
 
       <p className="text-center text-sm text-foreground-muted">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-primary transition-opacity hover:opacity-80">
+        {/* Not loaded ahead: after logging in it leads to the dashboard, and Next.js 16.5 leaves that answer open. */}
+        <Link href="/login" prefetch={false} className="font-medium text-primary transition-opacity hover:opacity-80">
           Log in
         </Link>
       </p>
